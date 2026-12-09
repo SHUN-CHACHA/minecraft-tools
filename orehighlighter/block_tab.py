@@ -1543,7 +1543,7 @@ class BlockEffectTab(QWidget):
         return next((t for t in self._output_targets if _norm_path(t.resourcepacks_dir) == k), None)
 
     def output_destination_name(self):
-        """今の出力先を人に伝える名前。一覧のマイクラなら「まいまい鯖 26.3」など、それ以外はNone。"""
+        """今の出力先を人に伝える名前。一覧のマイクラなら「サバイバル 26.3」など、それ以外はNone。"""
         t = self._output_target_for_dir(self.output_dir)
         return t.short_label if t else None
 

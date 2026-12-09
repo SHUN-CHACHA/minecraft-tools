@@ -59,10 +59,10 @@ class TestFindMinecraftTargets(unittest.TestCase):
         return MT.find_minecraft_targets(appdata=self.appdata, prism_roots=[self.prism])
 
     def test_prism_instance_name_version_and_jar(self):
-        mc = _make_prism(self.prism, "まいまい鯖　26.3(1)", "まいまい鯖　26.3", "26.3")
+        mc = _make_prism(self.prism, "サバイバル　26.3(1)", "サバイバル　26.3", "26.3")
         [t] = self._find()
         self.assertEqual(t.kind, "prism")
-        self.assertEqual(t.name, "まいまい鯖　26.3", "フォルダ名ではなく instance.cfg の名前を使う")
+        self.assertEqual(t.name, "サバイバル　26.3", "フォルダ名ではなく instance.cfg の名前を使う")
         self.assertEqual(t.version, "26.3")
         self.assertTrue(t.jar_path.endswith("minecraft-26.3-client.jar"))
         self.assertEqual(t.resourcepacks_dir, os.path.join(mc, "resourcepacks"))
@@ -104,8 +104,8 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="ore_mc_screen_")
         prism = os.path.join(self.tmp, "PrismLauncher")
         appdata = os.path.join(self.tmp, "AppData")
-        self.mc_263 = _make_prism(prism, "s263", "まいまい鯖　26.3", "26.3")
-        self.mc_264 = _make_prism(prism, "s264", "まいまい鯖　26.4", "26.4", with_jar=False)
+        self.mc_263 = _make_prism(prism, "s263", "サバイバル　26.3", "26.3")
+        self.mc_264 = _make_prism(prism, "s264", "サバイバル　26.4", "26.4", with_jar=False)
         _make_client_jar(os.path.join(appdata, ".minecraft", "versions", "26.3", "26.3.jar"))
         _make_client_jar(os.path.join(appdata, ".minecraft", "versions", "26.2", "26.2.jar"))
         self.official_rp = os.path.join(appdata, ".minecraft", "resourcepacks")
@@ -132,16 +132,16 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
         self.assertIn("全バージョン共通", self.bt.output_target_combo.itemText(2))
 
     def test_choosing_once_sets_source_and_output(self):
-        self.bt.on_mc_target_chosen(self._index_of("まいまい鯖　26.3", "26.3"))
+        self.bt.on_mc_target_chosen(self._index_of("サバイバル　26.3", "26.3"))
         self.assertTrue(self.bt.textures_dir and os.path.isdir(self.bt.textures_dir),
                         "そのバージョンのjarからテクスチャを読み込んでいる")
         self.assertEqual(self.bt.output_dir, os.path.join(self.mc_263, "resourcepacks"))
         self.assertTrue(os.path.isdir(self.bt.output_dir), "resourcepacks が無ければ作る")
-        self.assertIn("まいまい鯖　26.3", self.bt.output_dest_label.text())
-        self.assertEqual(self.bt.output_target_combo.currentText(), "まいまい鯖　26.3（Prism Launcher）")
+        self.assertIn("サバイバル　26.3", self.bt.output_dest_label.text())
+        self.assertEqual(self.bt.output_target_combo.currentText(), "サバイバル　26.3（Prism Launcher）")
 
     def test_instance_without_jar_still_sets_output_and_explains(self):
-        self.bt.on_mc_target_chosen(self._index_of("まいまい鯖　26.4", "26.4"))
+        self.bt.on_mc_target_chosen(self._index_of("サバイバル　26.4", "26.4"))
         self.assertIsNone(self.bt.textures_dir)
         self.assertEqual(self.bt.output_dir, os.path.join(self.mc_264, "resourcepacks"))
         self.assertIn("一度起動", self.bt.mc_target_info_label.text())
@@ -153,7 +153,7 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
 
     def test_output_can_be_changed_separately(self):
         """読み込みは 26.3 のまま、入れ先だけ別のマイクラにできる。"""
-        self.bt.on_mc_target_chosen(self._index_of("まいまい鯖　26.3", "26.3"))
+        self.bt.on_mc_target_chosen(self._index_of("サバイバル　26.3", "26.3"))
         source = self.bt.textures_dir
         self.bt.on_output_target_chosen(2)  # 公式ランチャー
         self.assertEqual(self.bt.output_dir, self.official_rp)
@@ -168,7 +168,7 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
         self.assertEqual(self.bt.output_target_combo.currentIndex(), -1)
 
     def test_choice_is_remembered_in_config(self):
-        self.bt.on_mc_target_chosen(self._index_of("まいまい鯖　26.3", "26.3"))
+        self.bt.on_mc_target_chosen(self._index_of("サバイバル　26.3", "26.3"))
         cfg = self.bt.serialize()
         other = make_window()
         try:
@@ -177,7 +177,7 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
             other.block_tab.refresh_minecraft_targets()
             self.assertEqual(other.block_tab.mc_target_combo.currentText(),
                              self.bt.mc_target_combo.currentText())
-            self.assertIn("まいまい鯖　26.3", other.block_tab.output_dest_label.text())
+            self.assertIn("サバイバル　26.3", other.block_tab.output_dest_label.text())
         finally:
             other.close()
 
@@ -190,8 +190,8 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
         self.assertIn("見つかりませんでした", self.bt.mc_target_combo.placeholderText())
 
     def test_generate_done_names_the_destination(self):
-        self.bt.on_mc_target_chosen(self._index_of("まいまい鯖　26.3", "26.3"))
-        self.assertEqual(self.bt.output_destination_name(), "まいまい鯖　26.3")
+        self.bt.on_mc_target_chosen(self._index_of("サバイバル　26.3", "26.3"))
+        self.assertEqual(self.bt.output_destination_name(), "サバイバル　26.3")
         self.bt.browse_list.selectAll()
         self.bt.on_add_to_targets()
         self.bt.on_generate()  # 完了の案内（exec）はテストでは OK を押したことになる

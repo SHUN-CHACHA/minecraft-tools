@@ -129,7 +129,8 @@ class TestDragAndDropOnSourceTab(unittest.TestCase):
         _tmp, block_dir, _item = make_texture_folder()
         accepted = drop_on(window, block_dir, window.source_tab)
         self.assertTrue(accepted)
-        self.assertEqual(window.block_tab.textures_dir, block_dir)
+        # ドロップで渡されるパスは "C:/..."（/ 区切り）なので、区切り文字をそろえて比べる
+        self.assertEqual(os.path.normpath(window.block_tab.textures_dir), os.path.normpath(block_dir))
 
     def test_jar_drop_on_source_tab_loads_jar(self):
         window = make_window()

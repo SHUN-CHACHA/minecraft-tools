@@ -52,7 +52,7 @@ class MinecraftTarget:
 
     @property
     def short_label(self):
-        """出力先の説明などに使う短い名前。例: 「まいまい鯖 26.3」「公式ランチャー」"""
+        """出力先の説明などに使う短い名前。例: 「サバイバル 26.3」「公式ランチャー」"""
         return self.name
 
     @property

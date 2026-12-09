@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
     QLineEdit, QCheckBox, QAbstractItemView, QSlider, QScrollArea, QFrame
 )
 from PyQt6.QtGui import QColor, QPixmap, QImage, QShortcut, QKeySequence
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal, QSize
 from PIL import Image
 
 from ui_utils import fix_button_widths
@@ -159,6 +159,25 @@ def apply_saturation_delta_to_image(img: Image.Image, delta: float) -> Image.Ima
     return out
 
 
+class _WrappedHintLabel(QLabel):
+    """折り返し表示するラベル。ただし「望ましい幅」を max_width までに抑える。
+
+    QLabel は setWordWrap(True) にしても、sizeHint() の幅は文章を1行に並べた幅に近い値を
+    返すため、長い説明文があるだけで列全体が横に広がってしまう（このタブの中身が
+    1396px まで広がり、ウィンドウを狭くすると横スクロールが出ていた原因）。
+    幅に余裕があれば広がって表示されるのは今まで通り。"""
+
+    def __init__(self, text, max_width):
+        super().__init__(text)
+        self.setWordWrap(True)
+        self._max_width = max_width
+
+    def sizeHint(self):
+        hint = super().sizeHint()
+        width = min(hint.width(), self._max_width)
+        return QSize(width, self.heightForWidth(width))
+
+
 class GuiIconEditorTab(QWidget):
     """体力・満腹度アイコンのバリアント一覧＋編集キャンバスをまとめたタブ。"""
 
@@ -254,7 +273,8 @@ class GuiIconEditorTab(QWidget):
 
         # ---- 左: バリアント一覧 ----
         left = QVBoxLayout()
-        left.addWidget(QLabel("状態（バリアント）一覧　※編集済みには●が付く／右クリックで複製メニュー"))
+        left.addWidget(_WrappedHintLabel(
+            "状態（バリアント）一覧　※編集済みには●が付く／右クリックで複製メニュー", 270))
 
         dnd_badge = QLabel("📥 D&D対応：PNG / フォルダ / zip")
         dnd_badge.setStyleSheet(
@@ -465,12 +485,12 @@ class GuiIconEditorTab(QWidget):
 
         saturation_group = QGroupBox("絵全体の彩度調整")
         saturation_layout = QVBoxLayout(saturation_group)
-        saturation_hint = QLabel(
+        saturation_hint = _WrappedHintLabel(
             "1件選択時：今表示している絵（下書き含む）に、ドラッグ中はプレビュー、離すと確定します（Ctrl+Zで取り消せます）\n"
-            "複数選択時：選択した中の保存済みの絵すべてに、離した時点でまとめて適用します"
+            "複数選択時：選択した中の保存済みの絵すべてに、離した時点でまとめて適用します",
+            300,
         )
         saturation_hint.setStyleSheet("font-size: 11px; color: #666;")
-        saturation_hint.setWordWrap(True)
         saturation_layout.addWidget(saturation_hint)
 
         slider_row = QHBoxLayout()

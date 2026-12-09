@@ -80,26 +80,9 @@ class TestHostBinding(unittest.TestCase):
             )
         )
 
-    def test_prism_instance_auto_selected_from_hint(self):
-        """
-        テクスチャ読み込み元と同じPrismインスタンスが検出されたら、
-        自動で選択して出力先まで設定すること。
-        """
-        tmp, _block_dir, _item_dir = make_texture_folder()
-        instance_mc = os.path.join(tmp, "instances", "MyInst", "minecraft")
-        os.makedirs(instance_mc)
-
-        original = BT.find_prism_instances
-        BT.find_prism_instances = lambda: [("Other", instance_mc), ("MyInst", instance_mc)]
-        try:
-            self.bt._last_prism_instance_name_hint = "MyInst"
-            self.bt._synced_output_pack_root = "既に確認済み扱い"
-            self.bt.on_detect_prism_instances()
-        finally:
-            BT.find_prism_instances = original
-
-        self.assertEqual(self.bt.prism_combo.currentText(), "MyInst")
-        self.assertEqual(self.bt.output_dir, os.path.join(instance_mc, "resourcepacks"))
+    # v2.1.6 までの「Prism Launcherのインスタンスを検出」→ 読み込み元と同じインスタンスを
+    # 自動選択するテストは、v2.1.7 で「使うマイクラを選ぶ」に一本化したため
+    # test_minecraft_targets.py（1つ選ぶと読み込み元と出力先が両方決まる）に置き換えた。
 
     def test_output_pack_sync_imports_item_textures(self):
         """

@@ -1,7 +1,7 @@
 name: Release OreHighlighter
 
 # タグを push した時だけ動く。
-# 例: git tag orehighlighter-v2.1.4 && git push origin orehighlighter-v2.1.4
+# 例: git tag orehighlighter-v2.1.7 && git push origin orehighlighter-v2.1.7
 # タグ名に "beta" を含むと、GitHub Releases 上でプレリリース(Pre-release)として作成される。
 
 on:
@@ -49,7 +49,12 @@ jobs:
 
       - name: Build EXE with PyInstaller
         run: |
-          pyinstaller --onefile --windowed --name "OreHighlighter_v${{ steps.version.outputs.version }}" main.py
+          # --icon: エクスプローラーで見える exe ファイル自体のアイコン
+          # --add-data: exe の中に icon.ico を同梱する。ウィンドウのアイコンと、
+          #   出力設定タブの「デフォルトのパックアイコン」(生成するパックの pack.png)に使う。
+          #   これが無いと、パックアイコンが「?」になり、pack.png も作られない(v2.1.6 までの配布版)。
+          #   build_and_package.py のローカルビルドと同じ指定にしておくこと。
+          pyinstaller --onefile --windowed --icon icon.ico --add-data "icon.ico;." --name "OreHighlighter_v${{ steps.version.outputs.version }}" main.py
 
       - name: Generate SHA256 checksum
         run: |

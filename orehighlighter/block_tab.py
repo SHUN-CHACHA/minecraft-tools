@@ -38,8 +38,8 @@ from PyQt6.QtWidgets import (
     QGroupBox, QFormLayout, QAbstractItemView, QSplitter, QFrame,
     QScrollArea
 )
-from PyQt6.QtGui import QMovie, QImage, QPixmap
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QMovie, QImage, QPixmap, QDesktopServices
+from PyQt6.QtCore import Qt, QTimer, QUrl
 
 from PIL import Image
 
@@ -48,7 +48,8 @@ import effect_catalog as EC
 from effect_catalog import DEFAULT_BLOCK_SETTINGS  # noqa: F401  （既存の外部参照との互換のため再輸出）
 from effect_ui import EffectSettingsPanel
 from texture_names import block_jp_name, browse_sort_key, ORE_TEXTURES
-from launcher_scan import find_prism_instances, find_launcher_jars
+from launcher_scan import find_launcher_jars
+import minecraft_targets as MT
 from ui_utils import fix_button_widths
 import pack_backup
 import list_ui
@@ -94,6 +95,12 @@ class BlockEffectTab(QWidget):
         # これに合わせることで、同じパックを何度も探し直さずに済むようにする。
         self._last_project_dir_hint = None
         self._last_prism_instance_name_hint = None
+        # 「使うマイクラ」の候補（minecraft_targets.MinecraftTarget のリスト）。
+        # 探す関数はテストで差し替えられるよう、インスタンス属性にしておく。
+        self.find_minecraft_targets = MT.find_minecraft_targets
+        self._mc_targets = []
+        self._output_targets = []  # 出力先の候補（resourcepacks フォルダが同じものは1つにまとめる）
+        self._mc_target_key = None  # 最後に選んだマイクラ（設定ファイルに覚える）
         self.output_dir = None
         self.pack_icon_path = None  # Noneならアプリ既定のアイコンをpack.pngとして使う
         self._synced_output_pack_root = None  # 出力先パック同期の確認を一度した後は聞き直さないための記録
@@ -210,6 +217,7 @@ class BlockEffectTab(QWidget):
         return {
             "textures_dir": self.textures_dir,
             "output_dir": self.output_dir,
+            "mc_target_key": self._mc_target_key,
             "target_blocks": self.target_blocks,
             "pack_name": self.pack_name_edit.text(),
             "pack_desc": self.pack_desc_edit.text(),
@@ -228,6 +236,8 @@ class BlockEffectTab(QWidget):
         self.output_dir = cfg.get("output_dir")
         if self.output_dir:
             self.output_dir_label.setText(self.output_dir)
+        self._mc_target_key = cfg.get("mc_target_key")
+        self._update_output_dest()
 
         self.pack_name_edit.setText(cfg.get("pack_name", "OreHighlighter"))
         self.pack_desc_edit.setText(cfg.get("pack_desc", ""))
@@ -419,22 +429,29 @@ class BlockEffectTab(QWidget):
         self.folder_label = QLabel("フォルダ/jar: 未選択")
         self.folder_label.setWordWrap(True)
 
-        self.auto_scan_label = QLabel("自動で探す（まずはこちらを試してください）")
-        self.auto_scan_label.setStyleSheet("font-size: 11px; color: #666;")
-
-        self.official_scan_btn = QPushButton("公式ランチャーから探す")
-        self.official_scan_btn.setToolTip(
-            "%appdata%\\.minecraft が標準の場所にあれば、フォルダ選択なしで\n"
-            "即座にバージョンjarをスキャンします。見つからない場合だけ手動で選ぶ画面になります。"
+        # ---- 使うマイクラを選ぶ（v2.1.7〜）----
+        # 以前は「公式ランチャーから探す／Prism Launcherから探す」でjarを探し、
+        # 出力設定タブでもう一度「Prismのインスタンスを検出」して出力先を選ぶ、
+        # という2度手間だった。今はこのPCのマイクラを起動時に自動で一覧にし、
+        # 1つ選ぶだけで「読み込み元のjar」と「出力先」の両方を決める。
+        self.mc_target_combo = QComboBox()
+        self.mc_target_combo.setPlaceholderText("このPCのマイクラを探しています…")
+        self.mc_target_combo.setMinimumContentsLength(30)
+        self.mc_target_combo.setToolTip(
+            "Prism Launcher のインスタンスと、公式ランチャーの各バージョンが並びます。\n"
+            "選ぶと、そのバージョンのテクスチャを読み込み、出力先もそのマイクラの\n"
+            "リソースパックフォルダに設定します。"
         )
-        self.official_scan_btn.clicked.connect(self.on_scan_official_launcher)
+        # activated はユーザーが選んだ時だけ出る（設定の復元などで選択を変えても読み込まない）
+        self.mc_target_combo.activated.connect(self.on_mc_target_chosen)
 
-        self.prism_scan_btn = QPushButton("Prism Launcherから探す")
-        self.prism_scan_btn.setToolTip(
-            "%appdata%\\PrismLauncher が標準の場所にあれば、フォルダ選択なしで\n"
-            "即座に全インスタンスのバージョンjarをスキャンします。見つからない場合だけ手動で選ぶ画面になります。"
-        )
-        self.prism_scan_btn.clicked.connect(self.on_scan_prism_launcher)
+        self.mc_rescan_btn = QPushButton("探し直す")
+        self.mc_rescan_btn.setToolTip("マイクラを新しく入れた・Prismでインスタンスを起動した後などに押してください")
+        self.mc_rescan_btn.clicked.connect(lambda: self.refresh_minecraft_targets(announce=True))
+
+        self.mc_target_info_label = QLabel("")
+        self.mc_target_info_label.setWordWrap(True)
+        self.mc_target_info_label.setStyleSheet("font-size: 12px; color: #444;")
 
         self.launcher_scan_btn = QPushButton("その他の場所から探す...")
         self.launcher_scan_btn.setToolTip(
@@ -457,9 +474,12 @@ class BlockEffectTab(QWidget):
             "QScrollBar::handle:vertical:hover { background: #7a8794; }"
         )
         self.launcher_jar_list.itemClicked.connect(self.on_launcher_jar_selected)
+        # 「その他の場所から探す...」で何か見つかるまでは、空の一覧を出さない（画面をすっきりさせる）
+        self.launcher_jar_list_label.setVisible(False)
+        self.launcher_jar_list.setVisible(False)
 
         self.manual_source_label = QLabel(
-            "手動で指定する（上で見つからない場合や、単体のjar/展開済みフォルダがある場合）"
+            "jar・展開済みフォルダを直接指定する（リソースパックやMODの絵を使う場合など）"
         )
         self.manual_source_label.setStyleSheet("font-size: 11px; color: #666;")
         self.manual_source_label.setWordWrap(True)
@@ -608,24 +628,30 @@ class BlockEffectTab(QWidget):
         icon_row.addWidget(pack_icon_reset_btn)
         output_form.addRow("パックアイコン", icon_row)
 
+        # 入れ先は「どのマイクラか」を名前で選ぶ。読み込みタブで「使うマイクラ」を
+        # 選んでいれば、ここも自動で同じマイクラになっている。
+        # （以前は「参照...」と「Prism Launcherのインスタンスを検出」の2通りで、
+        #   公式ランチャーは参照...でフォルダを探すしかなかった）
+        self.output_target_combo = QComboBox()
+        self.output_target_combo.setPlaceholderText("パックを入れるマイクラを選んでください")
+        self.output_target_combo.setMinimumContentsLength(30)
+        self.output_target_combo.activated.connect(self.on_output_target_chosen)
+        output_form.addRow("入れ先のマイクラ", self.output_target_combo)
+
+        self.output_dest_label = QLabel("")
+        self.output_dest_label.setWordWrap(True)
+        self.output_dest_label.setStyleSheet("font-weight: bold; color: #2f77d8;")
+        output_form.addRow("", self.output_dest_label)
+
         out_dir_row = QHBoxLayout()
         self.output_dir_label = QLineEdit()
         self.output_dir_label.setReadOnly(True)
-        out_dir_btn = QPushButton("参照...")
+        out_dir_btn = QPushButton("フォルダを指定...")
+        out_dir_btn.setToolTip("一覧に無い場所に出力したい場合だけ使ってください")
         out_dir_btn.clicked.connect(self.on_choose_output_dir)
         out_dir_row.addWidget(self.output_dir_label)
         out_dir_row.addWidget(out_dir_btn)
-        output_form.addRow("出力先(resourcepacksフォルダ)", out_dir_row)
-
-        prism_row = QHBoxLayout()
-        prism_detect_btn = QPushButton("Prism Launcherのインスタンスを検出")
-        prism_detect_btn.clicked.connect(self.on_detect_prism_instances)
-        self.prism_combo = QComboBox()
-        self.prism_combo.setPlaceholderText("検出されたインスタンス")
-        self.prism_combo.currentIndexChanged.connect(self.on_prism_instance_selected)
-        prism_row.addWidget(prism_detect_btn)
-        prism_row.addWidget(self.prism_combo)
-        output_form.addRow("", prism_row)
+        output_form.addRow("出力先フォルダ", out_dir_row)
 
         layout.addWidget(output_group)
         layout.addStretch(1)
@@ -699,34 +725,6 @@ class BlockEffectTab(QWidget):
             return os.environ.get("APPDATA")
         return None
 
-    def on_scan_official_launcher(self):
-        appdata = self._appdata_dir()
-        official_root = os.path.join(appdata, ".minecraft") if appdata else None
-        if official_root and os.path.isdir(official_root):
-            self._scan_launcher_jars(official_root)
-        else:
-            # 標準の場所に見つからない場合だけ、手動で選んでもらう
-            root = QFileDialog.getExistingDirectory(
-                self, "公式ランチャー（.minecraft）フォルダを選択", appdata or ""
-            )
-            if not root:
-                return
-            self._scan_launcher_jars(root)
-
-    def on_scan_prism_launcher(self):
-        appdata = self._appdata_dir()
-        prism_root = os.path.join(appdata, "PrismLauncher") if appdata else None
-        if prism_root and os.path.isdir(prism_root):
-            self._scan_launcher_jars(prism_root)
-        else:
-            # 標準の場所に見つからない場合だけ、手動で選んでもらう
-            root = QFileDialog.getExistingDirectory(
-                self, "Prism Launcher のルートフォルダを選択", appdata or ""
-            )
-            if not root:
-                return
-            self._scan_launcher_jars(root)
-
     def on_scan_launcher_root(self):
         start_dir = self._appdata_dir() or ""
         root = QFileDialog.getExistingDirectory(
@@ -744,6 +742,8 @@ class BlockEffectTab(QWidget):
 
         self.launcher_jar_list.blockSignals(True)
         self.launcher_jar_list.clear()
+        self.launcher_jar_list_label.setVisible(bool(jars))
+        self.launcher_jar_list.setVisible(bool(jars))
         if jars:
             for label, _path in jars:
                 self.launcher_jar_list.addItem(label)
@@ -1202,6 +1202,7 @@ class BlockEffectTab(QWidget):
             new_pack_name = os.path.basename(pack_folder)
             self.output_dir = new_output_dir
             self.output_dir_label.setText(new_output_dir)
+            self._update_output_dest()
             self.pack_name_edit.setText(new_pack_name)
             self._last_project_dir_hint = pack_folder
             output_note = f"\n出力先を「{new_output_dir}」（パック名: {new_pack_name}）に設定しました。"
@@ -1210,6 +1211,7 @@ class BlockEffectTab(QWidget):
             new_pack_name = os.path.splitext(os.path.basename(origin_path))[0]
             self.output_dir = new_output_dir
             self.output_dir_label.setText(new_output_dir)
+            self._update_output_dest()
             self.pack_name_edit.setText(new_pack_name)
             self._last_project_dir_hint = new_output_dir
             output_note = f"\n出力先を「{new_output_dir}」（パック名: {new_pack_name}）に設定しました。"
@@ -1378,6 +1380,7 @@ class BlockEffectTab(QWidget):
             return
         self.output_dir = folder
         self.output_dir_label.setText(folder)
+        self._update_output_dest()
         self._maybe_sync_output_pack()
 
     def on_choose_pack_icon(self):
@@ -1455,54 +1458,109 @@ class BlockEffectTab(QWidget):
         except Exception:
             self.pack_icon_preview.setText("?")
 
-    def on_detect_prism_instances(self):
-        self.status_label.setText("Prism Launcherのインスタンスを検索中...")
-        QApplication.processEvents()
+    # ---------------------------------------------------------------
+    # 使うマイクラを選ぶ（読み込み元と出力先をまとめて決める。v2.1.7〜）
+    # ---------------------------------------------------------------
+    def refresh_minecraft_targets(self, announce=False):
+        """このPCのマイクラを探し直して、読み込みタブと出力設定タブの一覧を作り直す。"""
+        try:
+            targets = self.find_minecraft_targets()
+        except Exception:
+            targets = []
+        self._mc_targets = targets
 
-        instances = find_prism_instances()
-        self.prism_combo.blockSignals(True)
-        self.prism_combo.clear()
-        self._prism_instances = instances
+        combo = self.mc_target_combo
+        combo.blockSignals(True)
+        combo.clear()
+        for t in targets:
+            combo.addItem(t.label)
+        combo.setPlaceholderText(
+            "使うマイクラを選んでください" if targets
+            else "マイクラが見つかりませんでした（下の「手動で読み込む」を使ってください）"
+        )
+        combo.setCurrentIndex(next(
+            (i for i, t in enumerate(targets) if t.key == self._mc_target_key), -1))
+        combo.blockSignals(False)
 
-        if not instances:
-            self.prism_combo.blockSignals(False)
-            self.status_label.setText("Prism Launcherのインスタンスが見つかりませんでした")
-            QMessageBox.information(
-                self, "検出結果",
-                "Prism Launcherのインスタンスが見つかりませんでした。\n"
-                "「参照...」から手動でresourcepacksフォルダを選択してください。"
-            )
+        # 出力先の候補は resourcepacks フォルダ単位（公式ランチャーは全バージョン共通なので1つ）
+        self._output_targets = []
+        seen = set()
+        for t in targets:
+            k = _norm_path(t.resourcepacks_dir)
+            if k not in seen:
+                seen.add(k)
+                self._output_targets.append(t)
+        out = self.output_target_combo
+        out.blockSignals(True)
+        out.clear()
+        for t in self._output_targets:
+            out.addItem(_output_target_label(t))
+        out.blockSignals(False)
+        self._update_output_dest()
+
+        if announce:
+            self._set_status(f"このPCで{len(targets)}件のマイクラが見つかりました。")
+
+    def on_mc_target_chosen(self, index):
+        if not (0 <= index < len(self._mc_targets)):
             return
+        t = self._mc_targets[index]
+        self._mc_target_key = t.key
+        if self.mc_target_combo.currentIndex() != index:
+            self.mc_target_combo.blockSignals(True)
+            self.mc_target_combo.setCurrentIndex(index)
+            self.mc_target_combo.blockSignals(False)
+        if t.jar_path:
+            self._load_jar_path(t.jar_path)
+            info = (f"✔ 「{t.name}」の {t.version} のテクスチャを読み込みました。"
+                    f"できたパックは「{t.name}」に入れます。")
+        else:
+            info = (f"「{t.name}」の {t.version or ''} の jar がまだこのPCにありません。"
+                    "Prism Launcher でこのインスタンスを一度起動してから「探し直す」を押してください。"
+                    f"（パックの入れ先は「{t.name}」にしました）")
+        self.mc_target_info_label.setText(info)
+        self._set_output_to_target(t)
 
-        for name, mc_path in instances:
-            self.prism_combo.addItem(name)
-        self.prism_combo.blockSignals(False)
-        self.status_label.setText(f"{len(instances)}件のインスタンスが見つかりました")
+    def on_output_target_chosen(self, index):
+        if 0 <= index < len(self._output_targets):
+            self._set_output_to_target(self._output_targets[index])
 
-        # テクスチャ読み込み時に「このPrismインスタンスを使っている」と判明していれば、
-        # 同じインスタンスを自動的に選んで出力先まで設定する（毎回選び直す手間を省く）。
-        hint_name = self._last_prism_instance_name_hint
-        if hint_name:
-            for i, (name, _mc_path) in enumerate(instances):
-                if name == hint_name:
-                    self.prism_combo.setCurrentIndex(i)
-                    self.on_prism_instance_selected(i)
-                    self.status_label.setText(
-                        f"{len(instances)}件のインスタンスが見つかりました"
-                        f"（テクスチャ読み込み元と同じ「{name}」を自動選択しました）"
-                    )
-                    break
-
-    def on_prism_instance_selected(self, index):
-        if index < 0 or not getattr(self, "_prism_instances", None):
-            return
-        name, mc_path = self._prism_instances[index]
-        resourcepacks_dir = os.path.join(mc_path, "resourcepacks")
-        os.makedirs(resourcepacks_dir, exist_ok=True)
+    def _set_output_to_target(self, target):
+        resourcepacks_dir = target.resourcepacks_dir
+        try:
+            os.makedirs(resourcepacks_dir, exist_ok=True)
+        except OSError:
+            pass
         self.output_dir = resourcepacks_dir
         self.output_dir_label.setText(resourcepacks_dir)
-        self.status_label.setText(f"出力先を「{name}」のresourcepacksフォルダに設定しました")
+        self._update_output_dest()
         self._maybe_sync_output_pack()
+
+    def _output_target_for_dir(self, folder):
+        if not folder:
+            return None
+        k = _norm_path(folder)
+        return next((t for t in self._output_targets if _norm_path(t.resourcepacks_dir) == k), None)
+
+    def output_destination_name(self):
+        """今の出力先を人に伝える名前。一覧のマイクラなら「まいまい鯖 26.3」など、それ以外はNone。"""
+        t = self._output_target_for_dir(self.output_dir)
+        return t.short_label if t else None
+
+    def _update_output_dest(self):
+        """出力先の欄（「→ ○○ に入れます」と一覧の選択）を、今の self.output_dir に合わせる。"""
+        target = self._output_target_for_dir(self.output_dir)
+        if not self.output_dir:
+            text = "まだ決まっていません。上の一覧から、パックを入れるマイクラを選んでください。"
+        elif target:
+            text = f"→ 「{target.short_label}」のリソースパックフォルダに入れます"
+        else:
+            text = "→ 指定したフォルダに入れます"
+        self.output_dest_label.setText(text)
+        self.output_target_combo.blockSignals(True)
+        self.output_target_combo.setCurrentIndex(
+            self._output_targets.index(target) if target else -1)
+        self.output_target_combo.blockSignals(False)
 
     def _confirm_overwrite_if_needed(self, pack_root, pack_name):
         """
@@ -1580,11 +1638,29 @@ class BlockEffectTab(QWidget):
         zip_path = pack_root + ".zip"
         summary = f"ブロック{len(self.target_blocks)}件、GUIアイコン{gui_written}件、アイテムテクスチャ{item_written}件"
         self.status_label.setText(f"「{pack_name}.zip」を出力しました（{summary}）: {zip_path}")
-        QMessageBox.information(
-            self, "完了",
-            f"リソースパックをzip形式で生成しました。\n\n{zip_path}\n\n{summary}\n\n"
-            f"Minecraft内でリソースパックを再読み込みしてください（zipのまま読み込めます）。"
+        self._show_generate_done(pack_name, zip_path, summary)
+
+    def _show_generate_done(self, pack_name, zip_path, summary):
+        """生成完了の案内。次にマイクラ側ですることと、「フォルダを開く」ボタンを出す。"""
+        dest = self.output_destination_name()
+        where = f"「{dest}」のリソースパックフォルダ" if dest else "出力先フォルダ"
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setWindowTitle("完了")
+        box.setText(f"リソースパック「{pack_name}」を作り、{where}に入れました。")
+        box.setInformativeText(
+            f"{summary}\n\n"
+            "【マイクラでの使い方】\n"
+            f"「設定 → リソースパック」を開き、「{pack_name}」を右側（有効）に移して「完了」を押してください。\n"
+            "すでに有効にしている場合は、ゲーム中に F3 + T で読み込み直せます。"
         )
+        # zipの場所は「フォルダを開く」で見られる（詳細欄は Qt の英語ボタン「Show Details...」になるので使わない）
+        box.setToolTip(zip_path)
+        open_btn = box.addButton("フォルダを開く", QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Ok)
+        box.exec()
+        if box.clickedButton() is open_btn and self.output_dir:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(self.output_dir))
 
     def _write_pack(self, pack_root):
         """
@@ -1689,3 +1765,13 @@ class BlockEffectTab(QWidget):
     def _zip_pack_folder(self, pack_root):
         """pack_root をzip化してフォルダを消す（実体は pack_backup 側の共通実装）。"""
         return pack_backup.zip_pack_folder(pack_root)
+
+
+def _norm_path(path):
+    return os.path.normcase(os.path.normpath(path))
+
+
+def _output_target_label(target):
+    if target.kind == "official":
+        return "公式ランチャー（全バージョン共通）"
+    return f"{target.name}（Prism Launcher）"

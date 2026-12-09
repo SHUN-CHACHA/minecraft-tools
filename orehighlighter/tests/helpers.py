@@ -36,6 +36,7 @@ from texture_effects import create_placeholder_ore_texture  # noqa: E402
 # テスト環境では常に無効化しておく。個別にこの機能自体をテストしたい場合
 # （test_update_check.py）は、そのテスト内で明示的にTrueへ戻してから使う。
 M.ENABLE_UPDATE_CHECK = False
+M.AUTO_FIND_MINECRAFT = False  # 手元のPCのマイクラを探しに行かない
 
 _app = None
 
@@ -51,6 +52,9 @@ def get_app():
 # ---------------------------------------------------------------
 # ダイアログの無効化
 # ---------------------------------------------------------------
+_EXEC_CHOSEN_BY_TEST = False  # silence_exec() で答えを指定済みか
+
+
 def silence_dialogs(answer=QMessageBox.StandardButton.Yes):
     """
     QMessageBox の静的メソッドを差し替えて、テスト中にダイアログで止まらないようにする。
@@ -67,11 +71,18 @@ def silence_dialogs(answer=QMessageBox.StandardButton.Yes):
     QMessageBox.critical = staticmethod(
         lambda parent, title, text, *a, **k: criticals.append(text)
     )
+    # 生成完了の案内（v2.1.7〜。「フォルダを開く」ボタン付きで box.exec() を使う）でも
+    # 止まらないよう、まだ誰も exec を差し替えていなければ「OKを押した」ことにする。
+    # silence_exec() で別の答えを指定しているテストは、そちらを優先する。
+    if not _EXEC_CHOSEN_BY_TEST:
+        QMessageBox.exec = lambda self: QMessageBox.StandardButton.Ok
     return criticals
 
 
 def silence_exec(result=QMessageBox.StandardButton.Discard):
     """box.exec() を使うダイアログ（未保存確認・読み込み方法の選択など）を潰す。"""
+    global _EXEC_CHOSEN_BY_TEST
+    _EXEC_CHOSEN_BY_TEST = True
     QMessageBox.exec = lambda self: result
 
 

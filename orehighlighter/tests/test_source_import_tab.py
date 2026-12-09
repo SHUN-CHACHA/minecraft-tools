@@ -56,7 +56,7 @@ class TestWidgetsMovedToSourceTab(unittest.TestCase):
 
     def test_block_source_widgets_are_under_source_tab(self):
         buttons = self._descendants(QPushButton)
-        for name in ("official_scan_btn", "prism_scan_btn", "launcher_scan_btn",
+        for name in ("mc_rescan_btn", "launcher_scan_btn",
                      "open_folder_btn", "open_jar_btn",
                      "project_folder_btn", "project_zip_btn",
                      "project_open_backup_btn"):
@@ -73,7 +73,7 @@ class TestWidgetsMovedToSourceTab(unittest.TestCase):
     def test_widgets_no_longer_remain_in_old_tabs(self):
         """移動漏れで旧タブにも残っていないこと（二重表示の防止）。"""
         block_buttons = self.bt.findChildren(QPushButton)
-        for name in ("official_scan_btn", "open_jar_btn", "project_folder_btn"):
+        for name in ("mc_rescan_btn", "open_jar_btn", "project_folder_btn"):
             self.assertNotIn(
                 getattr(self.bt, name), block_buttons,
                 f"{name} がまだブロックエフェクトタブ側に残っている",

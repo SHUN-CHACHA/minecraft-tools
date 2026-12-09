@@ -40,7 +40,7 @@ class TestOutputSettingsTabExists(unittest.TestCase):
         self.assertIsInstance(bt.pack_name_edit, QLineEdit)
         self.assertIsInstance(bt.pack_desc_edit, QLineEdit)
         self.assertIsInstance(bt.output_dir_label, QLineEdit)
-        self.assertIsInstance(bt.prism_combo, QComboBox)
+        self.assertIsInstance(bt.output_target_combo, QComboBox)
 
     def test_output_settings_widgets_are_descendants_of_the_new_tab(self):
         """パック名欄などが、確かに新タブのツリー配下に存在すること

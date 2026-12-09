@@ -40,7 +40,7 @@ from PyQt6.QtWidgets import (
     QTabWidget, QTextEdit, QDialog
 )
 from PyQt6.QtGui import QDesktopServices, QIcon
-from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtCore import Qt, QUrl, QTimer
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 
 from block_tab import BlockEffectTab
@@ -93,7 +93,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.6"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.7"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -112,6 +112,9 @@ RELEASE_TAG_PREFIX = "orehighlighter-v"
 GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=100"
 GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases?q={RELEASE_TAG_PREFIX}&expanded=true"
 ENABLE_UPDATE_CHECK = True  # テストではFalseに差し替えてネットワークアクセスを止める
+# 起動時に、このPCのマイクラ（公式ランチャー・Prism）を自動で探して一覧にする（v2.1.7〜）。
+# テストでは手元のPCの状態に結果が左右されないよう False に差し替える。
+AUTO_FIND_MINECRAFT = True
 
 
 def _parse_version_tuple(version_str):
@@ -238,6 +241,10 @@ class OreHighlighterWindow(QMainWindow):
         self._build_ui()
         self._auto_load_config()
         self._update_generate_summary()
+        if AUTO_FIND_MINECRAFT:
+            # 前回選んだマイクラ（設定の mc_target_key）を復元してから探すので、設定読み込みの後。
+            # フォルダを見るだけで速いが、ウィンドウが出てから行う。
+            QTimer.singleShot(0, self.block_tab.refresh_minecraft_targets)
 
         self._update_banner = None
         if ENABLE_UPDATE_CHECK:

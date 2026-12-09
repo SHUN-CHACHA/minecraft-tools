@@ -4,8 +4,9 @@
 それまで3つのタブに散らばっていた「読み込み口」を1画面に集約するタブ。
 
 集約したもの:
-  - テクスチャの読み込み元（公式/Prism Launcherの自動検出・その他の場所・
-    jar・展開済みフォルダ）  … 旧: ブロックエフェクトタブ 左パネル上半分
+  - 使うマイクラを選ぶ（v2.1.7〜。公式ランチャー/Prismを起動時に自動で探し、
+    1つ選ぶと読み込み元のjarと出力先がまとめて決まる）
+  - テクスチャの読み込み元（その他の場所・jar・展開済みフォルダ）  … 旧: ブロックエフェクトタブ 左パネル上半分
   - 既存のOreHighlighterプロジェクトを開く（フォルダ/zip）
                               … 旧: ブロックエフェクトタブ 中央パネル下部
   - 参照元hudフォルダの指定／既存リソースパックからGUIアイコンを読み込む
@@ -73,6 +74,7 @@ class SourceImportTab(QWidget):
         self.block_tab = block_tab
         self.gui_icon_tab = gui_icon_tab
 
+        self._layout.addWidget(self._build_minecraft_target_group())
         self._layout.addWidget(self._build_texture_source_group())
         self._layout.addWidget(self._build_project_group())
         self._layout.addWidget(self._build_gui_icon_group())
@@ -91,23 +93,30 @@ class SourceImportTab(QWidget):
         self.status_label.setText(text)
 
     # ------------------------------------------------------------------
+    def _build_minecraft_target_group(self):
+        """① 使うマイクラを選ぶ（v2.1.7〜）。ほとんどの人はここだけで済む。"""
+        bt = self.block_tab
+        group = QGroupBox("① 使うマイクラを選ぶ（これだけで、読み込み元とパックの入れ先が決まります）")
+        layout = QVBoxLayout(group)
+
+        row = QHBoxLayout()
+        row.addWidget(bt.mc_target_combo, 1)
+        row.addWidget(bt.mc_rescan_btn)
+        layout.addLayout(row)
+
+        layout.addWidget(bt.mc_target_info_label)
+        layout.addWidget(bt.folder_label)
+        return group
+
     def _build_texture_source_group(self):
         bt = self.block_tab
-        group = QGroupBox("① テクスチャの読み込み元（Minecraft本体 / リソースパック / MOD）")
+        group = QGroupBox("② 手動で読み込む（①に見つからない時・リソースパックやMODの絵を使う時）")
         layout = QVBoxLayout(group)
 
         badge_row = QHBoxLayout()
         badge_row.addWidget(bt.dnd_badge)
         badge_row.addStretch(1)
         layout.addLayout(badge_row)
-
-        layout.addWidget(bt.folder_label)
-        layout.addWidget(bt.auto_scan_label)
-
-        auto_row = QHBoxLayout()
-        auto_row.addWidget(bt.official_scan_btn)
-        auto_row.addWidget(bt.prism_scan_btn)
-        layout.addLayout(auto_row)
 
         layout.addWidget(bt.launcher_scan_btn)
         layout.addWidget(bt.launcher_jar_list_label)
@@ -129,7 +138,7 @@ class SourceImportTab(QWidget):
 
     def _build_project_group(self):
         bt = self.block_tab
-        group = QGroupBox("② 既存のOreHighlighterプロジェクトを開く")
+        group = QGroupBox("③ 既存のOreHighlighterプロジェクトを開く")
         layout = QVBoxLayout(group)
 
         layout.addWidget(bt.project_label)
@@ -144,7 +153,7 @@ class SourceImportTab(QWidget):
 
     def _build_gui_icon_group(self):
         gt = self.gui_icon_tab
-        group = QGroupBox("③ 体力・満腹度アイコンの読み込み（GUIアイコン編集タブ用）")
+        group = QGroupBox("④ 体力・満腹度アイコンの読み込み（GUIアイコン編集タブ用）")
         layout = QVBoxLayout(group)
 
         layout.addWidget(gt.ref_dir_btn)

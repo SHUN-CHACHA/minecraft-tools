@@ -93,7 +93,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.5"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.6"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -250,17 +250,28 @@ class OreHighlighterWindow(QMainWindow):
         central_layout.setSpacing(0)
         self._central_layout = central_layout  # 更新案内バナーをinsertWidget(0, ...)で差し込むために保持
 
-        warning_banner = QLabel(
-            "このツールで作ったリソースパックは、他のPCでもこのツールがあれば簡単に編集できます。\n"
+        # 以前はこの2文を赤い大きな文字で常に表示していたが、アイテムの注意は
+        # ブロックだけを光らせたい人には関係が無く、画面がうるさくなっていた。
+        # 一般的な案内は小さな灰色の文字で常に、アイテムの注意は
+        # 「アイテムテクスチャ編集」タブを開いている間だけ赤で表示する（_on_tab_changed）。
+        info_banner = QLabel(
+            "このツールで作ったリソースパックは、他のPCでもこのツールがあれば簡単に編集できます。"
+        )
+        info_banner.setStyleSheet("color: #666; font-size: 12px; padding: 8px 12px 0;")
+        info_banner.setWordWrap(True)
+        central_layout.addWidget(info_banner)
+
+        self.item_warning_banner = QLabel(
             "⚠ ここで加工したアイテムは、自分の画面でしか見えません。マルチプレイなどで他のプレイヤーから見ると、"
             "標準（オリジナル）のテクスチャのまま表示されます。同じリソパを使用した場合のみ共有できます。"
         )
-        warning_banner.setStyleSheet(
-            "color: #c0392b; font-size: 15px; font-weight: bold;"
-            "padding: 8px 12px;"
+        self.item_warning_banner.setStyleSheet(
+            "color: #c0392b; font-size: 14px; font-weight: bold;"
+            "padding: 6px 12px 0;"
         )
-        warning_banner.setWordWrap(True)
-        central_layout.addWidget(warning_banner)
+        self.item_warning_banner.setWordWrap(True)
+        self.item_warning_banner.setVisible(False)
+        central_layout.addWidget(self.item_warning_banner)
 
         self.generate_summary_label = QLabel("生成予定: (未計算)")
         self.generate_summary_label.setStyleSheet(
@@ -276,20 +287,30 @@ class OreHighlighterWindow(QMainWindow):
         save_cfg_btn.clicked.connect(self.on_save_config)
         load_cfg_btn = QPushButton("設定を読み込み")
         load_cfg_btn.clicked.connect(self.on_load_config)
-        generate_btn = QPushButton("リソースパックを生成")
-        generate_btn.setStyleSheet("font-weight: bold;")
+        # 一番大事な操作なので、他のボタンと同じ見た目にせず、色を付けて大きくし、右端に置く
+        generate_btn = QPushButton("⛏ リソースパックを生成")
+        generate_btn.setObjectName("generateButton")
+        generate_btn.setStyleSheet(
+            "QPushButton#generateButton {"
+            " background: #2e9e5b; color: white; font-size: 15px; font-weight: bold;"
+            " padding: 8px 26px; border: none; border-radius: 5px; }"
+            "QPushButton#generateButton:hover { background: #268a4e; }"
+            "QPushButton#generateButton:pressed { background: #1f7441; }"
+        )
         generate_btn.clicked.connect(self.on_generate)
+        self.generate_btn = generate_btn
         quit_btn = QPushButton("終了")
         quit_btn.clicked.connect(self.close)
 
-        # 4つとも同じ幅に揃える（一番長いテキストが収まる幅を基準にする）
-        header_buttons = [save_cfg_btn, load_cfg_btn, generate_btn, quit_btn]
+        # 生成ボタン以外の3つは同じ幅に揃える（一番長いテキストが収まる幅を基準にする）
+        header_buttons = [save_cfg_btn, load_cfg_btn, quit_btn]
         widest = max(btn.fontMetrics().horizontalAdvance(btn.text()) for btn in header_buttons)
         uniform_width = widest + 40  # 左右の余白分
         for btn in header_buttons:
             btn.setMinimumWidth(uniform_width)
             header_btn_row.addWidget(btn)
         header_btn_row.addStretch(1)
+        header_btn_row.addWidget(generate_btn)
         central_layout.addLayout(header_btn_row)
 
         self.tabs = QTabWidget()
@@ -346,6 +367,11 @@ class OreHighlighterWindow(QMainWindow):
 
         self.item_tab = ItemTextureEditorTab()
         self.tabs.addTab(self.item_tab, "アイテムテクスチャ編集")
+
+        # GUIアイコン・アイテムの内容が変わったら、「生成予定」の件数をすぐ数え直す
+        # （ブロックタブは bind_host の notify_summary_changed で同じことをしている）
+        self.gui_icon_tab.contentChanged.connect(self._update_generate_summary)
+        self.item_tab.contentChanged.connect(self._update_generate_summary)
 
         # ブロックタブはパック生成の起点なので、他タブと共通処理をここで注入する
         self.block_tab.bind_host(
@@ -427,7 +453,12 @@ class OreHighlighterWindow(QMainWindow):
                 self.tabs.blockSignals(False)
                 return
         self._prev_tab_index = self.tabs.currentIndex()
+        self._update_item_warning_visibility()
         self._update_generate_summary()
+
+    def _update_item_warning_visibility(self):
+        """アイテムの注意書きは「アイテムテクスチャ編集」タブを開いている間だけ出す。"""
+        self.item_warning_banner.setVisible(self.tabs.currentWidget() is self.item_tab)
 
     def _show_busy_dialog(self, message="反映中..."):
         """

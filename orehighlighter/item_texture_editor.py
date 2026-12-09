@@ -40,7 +40,7 @@ from PyQt6.QtWidgets import (
     QGroupBox, QDialog, QInputDialog, QScrollArea, QFrame
 )
 from PyQt6.QtGui import QImage, QPixmap, QMovie
-from PyQt6.QtCore import Qt, QItemSelectionModel
+from PyQt6.QtCore import Qt, QItemSelectionModel, QTimer, pyqtSignal
 
 from ui_utils import fix_button_widths, NoticeButton
 import list_ui
@@ -118,6 +118,11 @@ def pil_to_qpixmap(img: Image.Image, size=96) -> QPixmap:
 
 
 class ItemTextureEditorTab(QWidget):
+    # 対象アイテムや、その画像・エフェクトの設定が変わった時に出す。
+    # メインウィンドウはこれを受けて、画面上部の「生成予定」の件数をすぐ数え直す
+    # （以前はタブを切り替えた時にしか数え直さず、件数が古いままになっていた）。
+    contentChanged = pyqtSignal()
+
     def __init__(self):
         super().__init__()
         self.items_dir = None  # assets/minecraft/textures/item フォルダ
@@ -226,7 +231,7 @@ class ItemTextureEditorTab(QWidget):
         # 確かめにくかったため。
         preview_group = QGroupBox("アニメーションプレビュー")
         preview_layout = QVBoxLayout(preview_group)
-        self.effect_preview_label = QLabel("対象アイテムを選択してプレビューを生成してください")
+        self.effect_preview_label = QLabel(self.PREVIEW_PLACEHOLDER)
         self.effect_preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.effect_preview_label.setWordWrap(True)
         self.effect_preview_label.setFixedSize(220, 220)
@@ -235,9 +240,13 @@ class ItemTextureEditorTab(QWidget):
             "border: 1px solid #ccc;"
         )
         preview_layout.addWidget(self.effect_preview_label, alignment=Qt.AlignmentFlag.AlignHCenter)
-        preview_btn = QPushButton("選択中のアイテムをプレビュー")
-        preview_btn.clicked.connect(self._on_preview)
-        preview_layout.addWidget(preview_btn)
+        # 以前は「選択中のアイテムをプレビュー」ボタンを押すまで表示されなかった。
+        # 今はブロックエフェクトタブと同じく、アイテムを選んだ時・設定や絵を変えた時に
+        # 自動で作り直す。数値を連続で変えている最中は、少し待ってからまとめて1回作る。
+        self._auto_preview_timer = QTimer(self)
+        self._auto_preview_timer.setSingleShot(True)
+        self._auto_preview_timer.setInterval(250)
+        self._auto_preview_timer.timeout.connect(self._auto_preview)
         mid.addWidget(preview_group)
 
         root.addLayout(mid, 1)
@@ -474,6 +483,9 @@ class ItemTextureEditorTab(QWidget):
         # 左のアイテムテクスチャ一覧にも「●＝編集済み」を出しているため、フィルタの
         # ON/OFFに関わらず、内容が変わるたびに常に作り直して印を最新化する。
         self._reload_browse_list()
+        # 追加・削除・画像の取り込み/解除・エフェクトの変更・設定の読み込みは、
+        # どれも最後にここを通るので、ここで1回知らせれば漏れが無い。
+        self.contentChanged.emit()
 
     def _reselect_current(self):
         target_filenames = set(self._effect_target_filenames) or (
@@ -568,7 +580,10 @@ class ItemTextureEditorTab(QWidget):
             self.custom_preview.setPixmap(QPixmap())
             self._set_editor_enabled(False)
             self._set_single_item_actions_enabled(False)
+            self._clear_preview()
             return
+
+        self._auto_preview_timer.start()
 
         if len(entries) == 1:
             self._current_filename = entries[0]["filename"]
@@ -607,6 +622,7 @@ class ItemTextureEditorTab(QWidget):
         self._current_filename = current_filename
         self._effect_target_filenames = filenames
         self._reselect_current()
+        self._auto_preview_timer.start()
 
     def _on_choose_image(self):
         if not self._current_filename:
@@ -645,6 +661,7 @@ class ItemTextureEditorTab(QWidget):
         self._current_filename = filename
         self._effect_target_filenames = [filename]
         self._reselect_current()
+        self._auto_preview_timer.start()
         self.status_label.setText(f"「{filename}」に画像を反映しました。")
         return True
 
@@ -700,6 +717,7 @@ class ItemTextureEditorTab(QWidget):
             self._refresh_target_list()
             self._current_filename = filename
             self._reselect_current()
+            self._auto_preview_timer.start()
             self.status_label.setText(f"「{filename}」の絵を反映しました。")
 
     def _on_clear_image(self):
@@ -714,6 +732,7 @@ class ItemTextureEditorTab(QWidget):
         self._refresh_target_list()
         self._current_filename = filename
         self._reselect_current()
+        self._auto_preview_timer.start()
         self.status_label.setText(f"「{filename}」の外部PNG画像を解除しました（オリジナルに戻しました）。")
 
     # ------------------------------------------------------------------
@@ -739,19 +758,55 @@ class ItemTextureEditorTab(QWidget):
         return None
 
     PREVIEW_BOX_SIZE = 200
+    PREVIEW_PLACEHOLDER = "対象アイテムを選ぶと、ここに見た目が表示されます"
 
-    def _on_preview(self):
-        if not self._current_filename:
-            QMessageBox.information(self, "プレビュー", "対象アイテムを選択してください")
+    def _preview_filename(self):
+        """プレビューするアイテム。複数選択中は、最初に選んだもの（エディタに表示している代表）。"""
+        if self._current_filename:
+            return self._current_filename
+        if self._effect_target_filenames:
+            return self._effect_target_filenames[0]
+        return None
+
+    def _stop_current_movie(self):
+        if getattr(self, "_current_movie", None) is not None:
+            self._current_movie.stop()
+            self.effect_preview_label.setMovie(None)
+            self._current_movie = None
+
+    def _clear_preview(self):
+        self._auto_preview_timer.stop()
+        self._stop_current_movie()
+        self.effect_preview_label.setText(self.PREVIEW_PLACEHOLDER)
+
+    def _auto_preview(self):
+        """選択・設定・絵の変更のたびに（少し待ってから）呼ばれる。
+        失敗してもダイアログは出さず、プレビュー欄に理由を書くだけにする。"""
+        if not self._preview_filename():
+            return
+        self._on_preview(quiet=True)
+
+    def _on_preview(self, quiet=False):
+        filename = self._preview_filename()
+        if not filename:
+            if not quiet:
+                QMessageBox.information(self, "プレビュー", "対象アイテムを選択してください")
             return
 
-        cfg = self._get_or_create_config(self._current_filename)
-        base_img = self._base_image_for(self._current_filename)
+        cfg = self._get_or_create_config(filename)
+        base_img = self._base_image_for(filename)
         if base_img is None:
-            QMessageBox.warning(self, "エラー", "元になる画像を読み込めませんでした。")
+            if quiet:
+                self._stop_current_movie()
+                self.effect_preview_label.setText("元になる画像を読み込めませんでした")
+            else:
+                QMessageBox.warning(self, "エラー", "元になる画像を読み込めませんでした。")
             return
 
         frames = self._generate_frames_for(base_img, cfg)
+
+        # 同じ一時ファイルに書き直すので、再生中の古いアニメを先に止めて手放す
+        self._stop_current_movie()
 
         # プレビュー枠(PREVIEW_BOX_SIZE)にちょうど収まるよう、元画像サイズに関わらず
         # 一定の最大辺サイズになるようスケールする（元画像サイズに関わらず枠からはみ出さない）。

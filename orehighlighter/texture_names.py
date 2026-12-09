@@ -118,6 +118,35 @@ BLOCK_NAME_JA = {
 }
 
 
+# 「鉱石をまとめて追加」ボタンで一度に追加するテクスチャ（拡張子なし）。
+# 鉱石として掘る対象になるもの（オーバーワールド・深層岩・ネザーの鉱石と古代の残骸）。
+# 読み込んだ jar に存在しないものは追加時に自動で飛ばすので、バージョン差は気にしなくてよい。
+ORE_TEXTURES = [
+    "diamond_ore", "deepslate_diamond_ore",
+    "ancient_debris_side", "ancient_debris_top",
+    "emerald_ore", "deepslate_emerald_ore",
+    "gold_ore", "deepslate_gold_ore", "nether_gold_ore",
+    "iron_ore", "deepslate_iron_ore",
+    "redstone_ore", "deepslate_redstone_ore",
+    "lapis_ore", "deepslate_lapis_ore",
+    "copper_ore", "deepslate_copper_ore",
+    "coal_ore", "deepslate_coal_ore",
+    "nether_quartz_ore",
+]
+
+
+def browse_sort_key(filename: str):
+    """テクスチャ一覧の並び順。日本語名のあるもの（鉱石・岩石系）を、対応表に書いた順
+    （鉱石が先頭）で先に並べ、日本語名の無いものはその後ろにファイル名順で並べる。"""
+    base = filename[:-4] if filename.lower().endswith(".png") else filename
+    if base in _NAME_ORDER:
+        return (0, _NAME_ORDER[base], "")
+    return (1, 0, filename)
+
+
+_NAME_ORDER = {name: i for i, name in enumerate(BLOCK_NAME_JA)}
+
+
 def block_jp_name(filename: str):
     """
     'diamond_ore.png' のようなファイル名（拡張子ありなし両対応）から日本語名を返す。

@@ -41,6 +41,7 @@ class EffectSettingsPanel(QGroupBox):
         self._border_color = self._defaults["border_color"]
 
         form = QFormLayout(self)
+        self._form = form
 
         self.effect_combo = QComboBox()
         for key in self._effect_keys:
@@ -144,21 +145,37 @@ class EffectSettingsPanel(QGroupBox):
             w.setEnabled(enabled)
         self.update_param_visibility()
 
+    def _param_usage(self, key):
+        """各パラメータの入力欄が、エフェクト key で使われるかどうか。"""
+        return {
+            self.frame_count_spin: key in EC.USES_FRAME_COUNT,
+            self.frametime_spin: key != EC.NONE,
+            self.thickness_spin: key in EC.USES_THICKNESS,
+            self.border_saturation_spin: key in EC.USES_BORDER_HSV,
+            self.border_brightness_spin: key in EC.USES_BORDER_HSV,
+            self.border_color_btn: key in EC.USES_BORDER_COLOR,
+            self.gradient_band_count_spin: key in EC.USES_GRADIENT,
+            self.gradient_transparency_spin: key in EC.USES_GRADIENT,
+            self.dark_factor_spin: key in EC.USES_DARK_FACTOR,
+        }
+
     def update_param_visibility(self):
-        """今選ばれているエフェクトが使わないパラメータは触れないようにする。
-        （どのエフェクトが何を使うかは effect_catalog 側の集合で判定する）"""
+        """今選ばれているエフェクトが使わないパラメータは、行ごと隠す。
+        （どのエフェクトが何を使うかは effect_catalog 側の集合で判定する）
+
+        以前は使わない欄を灰色にするだけで、10行すべてが常に並んでいたため、
+        どれを触ればよいか分かりにくかった。今は使う欄だけを表示する。
+        隠れている欄の値は消さずに保持するので、エフェクトを切り替えて
+        戻ってきても、前の設定がそのまま残る。"""
         key = self.current_effect_key()
         editing = self.effect_combo.isEnabled()
-        self.frame_count_spin.setEnabled(editing and key in EC.USES_FRAME_COUNT)
-        self.frametime_spin.setEnabled(editing and key != EC.NONE)
-        self.thickness_spin.setEnabled(editing and key in EC.USES_THICKNESS)
-        self.border_saturation_spin.setEnabled(editing and key in EC.USES_BORDER_HSV)
-        self.border_brightness_spin.setEnabled(editing and key in EC.USES_BORDER_HSV)
-        self.border_color_btn.setEnabled(editing and key in EC.USES_BORDER_COLOR)
-        gradient = editing and key in EC.USES_GRADIENT
-        self.gradient_band_count_spin.setEnabled(gradient)
-        self.gradient_transparency_spin.setEnabled(gradient)
-        self.dark_factor_spin.setEnabled(editing and key in EC.USES_DARK_FACTOR)
+        for widget, used in self._param_usage(key).items():
+            widget.setEnabled(editing and used)
+            self._form.setRowVisible(widget, used)
+
+    def is_param_visible(self, widget):
+        """その入力欄の行が表示されているか（テスト・呼び出し側の確認用）。"""
+        return self._param_usage(self.current_effect_key()).get(widget, True)
 
     # ------------------------------------------------------------------
     def load_from(self, settings):

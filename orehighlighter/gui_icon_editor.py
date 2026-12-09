@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
     QLineEdit, QCheckBox, QAbstractItemView, QSlider, QScrollArea, QFrame
 )
 from PyQt6.QtGui import QColor, QPixmap, QImage, QShortcut, QKeySequence
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, pyqtSignal
 from PIL import Image
 
 from ui_utils import fix_button_widths
@@ -161,6 +161,10 @@ def apply_saturation_delta_to_image(img: Image.Image, delta: float) -> Image.Ima
 
 class GuiIconEditorTab(QWidget):
     """体力・満腹度アイコンのバリアント一覧＋編集キャンバスをまとめたタブ。"""
+
+    # 保存済みのアイコン（self.icons）の数が変わった可能性がある時に出す。
+    # メインウィンドウはこれを受けて、画面上部の「生成予定」の件数をすぐ数え直す。
+    contentChanged = pyqtSignal()
 
     def __init__(self):
         super().__init__()
@@ -528,6 +532,9 @@ class GuiIconEditorTab(QWidget):
         total = len(HEART_VARIANTS) + len(FOOD_VARIANTS)
         done = len(self.icons)
         self.variant_progress_label.setText(f"編集済み: {done}/{total}")
+        # 保存・削除・元に戻す・読み込み・一括の彩度調整は、どれも最後に
+        # この「編集済み: n/55」の更新を通るので、ここで1回知らせれば漏れが無い。
+        self.contentChanged.emit()
 
     def _add_variant_row(self, name):
         item = self._variant_item(name)

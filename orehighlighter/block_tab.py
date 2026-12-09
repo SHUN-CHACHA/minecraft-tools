@@ -39,7 +39,7 @@ from PyQt6.QtWidgets import (
     QScrollArea
 )
 from PyQt6.QtGui import QMovie, QImage, QPixmap
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 
 from PIL import Image
 
@@ -47,7 +47,7 @@ from texture_effects import save_animated_texture
 import effect_catalog as EC
 from effect_catalog import DEFAULT_BLOCK_SETTINGS  # noqa: F401  （既存の外部参照との互換のため再輸出）
 from effect_ui import EffectSettingsPanel
-from texture_names import block_jp_name
+from texture_names import block_jp_name, browse_sort_key, ORE_TEXTURES
 from launcher_scan import find_prism_instances, find_launcher_jars
 from ui_utils import fix_button_widths
 import pack_backup
@@ -374,10 +374,22 @@ class BlockEffectTab(QWidget):
             "QScrollBar::handle:vertical:hover { background: #7a8794; }"
         )
         layout.addWidget(self.browse_list, 1)
+        # ダブルクリックでも1件ずつ追加できる（選んでから「追加」を押す2段階を省ける）
+        self.browse_list.itemDoubleClicked.connect(self.on_browse_item_double_clicked)
 
-        add_btn = QPushButton("→ 対象ブロックに追加")
+        add_btn = QPushButton("→ 対象ブロックに追加（ダブルクリックでも追加）")
         add_btn.clicked.connect(self.on_add_to_targets)
         layout.addWidget(add_btn)
+
+        # よく使う「鉱石を全部光らせる」を1回で済ませるボタン
+        self.add_ores_btn = QPushButton("⛏ 鉱石をまとめて追加")
+        self.add_ores_btn.setToolTip(
+            "ダイヤ・古代の残骸・エメラルド・金・鉄・レッドストーン・ラピスラズリ・銅・石炭・ネザークォーツの\n"
+            "鉱石（深層岩版も含む）を、まとめて対象ブロックに追加します。追加済みのものは飛ばします。"
+        )
+        self.add_ores_btn.setStyleSheet("font-weight: bold;")
+        self.add_ores_btn.clicked.connect(self.on_add_all_ores)
+        layout.addWidget(self.add_ores_btn)
 
         return panel
 
@@ -540,13 +552,17 @@ class BlockEffectTab(QWidget):
 
         preview_group = QGroupBox("プレビュー")
         preview_layout = QVBoxLayout(preview_group)
-        self.preview_label = QLabel("対象ブロックを選択してプレビューを生成してください")
+        self.preview_label = QLabel("対象ブロックを選ぶと、ここに見た目が表示されます")
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumHeight(140)
         preview_layout.addWidget(self.preview_label)
-        preview_btn = QPushButton("選択中のブロックをプレビュー")
-        preview_btn.clicked.connect(self.on_preview)
-        preview_layout.addWidget(preview_btn)
+        # 以前は「選択中のブロックをプレビュー」ボタンを押すまで表示されなかった。
+        # 今はブロックを選んだ時・設定を変えた時に自動で作り直す。
+        # 数値を連続で変えている最中に毎回作り直さないよう、少し待ってからまとめて1回作る。
+        self._auto_preview_timer = QTimer(self)
+        self._auto_preview_timer.setSingleShot(True)
+        self._auto_preview_timer.setInterval(250)
+        self._auto_preview_timer.timeout.connect(self._auto_preview)
         layout.addWidget(preview_group)
 
         self.status_label = QLabel("")
@@ -833,11 +849,25 @@ class BlockEffectTab(QWidget):
         query = self.search_box.text().strip().lower()
         targeted_filenames = {b["filename"] for b in self.target_blocks}
 
+        # 日本語名のあるもの（鉱石・岩石系）を先に、それ以外を後ろに並べる。
+        # 以前はファイル名順で、鉱石が acacia_... などの中に埋もれて探しにくかった。
+        files.sort(key=browse_sort_key)
+        shown_named = False
+        divider_added = False
         for fn in files:
             jp = block_jp_name(fn)
             # 絞り込み（検索語＋編集済み/未編集）の判定は3タブ共通のルール。
-            if not self.browse_filter.accepts(query, fn in targeted_filenames, fn):
+            if not self.browse_filter.accepts(query, fn in targeted_filenames, fn, jp or ""):
                 continue
+            if jp:
+                shown_named = True
+            elif shown_named and not divider_added:
+                # 日本語名のあるものと無いものの境目に、選べない区切り行を入れる
+                divider = QListWidgetItem("―― その他のブロック ――")
+                divider.setFlags(Qt.ItemFlag.NoItemFlags)
+                divider.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.browse_list.addItem(divider)
+                divider_added = True
             item = QListWidgetItem()
             item.setData(Qt.ItemDataRole.UserRole, fn)
             row_widget = self._make_name_row_widget(jp, fn)
@@ -856,20 +886,66 @@ class BlockEffectTab(QWidget):
             QMessageBox.information(self, "追加", "テクスチャ一覧からブロックを選択してください")
             return
 
+        filenames = [item.data(Qt.ItemDataRole.UserRole) for item in selected]
+        added = self._add_targets([fn for fn in filenames if fn])
+        self.status_label.setText(f"{added}件を対象ブロックに追加しました")
+
+    def _add_targets(self, filenames):
+        """テクスチャのファイル名の一覧を対象ブロックに追加し、追加した件数を返す。
+        追加済みのものは飛ばす。1件でも追加したら、追加したうちの最初のもの
+        （鉱石まとめて追加ならダイヤモンド鉱石）を選んで、すぐに設定とプレビューが見えるようにする。"""
         existing_paths = {b["path"] for b in self.target_blocks}
+        first_new_row = len(self.target_blocks)
         added = 0
-        for item in selected:
-            fn = item.data(Qt.ItemDataRole.UserRole)
+        for fn in filenames:
             path = os.path.join(self.textures_dir, fn)
             if path in existing_paths:
                 continue
             entry = {"filename": fn, "path": path}
             entry.update(DEFAULT_BLOCK_SETTINGS)
             self.target_blocks.append(entry)
+            existing_paths.add(path)
             added += 1
 
         self._refresh_target_list()
-        self.status_label.setText(f"{added}件を対象ブロックに追加しました")
+        if added:
+            self.target_list.setCurrentRow(first_new_row)
+            self.target_list.scrollToItem(self.target_list.item(first_new_row))
+        return added
+
+    def on_browse_item_double_clicked(self, item):
+        fn = item.data(Qt.ItemDataRole.UserRole)
+        if not self.textures_dir or not fn:
+            return  # 区切り行など
+        added = self._add_targets([fn])
+        if added:
+            self.status_label.setText(f"{block_jp_name(fn) or fn} を対象ブロックに追加しました")
+        else:
+            self.status_label.setText(f"{block_jp_name(fn) or fn} はすでに対象ブロックにあります")
+
+    def on_add_all_ores(self):
+        if not self.textures_dir:
+            QMessageBox.information(
+                self, "鉱石をまとめて追加",
+                "先に「読み込み」タブで、Minecraft本体（jar）を読み込んでください"
+            )
+            return
+        try:
+            available = set(os.listdir(self.textures_dir))
+        except OSError:
+            available = set()
+        filenames = [f"{name}.png" for name in ORE_TEXTURES if f"{name}.png" in available]
+        if not filenames:
+            QMessageBox.information(
+                self, "鉱石をまとめて追加",
+                "読み込んだテクスチャの中に、鉱石が見つかりませんでした"
+            )
+            return
+        added = self._add_targets(filenames)
+        if added:
+            self.status_label.setText(f"鉱石{added}件を対象ブロックに追加しました")
+        else:
+            self.status_label.setText("鉱石はすべて追加済みです")
 
     def on_remove_targets(self):
         selected_rows = sorted((self.target_list.row(i) for i in self.target_list.selectedItems()), reverse=True)
@@ -1206,6 +1282,7 @@ class BlockEffectTab(QWidget):
         if not indices:
             self.editor_title.setText("（対象ブロックを選択してください）")
             self._set_editor_enabled(False)
+            self._clear_preview()
             return
 
         if len(indices) == 1:
@@ -1217,6 +1294,7 @@ class BlockEffectTab(QWidget):
 
         self._set_editor_enabled(True)
         self._load_editor_from_block(self.target_blocks[indices[0]])
+        self._auto_preview_timer.start()
 
     def _load_editor_from_block(self, block):
         self.effect_panel.load_from(block)
@@ -1229,6 +1307,7 @@ class BlockEffectTab(QWidget):
         for i in indices:
             self.target_blocks[i].update(new_settings)
         self._refresh_target_list_labels_only(indices)
+        self._auto_preview_timer.start()
 
     def _refresh_target_list_labels_only(self, indices):
         for i in indices:
@@ -1238,20 +1317,47 @@ class BlockEffectTab(QWidget):
         # 生成ロジックはアイテムテクスチャ編集タブと共通（effect_catalog）。
         return EC.generate_frames(image, settings)
 
-    def on_preview(self):
+    def _clear_preview(self):
+        self._auto_preview_timer.stop()
+        if getattr(self, "_current_movie", None) is not None:
+            self._current_movie.stop()
+            self._current_movie = None
+        self.preview_label.setMovie(None)
+        self.preview_label.setText("対象ブロックを選ぶと、ここに見た目が表示されます")
+
+    def _auto_preview(self):
+        """ブロックの選択・設定の変更のたびに（少し待ってから）呼ばれる。
+        失敗してもダイアログは出さず、プレビュー欄に理由を書くだけにする。"""
+        if not self._selected_target_indices():
+            return
+        self.on_preview(quiet=True)
+
+    def on_preview(self, quiet=False):
         indices = self._selected_target_indices()
         if not indices:
-            QMessageBox.information(self, "プレビュー", "対象ブロックを選択してください")
+            if not quiet:
+                QMessageBox.information(self, "プレビュー", "対象ブロックを選択してください")
             return
 
         block = self.target_blocks[indices[0]]
         try:
             image = Image.open(block["path"]).convert("RGBA")
         except Exception as e:
-            QMessageBox.warning(self, "エラー", f"画像を読み込めませんでした: {e}")
+            if quiet:
+                self.preview_label.setMovie(None)
+                self.preview_label.setText(f"画像を読み込めませんでした: {e}")
+            else:
+                QMessageBox.warning(self, "エラー", f"画像を読み込めませんでした: {e}")
             return
 
         frames = self._generate_frames_for(image, block)
+
+        # 同じ一時ファイルに書き直すので、再生中の古いアニメを先に止めて手放す
+        # （自動プレビューで頻繁に作り直すようになったため）
+        if getattr(self, "_current_movie", None) is not None:
+            self._current_movie.stop()
+            self.preview_label.setMovie(None)
+            self._current_movie = None
 
         scale = 8
         big_frames = [f.resize((f.width * scale, f.height * scale), Image.NEAREST) for f in frames]

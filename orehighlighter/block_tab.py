@@ -50,6 +50,7 @@ from effect_ui import EffectSettingsPanel
 from texture_names import block_jp_name, browse_sort_key, ORE_TEXTURES
 from launcher_scan import find_launcher_jars
 import minecraft_targets as MT
+from pack_format import pack_section
 from ui_utils import fix_button_widths
 import pack_backup
 import list_ui
@@ -1687,13 +1688,7 @@ class BlockEffectTab(QWidget):
         os.makedirs(tex_out_dir, exist_ok=True)
 
         pack_name = self.pack_name_edit.text().strip() or "OreHighlighter"
-        pack_mcmeta = {
-            "pack": {
-                "description": self.pack_desc_edit.text().strip() or pack_name,
-                "min_format": [75, 0],
-                "max_format": [100, 0],
-            }
-        }
+        pack_mcmeta = {"pack": pack_section(self.pack_desc_edit.text().strip() or pack_name)}
         with open(os.path.join(pack_root, "pack.mcmeta"), "w", encoding="utf-8") as f:
             json.dump(pack_mcmeta, f, indent=2, ensure_ascii=False)
 

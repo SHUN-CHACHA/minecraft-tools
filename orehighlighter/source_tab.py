@@ -153,7 +153,7 @@ class SourceImportTab(QWidget):
 
     def _build_gui_icon_group(self):
         gt = self.gui_icon_tab
-        group = QGroupBox("④ 体力・満腹度アイコンの読み込み（GUIアイコン編集タブ用）")
+        group = QGroupBox("④ 体力・満腹度・防具・酸素アイコンの読み込み（GUIアイコン編集タブ用）")
         layout = QVBoxLayout(group)
 
         layout.addWidget(gt.ref_dir_btn)

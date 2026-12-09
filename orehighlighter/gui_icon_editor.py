@@ -32,6 +32,7 @@ from PIL import Image
 
 from ui_utils import fix_button_widths
 import pack_backup
+from pack_format import pack_section
 import list_ui
 # ドット絵キャンバスとツール選択は、アイテムテクスチャ編集タブと共通の部品。
 # （PixelCanvas は以前このファイルにあり、item_texture_editor が import していた）
@@ -66,6 +67,28 @@ FOOD_VARIANTS = [
     "food_empty", "food_half", "food_full",
     "food_empty_hunger", "food_half_hunger", "food_full_hunger",
 ]
+
+# v2.1.8〜: 体力・満腹度と同じ 9x9 の HUD アイコンを追加（どちらも hud 直下に置かれる。
+# 26.2〜26.4 の jar で確認済み）。照準(15x15)・ホットバー(182x22)・経験値バー(182x5)は
+# 大きさが違い、9x9 前提のこのエディタではまだ扱わない。
+ARMOR_VARIANTS = ["armor_empty", "armor_half", "armor_full"]
+AIR_VARIANTS = ["air", "air_bursting", "air_empty"]
+
+# 一覧の見出し・中身・置き場所（hud からの相対フォルダ。"" は hud 直下）。
+# 一覧の表示、件数、既存パックからの読み込み、書き出しは、すべてこの表を見る。
+VARIANT_GROUPS = [
+    ("体力（heart）", HEART_VARIANTS, HEART_SUBDIR),
+    ("満腹度（food）", FOOD_VARIANTS, FOOD_SUBDIR),
+    ("防具（armor）", ARMOR_VARIANTS, ""),
+    ("酸素・水中の泡（air）", AIR_VARIANTS, ""),
+]
+ALL_VARIANTS = [name for _title, names, _subdir in VARIANT_GROUPS for name in names]
+_VARIANT_SUBDIR = {name: subdir for _title, names, subdir in VARIANT_GROUPS for name in names}
+
+
+def variant_subdir(name):
+    """そのバリアントの置き場所（hud からの相対フォルダ）。知らない名前なら None。"""
+    return _VARIANT_SUBDIR.get(name)
 
 # バリアント名 -> 日本語見出し（一覧・編集中ラベルに表示するための説明）
 VARIANT_LABELS_JA = {
@@ -124,6 +147,14 @@ VARIANT_LABELS_JA = {
     "food_empty_hunger": "満腹度・空（空腹エフェクト時）",
     "food_half_hunger": "満腹度・半分（空腹エフェクト時）",
     "food_full_hunger": "満腹度・満タン（空腹エフェクト時）",
+    # 防具（armor）
+    "armor_empty": "防具・空",
+    "armor_half": "防具・半分",
+    "armor_full": "防具・満タン",
+    # 酸素（air）
+    "air": "酸素（泡）",
+    "air_bursting": "酸素（泡が割れる瞬間）",
+    "air_empty": "酸素・空",
 }
 
 
@@ -179,7 +210,7 @@ class _WrappedHintLabel(QLabel):
 
 
 class GuiIconEditorTab(QWidget):
-    """体力・満腹度アイコンのバリアント一覧＋編集キャンバスをまとめたタブ。"""
+    """体力・満腹度・防具・酸素アイコンのバリアント一覧＋編集キャンバスをまとめたタブ。"""
 
     # 保存済みのアイコン（self.icons）の数が変わった可能性がある時に出す。
     # メインウィンドウはこれを受けて、画面上部の「生成予定」の件数をすぐ数え直す。
@@ -194,6 +225,7 @@ class GuiIconEditorTab(QWidget):
         self.reference_dir = None  # jarから展開した .../gui/sprites/hud フォルダ
         self._duplicate_source = None       # 右クリックで「複製元にする」を選んだ画像(PIL.Image)
         self._duplicate_source_name = None  # その複製元のバリアント名(表示用)
+        self._last_bulk_paste_snapshot = None  # 直前の「まとめて貼り付け」の前の状態（元に戻す用）
         self._saturation_snapshot = None    # 彩度調整スライダーをドラッグ中の、操作前の状態（単一選択時）
         self._saturation_batch_snapshot = None  # 同上（複数選択・保存済みの絵に直接適用する場合）
         self._last_batch_tint_snapshot = None   # 「一括適用を元に戻す」用の直近1回分の記録
@@ -232,7 +264,7 @@ class GuiIconEditorTab(QWidget):
         )
         self.ref_dir_btn.clicked.connect(self._on_choose_reference_dir)
 
-        self.import_pack_label = QLabel("既存のリソースパックから体力・満腹度アイコンを読み込む")
+        self.import_pack_label = QLabel("既存のリソースパックから体力・満腹度・防具・酸素アイコンを読み込む")
         self.import_pack_label.setStyleSheet("font-size: 11px; color: #666;")
         self.import_pack_label.setWordWrap(True)
 
@@ -286,7 +318,7 @@ class GuiIconEditorTab(QWidget):
         dnd_row.addStretch(1)
         left.addLayout(dnd_row)
 
-        self.variant_progress_label = QLabel("編集済み: 0/55")
+        self.variant_progress_label = QLabel(f"編集済み: 0/{len(ALL_VARIANTS)}")
         self.variant_progress_label.setStyleSheet("font-size: 11px; color: #2f77d8; font-weight: bold;")
         left.addWidget(self.variant_progress_label)
 
@@ -533,27 +565,22 @@ class GuiIconEditorTab(QWidget):
                 query, name in self.icons, name, VARIANT_LABELS_JA.get(name, "")
             )
 
-        heart_matches = [n for n in HEART_VARIANTS if matches(n)]
-        food_matches = [n for n in FOOD_VARIANTS if matches(n)]
-
         self.variant_list.clear()
-        if heart_matches:
-            self.variant_list.addItem(self._section_item("── 体力（heart） ──"))
-            for name in heart_matches:
-                self._add_variant_row(name)
-        if food_matches:
-            self.variant_list.addItem(self._section_item("── 満腹度（food） ──"))
-            for name in food_matches:
-                self._add_variant_row(name)
+        for title, names, _subdir in VARIANT_GROUPS:
+            group_matches = [n for n in names if matches(n)]
+            if group_matches:
+                self.variant_list.addItem(self._section_item(f"── {title} ──"))
+                for name in group_matches:
+                    self._add_variant_row(name)
 
         self._update_variant_progress()
 
     def _update_variant_progress(self):
-        total = len(HEART_VARIANTS) + len(FOOD_VARIANTS)
+        total = len(ALL_VARIANTS)
         done = len(self.icons)
         self.variant_progress_label.setText(f"編集済み: {done}/{total}")
         # 保存・削除・元に戻す・読み込み・一括の彩度調整は、どれも最後に
-        # この「編集済み: n/55」の更新を通るので、ここで1回知らせれば漏れが無い。
+        # この「編集済み: n/件数」の更新を通るので、ここで1回知らせれば漏れが無い。
         self.contentChanged.emit()
 
     def _add_variant_row(self, name):
@@ -944,19 +971,78 @@ class GuiIconEditorTab(QWidget):
         label = VARIANT_LABELS_JA.get(name, "")
         display = f"{label}（{name}.png）" if label else f"{name}.png"
 
+        # 右クリックした行が複数選択の中にあれば、選択中の全部が「まとめて貼り付け」の対象
+        selected = self._selected_variant_names()
+        bulk_targets = selected if (name in selected and len(selected) > 1) else []
+
         menu = QMenu(self)
         copy_action = menu.addAction(f"「{display}」を複製元にする")
         copy_action.setEnabled(name in self.icons)
         paste_action = menu.addAction(f"複製元を「{display}」に貼り付け")
         paste_action.setEnabled(self._duplicate_source is not None)
+        bulk_action = None
+        if bulk_targets:
+            bulk_action = menu.addAction(f"複製元を選択中の{len(bulk_targets)}件にまとめて貼り付けて保存")
+            bulk_action.setEnabled(self._duplicate_source is not None)
+        undo_bulk_action = None
+        if self._last_bulk_paste_snapshot is not None:
+            menu.addSeparator()
+            undo_bulk_action = menu.addAction("直前のまとめて貼り付けを元に戻す")
 
         chosen = menu.exec(self.variant_list.mapToGlobal(pos))
+        if chosen is None:
+            return
         if chosen == copy_action:
             self._duplicate_source = self.icons[name].copy()
             self._duplicate_source_name = display
             self.duplicate_status_label.setText(f"複製元: {display}")
         elif chosen == paste_action:
             self._paste_duplicate_to(name)
+        elif bulk_action is not None and chosen == bulk_action:
+            self.paste_duplicate_to_many(bulk_targets)
+        elif undo_bulk_action is not None and chosen == undo_bulk_action:
+            self.undo_bulk_paste()
+
+    def _selected_variant_names(self):
+        names = []
+        for item in self.variant_list.selectedItems():
+            n = item.data(Qt.ItemDataRole.UserRole)
+            if n is not None:
+                names.append(n)
+        return names
+
+    def paste_duplicate_to_many(self, names):
+        """複製元の絵を、複数のバリアントにまとめて貼り付けて保存する（v2.1.8〜）。
+        「満タン」の絵を「満タン（点滅）」やハードコア版にも使う、といった時に、
+        1件ずつ選んで貼り付けて保存する手間を省く。直前の1回分は元に戻せる。"""
+        if self._duplicate_source is None or not names:
+            return 0
+        if not self.confirm_discard_if_dirty(self):
+            return 0  # 編集中の下書きを捨てたくない場合は何もしない
+        self._last_bulk_paste_snapshot = {n: (self.icons[n].copy() if n in self.icons else None) for n in names}
+        for n in names:
+            self.icons[n] = self._duplicate_source.copy()
+        self._reload_variant_list()
+        self._refresh_canvas_for_current_variant()
+        self.import_status_label.setText(
+            f"複製元を{len(names)}件にまとめて貼り付けました"
+            "（右クリック →「直前のまとめて貼り付けを元に戻す」で戻せます）"
+        )
+        return len(names)
+
+    def undo_bulk_paste(self):
+        snapshot = self._last_bulk_paste_snapshot
+        if snapshot is None:
+            return
+        for n, img in snapshot.items():
+            if img is None:
+                self.icons.pop(n, None)
+            else:
+                self.icons[n] = img
+        self._last_bulk_paste_snapshot = None
+        self._reload_variant_list()
+        self._refresh_canvas_for_current_variant()
+        self.import_status_label.setText(f"まとめて貼り付けた{len(snapshot)}件を元に戻しました")
 
     def _paste_duplicate_to(self, name):
         if self._duplicate_source is None:
@@ -1014,7 +1100,7 @@ class GuiIconEditorTab(QWidget):
         self.set_reference_dir(folder)
 
     # ---------------------------------------------------------------
-    # 既存のリソースパックから体力・満腹度アイコンを読み込む
+    # 既存のリソースパックから体力・満腹度・防具・酸素アイコンを読み込む
     # ---------------------------------------------------------------
     def _get_start_dir_hint(self):
         # 直近で開いたOreHighlighterプロジェクトの場所があれば、それを最優先する
@@ -1076,13 +1162,12 @@ class GuiIconEditorTab(QWidget):
                 fn.lower().endswith(".png") for fn in os.listdir(heart_dir)
             )
             try:
-                has_food = any(
-                    fn.startswith("food_") and fn.lower().endswith(".png")
-                    for fn in os.listdir(d)
-                )
+                root_pngs = {fn[:-4] for fn in os.listdir(d) if fn.lower().endswith(".png")}
             except OSError:
-                has_food = False
-            return has_heart or has_food
+                root_pngs = set()
+            # hud 直下に置かれるもの（満腹度・防具・酸素）が1つでもあれば hud とみなす
+            has_root_icon = any(variant_subdir(n) == "" for n in root_pngs)
+            return has_heart or has_root_icon
 
         candidates = [
             os.path.join(root, "assets", "minecraft", "textures", "gui", "sprites", "hud"),
@@ -1104,24 +1189,13 @@ class GuiIconEditorTab(QWidget):
 
     def _scan_pack_variant_images(self, hud_dir):
         found = {}
-        heart_dir = os.path.join(hud_dir, HEART_SUBDIR)
-        if os.path.isdir(heart_dir):
-            for name in HEART_VARIANTS:
-                p = os.path.join(heart_dir, f"{name}.png")
-                if os.path.isfile(p):
-                    try:
-                        found[name] = Image.open(p).convert("RGBA")
-                    except Exception:
-                        pass
-        food_dir = os.path.join(hud_dir, FOOD_SUBDIR) if FOOD_SUBDIR else hud_dir
-        if os.path.isdir(food_dir):
-            for name in FOOD_VARIANTS:
-                p = os.path.join(food_dir, f"{name}.png")
-                if os.path.isfile(p):
-                    try:
-                        found[name] = Image.open(p).convert("RGBA")
-                    except Exception:
-                        pass
+        for name in ALL_VARIANTS:
+            p = os.path.join(hud_dir, variant_subdir(name), f"{name}.png")
+            if os.path.isfile(p):
+                try:
+                    found[name] = Image.open(p).convert("RGBA")
+                except Exception:
+                    pass
         return found
 
     def _ask_import_mode(self):
@@ -1166,13 +1240,7 @@ class GuiIconEditorTab(QWidget):
         os.makedirs(pack_root, exist_ok=True)
         assets_root = os.path.join(pack_root, "assets", "minecraft")
 
-        pack_mcmeta = {
-            "pack": {
-                "description": f"{self._backup_pack_name}（GUIアイコン バックアップ）",
-                "min_format": [75, 0],
-                "max_format": [100, 0],
-            }
-        }
+        pack_mcmeta = {"pack": pack_section(f"{self._backup_pack_name}（GUIアイコン バックアップ）")}
         with open(os.path.join(pack_root, "pack.mcmeta"), "w", encoding="utf-8") as f:
             json.dump(pack_mcmeta, f, indent=2, ensure_ascii=False)
 
@@ -1197,7 +1265,7 @@ class GuiIconEditorTab(QWidget):
         if not hud_dir:
             QMessageBox.warning(
                 self, "見つかりません",
-                "選択した場所から体力・満腹度アイコン（gui/sprites/hud）が見つかりませんでした。"
+                "選択した場所から体力・満腹度・防具・酸素アイコン（gui/sprites/hud）が見つかりませんでした。"
             )
             return
 
@@ -1205,7 +1273,7 @@ class GuiIconEditorTab(QWidget):
         if not found_images:
             QMessageBox.information(
                 self, "見つかりません",
-                "体力・満腹度アイコンのファイルが1つも見つかりませんでした。"
+                "体力・満腹度・防具・酸素アイコンのファイルが1つも見つかりませんでした。"
             )
             return
 
@@ -1278,12 +1346,8 @@ class GuiIconEditorTab(QWidget):
         """指定バリアントの本物（バニラ）の画像をPIL.Imageとして返す。無ければNone。"""
         if not self.reference_dir:
             return None
-        if name in HEART_VARIANTS:
-            path = os.path.join(self.reference_dir, HEART_SUBDIR, f"{name}.png")
-        elif name in FOOD_VARIANTS:
-            path = os.path.join(self.reference_dir, FOOD_SUBDIR, f"{name}.png")
-        else:
-            path = None
+        subdir = variant_subdir(name)
+        path = os.path.join(self.reference_dir, subdir, f"{name}.png") if subdir is not None else None
         if not path or not os.path.exists(path):
             return None
         try:
@@ -1314,22 +1378,19 @@ class GuiIconEditorTab(QWidget):
     def export_all(self, assets_root: str):
         """
         assets_root は "<pack_root>/assets/minecraft" を想定。
-        この下に textures/gui/sprites/hud/heart/*.png ・ hud/food/*.png を書き出す。
+        この下に textures/gui/sprites/hud/heart/*.png と、hud 直下の満腹度・防具・酸素のPNGを書き出す。
         """
         if not self.icons:
             return 0
 
-        heart_dir = os.path.join(assets_root, "textures", "gui", "sprites", "hud", HEART_SUBDIR)
-        food_dir = os.path.join(assets_root, "textures", "gui", "sprites", "hud", FOOD_SUBDIR)
+        hud_dir = os.path.join(assets_root, "textures", "gui", "sprites", "hud")
 
         written = 0
         for name, img in self.icons.items():
-            if name in HEART_VARIANTS:
-                out_dir = heart_dir
-            elif name in FOOD_VARIANTS:
-                out_dir = food_dir
-            else:
+            subdir = variant_subdir(name)
+            if subdir is None:
                 continue
+            out_dir = os.path.join(hud_dir, subdir)
             os.makedirs(out_dir, exist_ok=True)
             img.save(os.path.join(out_dir, f"{name}.png"))
             written += 1

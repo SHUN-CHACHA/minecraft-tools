@@ -232,8 +232,8 @@ public class HeadFireworkConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(extractor, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor extractor) {
+        super.extractRenderState(extractor);
         int titleY = this.height / 2 - CONTENT_TOP_OFFSET - TITLE_GAP;
         extractor.centeredText(this.font, this.title, this.width / 2, titleY, 0xFFFFFF);
     }

@@ -1,8 +1,7 @@
 package dev.shuncha.headfirework;
 
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.math.Transformation;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -10,7 +9,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.FloatArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,6 +47,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class HeadFireworkMod implements ModInitializer {
@@ -99,15 +103,15 @@ public class HeadFireworkMod implements ModInitializer {
     private void registerCommands(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("headfirework")
                 .then(Commands.literal("config")
-                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("scale")
-                                .then(Commands.argument("shape", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                new String[]{"small_ball", "large_ball", "star", "creeper", "burst"}, builder))
-                                        .then(Commands.argument("value", FloatArgumentType.floatArg(0.1f, 50.0f))
+                                .then(Commands.argument("shape", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> suggestWords(
+                                                new String[]{"small_ball", "large_ball", "star", "creeper", "burst"}, builder)))
+                                        .then(Commands.argument("value", FloatArgument.floatArg(0.1f, 50.0f))
                                                 .executes(ctx -> {
-                                                    String shapeArg = StringArgumentType.getString(ctx, "shape");
-                                                    float value = FloatArgumentType.getFloat(ctx, "value");
+                                                    String shapeArg = StringArgument.getString(ctx, "shape");
+                                                    float value = FloatArgument.getFloat(ctx, "value");
                                                     HeadFireworkConfig cfg = HeadFireworkConfig.INSTANCE;
                                                     switch (shapeArg) {
                                                         case "small_ball" -> cfg.scaleSmallBall = value;
@@ -126,9 +130,9 @@ public class HeadFireworkMod implements ModInitializer {
                                                     return 1;
                                                 }))))
                         .then(Commands.literal("display_duration")
-                                .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 1200))
+                                .then(Commands.argument("ticks", IntegerArgument.integer(1, 1200))
                                         .executes(ctx -> {
-                                            int ticks = IntegerArgumentType.getInteger(ctx, "ticks");
+                                            int ticks = IntegerArgument.getInteger(ctx, "ticks");
                                             HeadFireworkConfig.INSTANCE.displayDurationTicks = ticks;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
@@ -136,9 +140,9 @@ public class HeadFireworkMod implements ModInitializer {
                                             return 1;
                                         })))
                         .then(Commands.literal("animation_duration")
-                                .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 200))
+                                .then(Commands.argument("ticks", IntegerArgument.integer(0, 200))
                                         .executes(ctx -> {
-                                            int ticks = IntegerArgumentType.getInteger(ctx, "ticks");
+                                            int ticks = IntegerArgument.getInteger(ctx, "ticks");
                                             HeadFireworkConfig.INSTANCE.animationDurationTicks = ticks;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
@@ -146,9 +150,9 @@ public class HeadFireworkMod implements ModInitializer {
                                             return 1;
                                         })))
                         .then(Commands.literal("fade_duration")
-                                .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 200))
+                                .then(Commands.argument("ticks", IntegerArgument.integer(0, 200))
                                         .executes(ctx -> {
-                                            int ticks = IntegerArgumentType.getInteger(ctx, "ticks");
+                                            int ticks = IntegerArgument.getInteger(ctx, "ticks");
                                             HeadFireworkConfig.INSTANCE.fadeDurationTicks = ticks;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
@@ -156,11 +160,11 @@ public class HeadFireworkMod implements ModInitializer {
                                             return 1;
                                         })))
                         .then(Commands.literal("facing")
-                                .then(Commands.argument("direction", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                HeadFireworkConfig.VALID_FACINGS, builder))
+                                .then(Commands.argument("direction", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> suggestWords(
+                                                HeadFireworkConfig.VALID_FACINGS, builder)))
                                         .executes(ctx -> {
-                                            String direction = StringArgumentType.getString(ctx, "direction");
+                                            String direction = StringArgument.getString(ctx, "direction");
                                             boolean valid = false;
                                             for (String f : HeadFireworkConfig.VALID_FACINGS) {
                                                 if (f.equals(direction)) {
@@ -182,11 +186,11 @@ public class HeadFireworkMod implements ModInitializer {
                         // 強制モード: 有効な間は参加者の個人設定(myface)を無視して全員この向きに統一する。
                         // 個人設定のデータ自体は消さないので、offにすれば元通り各自の設定に戻る。
                         .then(Commands.literal("force_facing")
-                                .then(Commands.argument("direction", StringArgumentType.word())
-                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                new String[]{"north", "south", "east", "west", "off"}, builder))
+                                .then(Commands.argument("direction", StringArgument.word())
+                                        .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> suggestWords(
+                                                new String[]{"north", "south", "east", "west", "off"}, builder)))
                                         .executes(ctx -> {
-                                            String direction = StringArgumentType.getString(ctx, "direction");
+                                            String direction = StringArgument.getString(ctx, "direction");
                                             HeadFireworkConfig cfg = HeadFireworkConfig.INSTANCE;
                                             if (direction.equalsIgnoreCase("off")) {
                                                 cfg.clearForceFacing();
@@ -263,15 +267,15 @@ public class HeadFireworkMod implements ModInitializer {
                                             Component.literal("顔の向き設定をサーバーのデフォルト値に戻しました。"), true);
                                     return 1;
                                 }))
-                        .then(Commands.argument("direction", StringArgumentType.word())
-                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                        HeadFireworkConfig.VALID_FACINGS, builder))
+                        .then(Commands.argument("direction", StringArgument.word())
+                                .suggests(SuggestionProviders.serverOnly((server, ctx, builder) -> suggestWords(
+                                        HeadFireworkConfig.VALID_FACINGS, builder)))
                                 .executes(ctx -> {
                                     ServerPlayer player = requirePlayer(ctx.getSource());
                                     if (player == null) {
                                         return 0;
                                     }
-                                    String direction = StringArgumentType.getString(ctx, "direction");
+                                    String direction = StringArgument.getString(ctx, "direction");
                                     boolean valid = false;
                                     for (String f : HeadFireworkConfig.VALID_FACINGS) {
                                         if (f.equals(direction)) {
@@ -479,5 +483,16 @@ public class HeadFireworkMod implements ModInitializer {
                         cfg.animationDurationTicks, cfg.displayDurationTicks, cfg.fadeDurationTicks));
 
         LOGGER.info("HeadFirework: displaying head at {}, {}, {}", posX, posY, posZ);
+    }
+
+    // Minecraft 26.4でSharedSuggestionProviderが削除されたため、Brigadier標準機能だけで候補を出す
+    private static CompletableFuture<Suggestions> suggestWords(String[] words, SuggestionsBuilder builder) {
+        String remaining = builder.getRemainingLowerCase();
+        for (String word : words) {
+            if (word.toLowerCase(java.util.Locale.ROOT).startsWith(remaining)) {
+                builder.suggest(word);
+            }
+        }
+        return builder.buildFuture();
     }
 }

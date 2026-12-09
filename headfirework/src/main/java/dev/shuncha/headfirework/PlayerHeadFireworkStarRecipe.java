@@ -111,7 +111,7 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
                 DyeColor color = stack.get(DataComponents.DYE);
                 if (color != null) {
                     for (int i = 0; i < stack.getCount(); i++) {
-                        colors.add(color.getFireworkColor());
+                        colors.add(FireworkExplosion.defaultFireworkTint(color));
                     }
                 }
             } else if (stack.is(Items.FIRE_CHARGE)) {

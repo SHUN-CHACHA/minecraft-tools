@@ -65,6 +65,63 @@ class TestVersionComparison(unittest.TestCase):
         self.assertFalse(M.is_newer_version("v2.1.3", "not-a-version"))
 
 
+def _release(tag, prerelease=False, draft=False, html_url=None):
+    """GitHub Releases APIの一覧に入っている1件分を模したdict。"""
+    return {
+        "tag_name": tag,
+        "prerelease": prerelease,
+        "draft": draft,
+        "html_url": html_url or f"https://example.invalid/releases/tag/{tag}",
+    }
+
+
+class TestPickLatestRelease(unittest.TestCase):
+    def test_update_check_targets_minecraft_tools_repo(self):
+        self.assertEqual(M.GITHUB_REPO, "SHUN-CHACHA/minecraft-tools")
+        self.assertIn("minecraft-tools", M.GITHUB_RELEASES_API_URL)
+        self.assertNotIn("/releases/latest", M.GITHUB_RELEASES_API_URL)
+
+    def test_only_orehighlighter_tags_are_considered(self):
+        releases = [
+            _release("headfirework-v1.3.0"),
+            _release("orehighlighter-v2.1.4"),
+            _release("headfirework-paper-v1.2.0"),
+            _release("gamepadlite-v26.3.2"),
+        ]
+        self.assertEqual(
+            M.pick_latest_release(releases),
+            ("2.1.4", "https://example.invalid/releases/tag/orehighlighter-v2.1.4"),
+        )
+
+    def test_highest_version_wins_regardless_of_order(self):
+        releases = [
+            _release("orehighlighter-v2.1.4"),
+            _release("orehighlighter-v2.10.0"),
+            _release("orehighlighter-v2.2.0"),
+        ]
+        self.assertEqual(M.pick_latest_release(releases)[0], "2.10.0")
+
+    def test_prerelease_and_draft_are_skipped(self):
+        releases = [
+            _release("orehighlighter-v3.0.0-beta.1", prerelease=True),
+            _release("orehighlighter-v2.9.0", draft=True),
+            _release("orehighlighter-v2.1.5"),
+        ]
+        self.assertEqual(M.pick_latest_release(releases)[0], "2.1.5")
+
+    def test_no_orehighlighter_release_returns_none(self):
+        self.assertIsNone(M.pick_latest_release([_release("headfirework-v1.3.0")]))
+        self.assertIsNone(M.pick_latest_release([]))
+
+    def test_non_list_input_returns_none(self):
+        self.assertIsNone(M.pick_latest_release({"tag_name": "orehighlighter-v9.9.9"}))
+        self.assertIsNone(M.pick_latest_release(None))
+
+    def test_missing_html_url_falls_back_to_releases_page(self):
+        rel = {"tag_name": "orehighlighter-v2.1.5", "prerelease": False, "draft": False}
+        self.assertEqual(M.pick_latest_release([rel])[1], M.GITHUB_RELEASES_PAGE_URL)
+
+
 class TestUpdateBanner(unittest.TestCase):
     def setUp(self):
         self.win = make_window()
@@ -101,17 +158,38 @@ class TestOnUpdateCheckFinished(unittest.TestCase):
         self.win.close()
 
     def test_newer_version_in_response_shows_banner(self):
-        body = json.dumps({"tag_name": "v9.9.9", "html_url": "https://example.invalid/x"}).encode("utf-8")
+        body = json.dumps([
+            _release("orehighlighter-v9.9.9", html_url="https://example.invalid/x"),
+        ]).encode("utf-8")
         reply = FakeReply(body=body)
         self.win._on_update_check_finished(reply)
         self.assertIsNotNone(self.win._update_banner)
         self.assertTrue(reply.delete_called)
 
     def test_same_version_in_response_does_not_show_banner(self):
-        body = json.dumps({"tag_name": f"v{M.APP_VERSION}"}).encode("utf-8")
+        body = json.dumps([_release(f"orehighlighter-v{M.APP_VERSION}")]).encode("utf-8")
         reply = FakeReply(body=body)
         self.win._on_update_check_finished(reply)
         self.assertIsNone(self.win._update_banner)
+
+    def test_other_tools_newer_release_does_not_show_banner(self):
+        """同じリポジトリの HeadFirework などのリリースは、番号が大きくても案内しない。"""
+        body = json.dumps([
+            _release("headfirework-v9.9.9"),
+            _release("headfirework-paper-v9.9.9"),
+            _release(f"orehighlighter-v{M.APP_VERSION}"),
+        ]).encode("utf-8")
+        reply = FakeReply(body=body)
+        self.win._on_update_check_finished(reply)
+        self.assertIsNone(self.win._update_banner)
+
+    def test_old_single_release_object_format_is_ignored(self):
+        """/releases/latest 形式（listでなくdict）が来ても例外を出さず、案内もしない。"""
+        body = json.dumps({"tag_name": "v9.9.9"}).encode("utf-8")
+        reply = FakeReply(body=body)
+        self.win._on_update_check_finished(reply)
+        self.assertIsNone(self.win._update_banner)
+        self.assertTrue(reply.delete_called)
 
     def test_network_error_does_not_raise_or_show_banner(self):
         reply = FakeReply(error=QNetworkReply.NetworkError.HostNotFoundError)

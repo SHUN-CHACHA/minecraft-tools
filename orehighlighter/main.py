@@ -93,7 +93,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.3"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.5"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -102,9 +102,15 @@ MANUAL_HTML_FILENAME = "使用マニュアル.html"
 # ウィンドウ上部にバナーで案内する。追加のpip依存を増やさないため、
 # PyQt6に同梱のQtNetworkのみを使う。失敗（オフライン・GitHub側の問題等）は
 # すべて静かに無視し、起動やその他の動作を一切妨げない。
-GITHUB_REPO = "SHUN-CHACHA/homekura-live"
-GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases/latest"
+#
+# リリースは minecraft-tools モノレポに他のツール（HeadFireworkなど）と同居している。
+# /releases/latest だと他ツールのリリースを返してしまうため、一覧を取得して
+# タグが RELEASE_TAG_PREFIX で始まるものだけから最新版を選ぶ。
+GITHUB_REPO = "SHUN-CHACHA/minecraft-tools"
+RELEASE_TAG_PREFIX = "orehighlighter-v"
+# 他ツールのリリースが増えても埋もれないよう、取得件数は上限の100件にしておく。
+GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=100"
+GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases?q={RELEASE_TAG_PREFIX}&expanded=true"
 ENABLE_UPDATE_CHECK = True  # テストではFalseに差し替えてネットワークアクセスを止める
 
 
@@ -141,6 +147,37 @@ def is_newer_version(remote_version_str, current_version_str) -> bool:
     if remote is None or current is None:
         return False
     return remote > current
+
+
+def pick_latest_release(releases):
+    """GitHub Releases APIの一覧（listのJSON）から、OreHighlighterの最新の正式版を選ぶ。
+
+    - タグが RELEASE_TAG_PREFIX（"orehighlighter-v"）で始まるものだけを対象にする
+      （同じリポジトリの HeadFirework などのリリースは無視する）
+    - 下書き（draft）とプレリリース（ベータ版）は案内しない
+    - 一覧の並び順には頼らず、バージョン番号が一番大きいものを選ぶ
+
+    見つかれば ("2.1.5", リリースページのURL) を、無ければ None を返す。"""
+    if not isinstance(releases, list):
+        return None
+    best = None
+    for rel in releases:
+        if not isinstance(rel, dict):
+            continue
+        if rel.get("draft") or rel.get("prerelease"):
+            continue
+        tag = rel.get("tag_name") or ""
+        if not tag.startswith(RELEASE_TAG_PREFIX):
+            continue
+        version = tag[len(RELEASE_TAG_PREFIX):]
+        parsed = _parse_version_tuple(version)
+        if parsed is None:
+            continue
+        if best is None or parsed > best[0]:
+            best = (parsed, version, rel.get("html_url") or GITHUB_RELEASES_PAGE_URL)
+    if best is None:
+        return None
+    return best[1], best[2]
 
 MIT_LICENSE_EN = """MIT License
 
@@ -434,7 +471,7 @@ class OreHighlighterWindow(QMainWindow):
 
     # ---- 起動時のバージョン更新確認 ----
     def _check_for_updates(self):
-        """GitHub Releasesの最新版を非同期に確認する。
+        """GitHub Releasesの一覧を非同期に取得し、OreHighlighterの最新版を確認する。
         失敗しても例外を外に投げない（オフライン・GitHub側の問題等は無視する）。"""
         try:
             self._update_manager = QNetworkAccessManager(self)
@@ -451,11 +488,13 @@ class OreHighlighterWindow(QMainWindow):
             if reply.error() != QNetworkReply.NetworkError.NoError:
                 return
             data = bytes(reply.readAll())
-            info = json.loads(data.decode("utf-8"))
-            latest_version = info.get("tag_name") or info.get("name")
-            release_url = info.get("html_url") or GITHUB_RELEASES_PAGE_URL
-            if latest_version and is_newer_version(latest_version, APP_VERSION):
-                self._show_update_banner(latest_version, release_url)
+            releases = json.loads(data.decode("utf-8"))
+            latest = pick_latest_release(releases)
+            if latest is None:
+                return
+            latest_version, release_url = latest
+            if is_newer_version(latest_version, APP_VERSION):
+                self._show_update_banner(f"v{latest_version}", release_url)
         except Exception:
             pass
         finally:

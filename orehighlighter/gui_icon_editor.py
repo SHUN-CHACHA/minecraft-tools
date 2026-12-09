@@ -74,6 +74,20 @@ FOOD_VARIANTS = [
 ARMOR_VARIANTS = ["armor_empty", "armor_half", "armor_full"]
 AIR_VARIANTS = ["air", "air_bursting", "air_empty"]
 
+# v2.1.9〜: 照準（画面中央の十字）。hud 直下の 15×15。
+# 26.4 の jar で確認: 照準は RenderPipelines の CROSSHAIR（ブレンドが INVERT＝
+# 後ろの色を反転する描き方）で描かれる。塗った色はそのまま出ず、白は反転、黒は見えない。
+CROSSHAIR_VARIANTS = ["crosshair"]
+
+# 9×9 以外の大きさの絵（名前 → 一辺のドット数）。ここに無いものは CANVAS_SIZE。
+VARIANT_SIZES = {"crosshair": 15}
+
+CROSSHAIR_NOTE = (
+    "⚠ 照準はゲームの中で「後ろの景色の色を反転して」描かれます。塗った色はそのままは出ません"
+    "（白＝反転してよく見える、黒＝見えない、色付き＝色が混ざって変わる）。"
+    "色より、形や太さ・大きさを変えるのに向いています。"
+)
+
 # 一覧の見出し・中身・置き場所（hud からの相対フォルダ。"" は hud 直下）。
 # 一覧の表示、件数、既存パックからの読み込み、書き出しは、すべてこの表を見る。
 VARIANT_GROUPS = [
@@ -81,9 +95,15 @@ VARIANT_GROUPS = [
     ("満腹度（food）", FOOD_VARIANTS, FOOD_SUBDIR),
     ("防具（armor）", ARMOR_VARIANTS, ""),
     ("酸素・水中の泡（air）", AIR_VARIANTS, ""),
+    ("照準（crosshair）", CROSSHAIR_VARIANTS, ""),
 ]
 ALL_VARIANTS = [name for _title, names, _subdir in VARIANT_GROUPS for name in names]
 _VARIANT_SUBDIR = {name: subdir for _title, names, subdir in VARIANT_GROUPS for name in names}
+
+
+def variant_size(name):
+    """そのバリアントの絵の一辺のドット数（体力などは 9、照準は 15）。"""
+    return VARIANT_SIZES.get(name, CANVAS_SIZE)
 
 
 def variant_subdir(name):
@@ -155,6 +175,8 @@ VARIANT_LABELS_JA = {
     "air": "酸素（泡）",
     "air_bursting": "酸素（泡が割れる瞬間）",
     "air_empty": "酸素・空",
+    # 照準（crosshair）
+    "crosshair": "照準（画面中央の十字）",
 }
 
 
@@ -210,7 +232,7 @@ class _WrappedHintLabel(QLabel):
 
 
 class GuiIconEditorTab(QWidget):
-    """体力・満腹度・防具・酸素アイコンのバリアント一覧＋編集キャンバスをまとめたタブ。"""
+    """体力・満腹度・防具・酸素・照準アイコンのバリアント一覧＋編集キャンバスをまとめたタブ。"""
 
     # 保存済みのアイコン（self.icons）の数が変わった可能性がある時に出す。
     # メインウィンドウはこれを受けて、画面上部の「生成予定」の件数をすぐ数え直す。
@@ -264,7 +286,7 @@ class GuiIconEditorTab(QWidget):
         )
         self.ref_dir_btn.clicked.connect(self._on_choose_reference_dir)
 
-        self.import_pack_label = QLabel("既存のリソースパックから体力・満腹度・防具・酸素アイコンを読み込む")
+        self.import_pack_label = QLabel("既存のリソースパックから体力・満腹度・防具・酸素・照準アイコンを読み込む")
         self.import_pack_label.setStyleSheet("font-size: 11px; color: #666;")
         self.import_pack_label.setWordWrap(True)
 
@@ -367,6 +389,15 @@ class GuiIconEditorTab(QWidget):
         self.variant_label.setStyleSheet("font-weight:bold;")
         center.addWidget(self.variant_label)
 
+        # 照準を選んだときだけ出す注意（色が反転して描かれること）
+        self.crosshair_note = _WrappedHintLabel(CROSSHAIR_NOTE, 420)
+        self.crosshair_note.setStyleSheet(
+            "font-size: 11px; color: #8a4b00; background: #fff4d6;"
+            "border: 1px solid #e0b860; border-radius: 4px; padding: 4px;"
+        )
+        self.crosshair_note.setVisible(False)
+        center.addWidget(self.crosshair_note)
+
         save_row = QHBoxLayout()
         self.save_btn = QPushButton("保存する")
         self.save_btn.setToolTip("編集内容をこのバリアントとして確定します")
@@ -401,8 +432,8 @@ class GuiIconEditorTab(QWidget):
         # 分かりやすくする。
         self.import_png_btn = QPushButton("外部PNGをインポート...")
         self.import_png_btn.setToolTip(
-            f"選んだ画像を{CANVAS_SIZE}x{CANVAS_SIZE}に自動リサイズして、"
-            "今選択中のバリアントに読み込みます"
+            "選んだ画像を、今選択中のバリアントの大きさ"
+            f"（体力などは{CANVAS_SIZE}x{CANVAS_SIZE}、照準は15x15）に自動リサイズして読み込みます"
         )
         self.import_png_btn.clicked.connect(self._on_import_png)
         center.addWidget(self.import_png_btn)
@@ -419,7 +450,7 @@ class GuiIconEditorTab(QWidget):
         center.addWidget(self.onion_skin_checkbox)
 
         canvas_row = QHBoxLayout()
-        self.canvas = PixelCanvas()
+        self.canvas = PixelCanvas(CANVAS_SIZE, CELL_PX)
         self.canvas.changed.connect(self._on_canvas_changed)
         self.canvas.color_picked.connect(self._on_color_picked)
         canvas_row.addWidget(self.canvas)
@@ -660,8 +691,12 @@ class GuiIconEditorTab(QWidget):
         self._current_variant = name
         label = VARIANT_LABELS_JA.get(name, "")
         self.variant_label.setText(f"編集中: {label}（{name}.png）" if label else f"編集中: {name}.png")
+        is_crosshair = name in CROSSHAIR_VARIANTS
+        self.crosshair_note.setVisible(is_crosshair)
+        self._set_dark_previews(is_crosshair)
         existing = self.icons.get(name)
         self.canvas.blockSignals(True)
+        self._fit_canvas_to(name)
         self.canvas.clear()
         if existing is not None:
             self.canvas.load_image(existing)
@@ -672,6 +707,34 @@ class GuiIconEditorTab(QWidget):
         self._load_original_preview(name)
         self._update_edit_preview()
         self._update_onion_skin()
+
+    _PREVIEW_BG_LIGHT = "background: #d8d8d8;"
+    _PREVIEW_BG_DARK = "background: #3c3c3c;"
+
+    def _set_dark_previews(self, dark):
+        """照準は白い絵なので、キャンバスと2つのプレビューの背景を暗くして見やすくする。"""
+        self.canvas.set_dark_background(dark)
+        bg = self._PREVIEW_BG_DARK if dark else self._PREVIEW_BG_LIGHT
+        self.original_preview.setStyleSheet(bg + "border: 1px solid #555; color: #888;")
+        self.edit_preview.setStyleSheet(bg + "border: 1px solid #2f77d8; color: #888;")
+
+    def _fit_canvas_to(self, name):
+        """キャンバスの大きさを、そのバリアントの絵の大きさに合わせる。
+        画面上の大きさがだいたい同じになるよう、1ドットの表示サイズを変える。"""
+        size = variant_size(name)
+        self.canvas.set_canvas_size(size, max(8, (CANVAS_SIZE * CELL_PX) // size))
+
+    def _source_fits(self, name):
+        """複製元の絵が、そのバリアントと同じ大きさか。"""
+        src = self._duplicate_source
+        return src is not None and src.size == (variant_size(name), variant_size(name))
+
+    def _warn_size_mismatch(self, name):
+        QMessageBox.information(
+            self, "貼り付け",
+            f"複製元の絵（{self._duplicate_source.width}x{self._duplicate_source.height}）と、"
+            f"貼り付け先（{variant_size(name)}x{variant_size(name)}）の大きさが違うため、貼り付けできません。",
+        )
 
     def has_unsaved_changes(self) -> bool:
         return self._dirty
@@ -770,6 +833,9 @@ class GuiIconEditorTab(QWidget):
 
     def _on_paste_current(self):
         if self._current_variant is None or self._duplicate_source is None:
+            return
+        if not self._source_fits(self._current_variant):
+            self._warn_size_mismatch(self._current_variant)
             return
         # 貼り付けは他の編集操作と同じく下書き扱い。「保存する」を押すまでは確定しない。
         self.canvas.load_image(self._duplicate_source.copy())
@@ -1017,6 +1083,12 @@ class GuiIconEditorTab(QWidget):
         1件ずつ選んで貼り付けて保存する手間を省く。直前の1回分は元に戻せる。"""
         if self._duplicate_source is None or not names:
             return 0
+        # 大きさの違う状態（例: 9×9 の絵を 15×15 の照準へ）には貼らない
+        skipped = [n for n in names if not self._source_fits(n)]
+        names = [n for n in names if self._source_fits(n)]
+        if not names:
+            self.import_status_label.setText("複製元と同じ大きさの状態が選ばれていないため、貼り付けませんでした")
+            return 0
         if not self.confirm_discard_if_dirty(self):
             return 0  # 編集中の下書きを捨てたくない場合は何もしない
         self._last_bulk_paste_snapshot = {n: (self.icons[n].copy() if n in self.icons else None) for n in names}
@@ -1024,8 +1096,9 @@ class GuiIconEditorTab(QWidget):
             self.icons[n] = self._duplicate_source.copy()
         self._reload_variant_list()
         self._refresh_canvas_for_current_variant()
+        note = f"。大きさが違う{len(skipped)}件は飛ばしました" if skipped else ""
         self.import_status_label.setText(
-            f"複製元を{len(names)}件にまとめて貼り付けました"
+            f"複製元を{len(names)}件にまとめて貼り付けました{note}"
             "（右クリック →「直前のまとめて貼り付けを元に戻す」で戻せます）"
         )
         return len(names)
@@ -1055,6 +1128,9 @@ class GuiIconEditorTab(QWidget):
                 break
         if self._current_variant != name:
             return  # 切り替えがキャンセルされた
+        if not self._source_fits(name):
+            self._warn_size_mismatch(name)
+            return
 
         # 貼り付けは「保存する」を押すまでは下書き扱い（他の編集操作と同じ挙動）
         self.canvas.load_image(self._duplicate_source.copy())
@@ -1100,7 +1176,7 @@ class GuiIconEditorTab(QWidget):
         self.set_reference_dir(folder)
 
     # ---------------------------------------------------------------
-    # 既存のリソースパックから体力・満腹度・防具・酸素アイコンを読み込む
+    # 既存のリソースパックから体力・満腹度・防具・酸素・照準アイコンを読み込む
     # ---------------------------------------------------------------
     def _get_start_dir_hint(self):
         # 直近で開いたOreHighlighterプロジェクトの場所があれば、それを最優先する
@@ -1165,7 +1241,7 @@ class GuiIconEditorTab(QWidget):
                 root_pngs = {fn[:-4] for fn in os.listdir(d) if fn.lower().endswith(".png")}
             except OSError:
                 root_pngs = set()
-            # hud 直下に置かれるもの（満腹度・防具・酸素）が1つでもあれば hud とみなす
+            # hud 直下に置かれるもの（満腹度・防具・酸素・照準）が1つでもあれば hud とみなす
             has_root_icon = any(variant_subdir(n) == "" for n in root_pngs)
             return has_heart or has_root_icon
 
@@ -1265,7 +1341,7 @@ class GuiIconEditorTab(QWidget):
         if not hud_dir:
             QMessageBox.warning(
                 self, "見つかりません",
-                "選択した場所から体力・満腹度・防具・酸素アイコン（gui/sprites/hud）が見つかりませんでした。"
+                "選択した場所から体力・満腹度・防具・酸素・照準アイコン（gui/sprites/hud）が見つかりませんでした。"
             )
             return
 
@@ -1273,7 +1349,7 @@ class GuiIconEditorTab(QWidget):
         if not found_images:
             QMessageBox.information(
                 self, "見つかりません",
-                "体力・満腹度・防具・酸素アイコンのファイルが1つも見つかりませんでした。"
+                "体力・満腹度・防具・酸素・照準アイコンのファイルが1つも見つかりませんでした。"
             )
             return
 
@@ -1378,7 +1454,7 @@ class GuiIconEditorTab(QWidget):
     def export_all(self, assets_root: str):
         """
         assets_root は "<pack_root>/assets/minecraft" を想定。
-        この下に textures/gui/sprites/hud/heart/*.png と、hud 直下の満腹度・防具・酸素のPNGを書き出す。
+        この下に textures/gui/sprites/hud/heart/*.png と、hud 直下の満腹度・防具・酸素・照準のPNGを書き出す。
         """
         if not self.icons:
             return 0

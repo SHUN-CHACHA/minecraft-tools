@@ -33,7 +33,7 @@ class TestArmorAndAirVariants(unittest.TestCase):
             self.assertEqual(G.variant_subdir(name), "", "防具・酸素は hud 直下")
             self.assertIn(name, G.VARIANT_LABELS_JA)
         self.assertEqual(G.variant_subdir("full"), "heart")
-        self.assertIsNone(G.variant_subdir("crosshair"))
+        self.assertIsNone(G.variant_subdir("hotbar"))
 
     def test_list_shows_new_sections_and_count(self):
         texts = [self.gui.variant_list.item(i).text() for i in range(self.gui.variant_list.count())]

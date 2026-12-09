@@ -14,7 +14,7 @@ Minecraft 鉱石視認性向上ツール - GUI (PyQt6)
   アプリ全体の骨組み（ウィンドウ・ヘッダー・タブの組み立て）と、
   タブをまたぐ共通処理だけを持つ。各タブの中身は別モジュールにある。
     block_tab.py         … ブロックエフェクトタブ（＋リソースパックの書き出し本体）
-    gui_icon_editor.py   … GUIアイコン編集タブ（体力・満腹度・防具・酸素）
+    gui_icon_editor.py   … GUIアイコン編集タブ（体力・満腹度・防具・酸素・照準）
     item_texture_editor.py … アイテムテクスチャ編集タブ
     launcher_scan.py     … ランチャー/インスタンス探索（UI非依存の純粋関数）
 
@@ -93,7 +93,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.8"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.9"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -370,7 +370,7 @@ class OreHighlighterWindow(QMainWindow):
         self.gui_icon_tab.get_pack_output_info = self.block_tab.get_pack_output_info
         self.gui_icon_tab.get_source_dir_hint = self.block_tab.get_source_dir_hint
         self.gui_icon_tab.get_project_dir_hint = self.block_tab.get_project_dir_hint
-        self.tabs.addTab(self.gui_icon_tab, "GUIアイコン編集（体力・満腹度・防具・酸素）")
+        self.tabs.addTab(self.gui_icon_tab, "GUIアイコン編集（体力・満腹度・照準など）")
 
         self.item_tab = ItemTextureEditorTab()
         self.tabs.addTab(self.item_tab, "アイテムテクスチャ編集")

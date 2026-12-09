@@ -189,6 +189,34 @@ class PixelCanvas(QWidget):
         self._undo_stack = []
         self._undo_limit = 30
         self._onion_skin = None  # 下敷き表示用の参照画像(PIL.Image, RGBA) or None
+        # 透明部分の市松模様の2色と、マス目の線の色。白い絵（照準など）を描くときは暗くする
+        self._checker_a = QColor(235, 235, 235)
+        self._checker_b = QColor(255, 255, 255)
+        self._grid_color = QColor(70, 70, 70)
+
+    def set_dark_background(self, dark: bool):
+        """透明部分を暗い市松模様にする。白い照準が白い背景に埋もれないように（v2.1.9〜）。"""
+        if dark:
+            self._checker_a, self._checker_b, self._grid_color = QColor(55, 55, 55), QColor(75, 75, 75), QColor(120, 120, 120)
+        else:
+            self._checker_a, self._checker_b, self._grid_color = QColor(235, 235, 235), QColor(255, 255, 255), QColor(70, 70, 70)
+        self.update()
+
+    def set_canvas_size(self, size, cell_px=None):
+        """編集する絵の大きさ（size×size ドット）を変える。中身と取り消し履歴は空になる。
+        照準(15×15)のように、9×9 以外の絵を同じキャンバスで描くため（v2.1.9〜）。"""
+        if cell_px is None:
+            cell_px = self.cell_px
+        if size == self.size_px and cell_px == self.cell_px:
+            return
+        self.size_px = size
+        self.cell_px = cell_px
+        self.setFixedSize(size * cell_px, size * cell_px)
+        self.pixels = [[None] * size for _ in range(size)]
+        self._undo_stack = []
+        if self._onion_skin is not None and self._onion_skin.size != (size, size):
+            self._onion_skin = self._onion_skin.resize((size, size), Image.NEAREST)
+        self.update()
 
     def set_tool(self, tool: str):
         self.tool = tool
@@ -301,16 +329,16 @@ class PixelCanvas(QWidget):
                 if px is None:
                     # 透明マスは、1ドットの中を白×薄いグレーの2x2市松模様に塗って
                     # 「ここは透明」だと一目でわかるようにする（どのマスも同じ模様）
-                    painter.fillRect(QRect(left, top, half, half), QColor(235, 235, 235))
+                    painter.fillRect(QRect(left, top, half, half), self._checker_a)
                     painter.fillRect(
-                        QRect(left + half, top, self.cell_px - half, half), QColor(255, 255, 255)
+                        QRect(left + half, top, self.cell_px - half, half), self._checker_b
                     )
                     painter.fillRect(
-                        QRect(left, top + half, half, self.cell_px - half), QColor(255, 255, 255)
+                        QRect(left, top + half, half, self.cell_px - half), self._checker_b
                     )
                     painter.fillRect(
                         QRect(left + half, top + half, self.cell_px - half, self.cell_px - half),
-                        QColor(235, 235, 235),
+                        self._checker_a,
                     )
                     # オニオンスキン（下敷き）が設定されていれば、透明マスの上に薄く重ねて表示する。
                     # 自分で描いた不透明なドットは上のelse分岐で完全に塗りつぶすので、
@@ -326,7 +354,7 @@ class PixelCanvas(QWidget):
                 else:
                     r, g, b, a = px
                     painter.fillRect(QRect(left, top, self.cell_px, self.cell_px), QColor(r, g, b, a))
-        painter.setPen(QPen(QColor(70, 70, 70), 1))
+        painter.setPen(QPen(self._grid_color, 1))
         for i in range(self.size_px + 1):
             painter.drawLine(0, i * self.cell_px, self.size_px * self.cell_px, i * self.cell_px)
             painter.drawLine(i * self.cell_px, 0, i * self.cell_px, self.size_px * self.cell_px)

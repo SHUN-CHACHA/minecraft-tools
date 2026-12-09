@@ -9,7 +9,8 @@ import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.inventory.CraftingInventory;
 import org.bukkit.inventory.ItemStack;
@@ -215,8 +216,14 @@ public class RecipeManager implements Listener {
     // クラフト実行時の消費制御(頭は消費しない)
     // ------------------------------------------------------------------
 
+    // CraftItemEventではなくInventoryClickEventで受ける。
+    // Paper 26.4では、バニラのレシピに一致しない盤面(例: ファイヤーチャージ+頭)から
+    // 結果を取り出してもCraftItemEventが発生せず、頭の復元処理が動かなかったため。
+    // (CraftItemEventもInventoryClickEventの一種なので、レシピ一致時もここで受けられる)
     @EventHandler
-    public void onCraftItem(CraftItemEvent event) {
+    public void onCraftItem(InventoryClickEvent event) {
+        if (!(event.getInventory() instanceof CraftingInventory)) return;
+        if (event.getSlotType() != InventoryType.SlotType.RESULT) return;
         ItemStack result = event.getCurrentItem();
         if (result == null) return;
         if (!isOurStar(result) && !isOurRocket(result)) return;
@@ -225,18 +232,34 @@ public class RecipeManager implements Listener {
         // (ロケットクラフトでは頭は使わないため対象外)
         if (!isOurStar(result)) return;
 
-        CraftingInventory inv = event.getInventory();
-        // 1tick後(バニラの消費処理が終わった後)に頭を復元する。
+        CraftingInventory inv = (CraftingInventory) event.getInventory();
+
+        // クラフト確定前(消費される前)の盤面から、頭のある枠と中身を控えておく。
+        // 以前は1tick後に「残っている頭に+1」していたが、頭が1個だけの枠は
+        // 消費されて空になるため戻せず、頭が消えてしまっていた。
+        ItemStack[] before = inv.getMatrix();
+        ItemStack[] heads = new ItemStack[before.length];
+        boolean hasHead = false;
+        for (int i = 0; i < before.length; i++) {
+            ItemStack item = before[i];
+            if (item != null && item.getType() == Material.PLAYER_HEAD) {
+                heads[i] = item.clone();
+                hasHead = true;
+            }
+        }
+        if (!hasHead) return;
+
+        // 1tick後(バニラの消費処理が終わった後)に、頭を元の個数で戻す。
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             ItemStack[] matrix = inv.getMatrix();
             boolean changed = false;
-            for (int i = 0; i < matrix.length; i++) {
-                ItemStack item = matrix[i];
-                if (item != null && item.getType() == Material.PLAYER_HEAD) {
-                    // 消費前の個数はここでは分からないため、単純に1個分を戻す。
-                    // (バニラのgetRemainingItemsに相当する処理を簡易的に再現)
-                    item.setAmount(item.getAmount() + 1);
-                    matrix[i] = item;
+            for (int i = 0; i < matrix.length && i < heads.length; i++) {
+                if (heads[i] == null) continue;
+                ItemStack now = matrix[i];
+                // 空になった枠、または同じ頭が残っている枠だけを元に戻す
+                // (プレイヤーがその枠に別のアイテムを置いた場合は触らない)
+                if (now == null || now.getType() == Material.AIR || now.isSimilar(heads[i])) {
+                    matrix[i] = heads[i].clone();
                     changed = true;
                 }
             }

@@ -50,8 +50,11 @@ class TestCatalogConsistency(unittest.TestCase):
             self.assertIn(key, EC.BLOCK_EFFECT_KEYS)
             self.assertNotIn(key, EC.ITEM_EFFECT_KEYS)
         for key in EC.BLOCK_EFFECT_KEYS:
-            if key not in self.OUTLINE_KEYS:
+            body, border = EC.split_effect(key)
+            if border == EC.BORDER_NONE:
                 self.assertIn(key, EC.ITEM_EFFECT_KEYS)
+            else:
+                self.assertNotIn(key, EC.ITEM_EFFECT_KEYS)
         self.assertIn(EC.NONE, EC.ITEM_EFFECT_KEYS)
         self.assertNotIn(EC.NONE, EC.BLOCK_EFFECT_KEYS,
                          "ブロックは必ず何かのエフェクトを付ける前提なので「なし」は持たない")
@@ -200,8 +203,10 @@ class TestItemOutlineRemoved(unittest.TestCase):
 
     def test_item_combo_has_no_outline_effects(self):
         w = make_window()
-        combo = w.item_tab.effect_panel.effect_combo
-        keys = [combo.itemData(i) for i in range(combo.count())]
+        panel = w.item_tab.effect_panel
+        self.assertFalse(panel._form.isRowVisible(panel.border_combo), "アイテムには枠線の一覧を出さない")
+        combo = panel.body_combo
+        keys = [EC.join_effect(combo.itemData(i), EC.BORDER_NONE) for i in range(combo.count())]
         self.assertEqual(keys, EC.ITEM_EFFECT_KEYS)
         for key in self.EXPECTED:
             self.assertNotIn(key, keys)
@@ -250,3 +255,86 @@ class TestItemOutlineRemoved(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestBodyBorderCombination(unittest.TestCase):
+    """中身の光り方と枠線を別々に選ぶ形（v2.1.13〜）。"""
+
+    def test_legacy_keys_are_kept_for_old_combinations(self):
+        """今までの6つの組み合わせは、古い版でも読めるよう今までの内部キーで保存する。"""
+        self.assertEqual(EC.join_effect(EC.BODY_RAINBOW, EC.BORDER_RAINBOW), EC.RAINBOW_OUTLINE)
+        self.assertEqual(EC.join_effect(EC.BODY_PLAIN, EC.BORDER_COLOR_BLINK), EC.OUTLINE)
+        self.assertEqual(EC.join_effect(EC.BODY_PLAIN, EC.BORDER_RAINBOW), EC.OUTLINE_RAINBOW)
+        self.assertEqual(EC.join_effect(EC.BODY_BLINK, EC.BORDER_NONE), EC.BLINK)
+        self.assertEqual(EC.join_effect(EC.BODY_BLINK, EC.BORDER_COLOR), "blink+color")
+        for key in EC.BLOCK_EFFECT_KEYS:
+            self.assertEqual(EC.join_effect(*EC.split_effect(key)), key)
+            self.assertEqual(EC.normalize_effect(key), key)
+        self.assertIsNone(EC.split_effect("blink+unknown"))
+        self.assertEqual(EC.normalize_effect("枠線"), EC.OUTLINE, "v2.1.12 までの表示名")
+
+    def test_legacy_frames_are_unchanged(self):
+        """今までの6つは、組み合わせで作っても今までと同じ絵になる。"""
+        from texture_effects import combined_frames
+        img = _sample_image()
+        s = EC.DEFAULT_EFFECT_SETTINGS
+        for key in EC.LEGACY_BLOCK_EFFECT_KEYS:
+            if key == EC.RAINBOW_OUTLINE:
+                continue  # 中身と枠線の色をそろえる特別な作り方（彩度・明るさの既定が違う）
+            old = EC.generate_frames(img, dict(s, effect=key))
+            body, border = EC.split_effect(key)
+            new = combined_frames(img, body, border, frame_count=s["frame_count"],
+                                  thickness=s["thickness"], border_color=EC.hex_to_rgba(s["border_color"]),
+                                  border_saturation=s["border_saturation"],
+                                  border_brightness=s["border_brightness"],
+                                  dark_factor=s["dark_factor"], band_count=s["gradient_band_count"],
+                                  pattern_visibility=s["gradient_transparency"])
+            self.assertEqual([f.tobytes() for f in old], [f.tobytes() for f in new], key)
+
+    def test_blink_with_border_keeps_border_bright(self):
+        img = _sample_image()
+        frames = EC.generate_frames(img, dict(EC.DEFAULT_BLOCK_SETTINGS, effect="blink+color",
+                                              border_color="#00ff00"))
+        self.assertEqual(len(frames), 2)
+        for f in frames:
+            self.assertEqual(f.getpixel((0, 0)), (0, 255, 0, 255), "枠線は暗くならない")
+        self.assertLess(sum(frames[1].getpixel((8, 8))[:3]), sum(frames[0].getpixel((8, 8))[:3]))
+        self.assertFalse(EC.uses_interpolation("blink+color"))
+        self.assertTrue(EC.uses_interpolation("rainbow+color"))
+
+    def test_frame_counts_loop_cleanly(self):
+        """点滅（2コマ）と虹色（奇数コマ）を合わせても、両方がちょうど1周するコマ数になる。"""
+        img = _sample_image()
+        frames = EC.generate_frames(img, dict(EC.DEFAULT_BLOCK_SETTINGS, effect="blink+rainbow",
+                                              frame_count=5))
+        self.assertEqual(len(frames), 10)
+        self.assertEqual(len(EC.generate_frames(img, dict(EC.DEFAULT_BLOCK_SETTINGS,
+                                                          effect="plain+color"))), 1)
+        self.assertFalse(EC.is_animated("plain+color"))
+
+    def test_item_drops_border_from_combination(self):
+        self.assertEqual(EC.normalize_item_effect("blink+color"), EC.BLINK)
+        self.assertEqual(EC.normalize_item_effect("plain+color"), EC.NONE)
+        self.assertEqual(EC.normalize_item_effect("rainbow_gradient+rainbow"), EC.RAINBOW_GRADIENT)
+
+    def test_panel_never_selects_plain_without_border(self):
+        w = make_window()
+        panel = w.block_tab.effect_panel
+        panel.set_editing_enabled(True)
+        panel.set_effect_key(EC.RAINBOW)       # レインボー＋枠線なし
+        panel.body_combo.setCurrentIndex(panel.body_combo.findData(EC.BODY_PLAIN))
+        self.assertIn(panel.current_effect_key(), EC.BLOCK_EFFECT_KEYS)
+        self.assertEqual(panel.current_effect_key(), "plain+color")
+        none_row = panel.border_combo.findData(EC.BORDER_NONE)
+        self.assertFalse(panel.border_combo.model().item(none_row).isEnabled())
+        panel.body_combo.setCurrentIndex(panel.body_combo.findData(EC.BODY_BLINK))
+        self.assertTrue(panel.border_combo.model().item(none_row).isEnabled())
+        self.assertEqual(panel.current_effect_key(), "blink+color")
+
+
+def _sample_image():
+    from PIL import Image
+    img = Image.new("RGBA", (16, 16), (90, 90, 90, 255))
+    for x in range(4, 12):
+        img.putpixel((x, 8), (40, 200, 220, 255))
+    return img

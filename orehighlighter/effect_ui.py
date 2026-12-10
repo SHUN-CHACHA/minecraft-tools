@@ -43,12 +43,31 @@ class EffectSettingsPanel(QGroupBox):
         form = QFormLayout(self)
         self._form = form
 
-        self.effect_combo = QComboBox()
-        for key in self._effect_keys:
-            # 表示名は自由に変えてよいが、保存されるのは userData の内部キーの方。
-            self.effect_combo.addItem(EC.display_name(key), key)
-        self.effect_combo.currentIndexChanged.connect(self._emit_changed)
-        form.addRow("エフェクト種類", self.effect_combo)
+        # エフェクトは「中身の光り方」と「枠線」の2つを別々に選ぶ（v2.1.13〜）。
+        # 保存するのは2つを合わせた1つの内部キー（EC.join_effect）。
+        parts = [EC.split_effect(k) for k in self._effect_keys]
+        bodies = {p[0] for p in parts}
+        borders = {p[1] for p in parts}
+        # 枠線を選べないパネル（アイテム）では、一覧は中身だけにする
+        self._has_border = borders != {EC.BORDER_NONE}
+
+        self.body_combo = QComboBox()
+        for body in EC.BODY_KEYS:
+            if body in bodies:
+                name = EC.BODY_NAMES[body]
+                if body == EC.BODY_PLAIN and not self._has_border:
+                    name = EC.display_name(EC.NONE)
+                self.body_combo.addItem(name, body)
+        self.body_combo.currentIndexChanged.connect(self._on_body_changed)
+        form.addRow("中身の光り方" if self._has_border else "エフェクト種類", self.body_combo)
+
+        self.border_combo = QComboBox()
+        for border in EC.BORDER_KEYS:
+            if border in borders:
+                self.border_combo.addItem(EC.BORDER_NAMES[border], border)
+        self.border_combo.currentIndexChanged.connect(self._emit_changed)
+        form.addRow("枠線", self.border_combo)
+        form.setRowVisible(self.border_combo, self._has_border)
 
         self.frame_count_spin = QSpinBox()
         self.frame_count_spin.setRange(2, 64)
@@ -117,12 +136,17 @@ class EffectSettingsPanel(QGroupBox):
         form.addRow("点滅時の暗さ", self.dark_factor_spin)
 
         self._all_widgets = (
-            self.effect_combo, self.frame_count_spin, self.frametime_spin,
+            self.body_combo, self.border_combo, self.frame_count_spin, self.frametime_spin,
             self.thickness_spin, self.border_saturation_spin,
             self.border_brightness_spin, self.border_color_btn,
             self.gradient_band_count_spin, self.gradient_transparency_spin,
             self.dark_factor_spin,
         )
+        self._loading = True
+        try:
+            self.set_effect_key(self._defaults["effect"])
+        finally:
+            self._loading = False
         self.set_editing_enabled(False)
 
     # ------------------------------------------------------------------
@@ -132,13 +156,48 @@ class EffectSettingsPanel(QGroupBox):
         self.update_param_visibility()
         self.changed.emit()
 
+    def _on_body_changed(self, *_args):
+        self._sync_border_choices()
+        self._emit_changed()
+
+    def _sync_border_choices(self):
+        """今の中身と組み合わせられない枠線（例：そのまま＋枠線なし）は選べなくする。
+        選べないものが選ばれていたら、組み合わせられる最初の枠線に変える。"""
+        if not self._has_border:
+            return
+        body = self.body_combo.currentData()
+        model = self.border_combo.model()
+        first_ok = None
+        for i in range(self.border_combo.count()):
+            ok = EC.join_effect(body, self.border_combo.itemData(i)) in self._effect_keys
+            model.item(i).setEnabled(ok)
+            if ok and first_ok is None:
+                first_ok = i
+        if self.current_effect_key() not in self._effect_keys and first_ok is not None:
+            blocked = self.border_combo.blockSignals(True)
+            self.border_combo.setCurrentIndex(first_ok)
+            self.border_combo.blockSignals(blocked)
+
     def current_effect_key(self):
-        return self.effect_combo.currentData()
+        border = self.border_combo.currentData() if self._has_border else EC.BORDER_NONE
+        return EC.join_effect(self.body_combo.currentData(), border)
 
     def set_effect_key(self, key):
-        index = self.effect_combo.findData(key)
-        if index >= 0:
-            self.effect_combo.setCurrentIndex(index)
+        parts = EC.split_effect(key)
+        if not parts or key not in self._effect_keys:
+            return
+        body, border = parts
+        self.body_combo.blockSignals(True)
+        self.border_combo.blockSignals(True)
+        try:
+            self.body_combo.setCurrentIndex(self.body_combo.findData(body))
+            if self._has_border:
+                self.border_combo.setCurrentIndex(self.border_combo.findData(border))
+        finally:
+            self.body_combo.blockSignals(False)
+            self.border_combo.blockSignals(False)
+        self._sync_border_choices()
+        self._emit_changed()
 
     def set_editing_enabled(self, enabled: bool):
         for w in self._all_widgets:
@@ -149,7 +208,7 @@ class EffectSettingsPanel(QGroupBox):
         """各パラメータの入力欄が、エフェクト key で使われるかどうか。"""
         return {
             self.frame_count_spin: key in EC.USES_FRAME_COUNT,
-            self.frametime_spin: key != EC.NONE,
+            self.frametime_spin: EC.is_animated(key),
             self.thickness_spin: key in EC.USES_THICKNESS,
             self.border_saturation_spin: key in EC.USES_BORDER_HSV,
             self.border_brightness_spin: key in EC.USES_BORDER_HSV,
@@ -168,7 +227,7 @@ class EffectSettingsPanel(QGroupBox):
         隠れている欄の値は消さずに保持するので、エフェクトを切り替えて
         戻ってきても、前の設定がそのまま残る。"""
         key = self.current_effect_key()
-        editing = self.effect_combo.isEnabled()
+        editing = self.body_combo.isEnabled()
         for widget, used in self._param_usage(key).items():
             widget.setEnabled(editing and used)
             self._form.setRowVisible(widget, used)

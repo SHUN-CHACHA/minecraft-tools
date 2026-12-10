@@ -38,7 +38,7 @@ import time
 import zipfile
 
 APP_NAME = "OreHighlighter"
-VERSION = "2.1.12"  # リリースごとに更新してください
+VERSION = "2.1.13"  # リリースごとに更新してください
 EXE_NAME = f"{APP_NAME}_v{VERSION}"  # exeファイル自体の名前にもバージョンを含める
 ICON_FILE = "icon.ico"
 

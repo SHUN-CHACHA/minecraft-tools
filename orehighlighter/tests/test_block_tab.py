@@ -71,14 +71,14 @@ class TestBlockTabEditing(unittest.TestCase):
 
     def test_editing_effect_updates_selected_block(self):
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
         self.bt.dark_factor_spin.setValue(0.5)
         self.assertEqual(self.bt.target_blocks[0]["effect"], EC.BLINK)
         self.assertEqual(self.bt.target_blocks[0]["dark_factor"], 0.5)
 
     def test_multi_select_applies_effect_to_all(self):
         self.bt.target_list.selectAll()
-        self.bt.effect_combo.setCurrentText("枠線")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE)
         for block in self.bt.target_blocks:
             self.assertEqual(block["effect"], EC.OUTLINE)
 
@@ -108,17 +108,18 @@ class TestBlockTabEditing(unittest.TestCase):
         """エフェクト種類に応じて、関係ないパラメータが無効化されること。"""
         self.bt.target_list.setCurrentRow(0)
 
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
         self.assertTrue(self.bt.dark_factor_spin.isEnabled())
         self.assertFalse(self.bt.thickness_spin.isEnabled())
 
-        self.bt.effect_combo.setCurrentText("枠線")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE)
         self.assertTrue(self.bt.thickness_spin.isEnabled())
         self.assertFalse(self.bt.dark_factor_spin.isEnabled())
 
     def test_editor_disabled_without_selection(self):
         self.bt.target_list.clearSelection()
-        self.assertFalse(self.bt.effect_combo.isEnabled())
+        self.assertFalse(self.bt.body_combo.isEnabled())
+        self.assertFalse(self.bt.border_combo.isEnabled())
 
 
 if __name__ == "__main__":

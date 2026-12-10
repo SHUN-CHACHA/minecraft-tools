@@ -44,7 +44,7 @@ class TestConfigRoundTrip(unittest.TestCase):
     def test_save_and_load_restores_state(self):
         """保存 → 別ウィンドウで読み込み → 状態が復元されること。"""
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
         self.bt.dark_factor_spin.setValue(0.5)
 
         cfg_path = os.path.join(self.tmp, "saved.json")

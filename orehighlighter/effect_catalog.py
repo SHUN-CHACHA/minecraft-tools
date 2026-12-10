@@ -30,7 +30,7 @@ Licensed under the MIT License.
 
 from texture_effects import (
     rainbow_frames, blink_frames, outline_frames, outline_rainbow_frames,
-    rainbow_and_outline_frames, rainbow_gradient_frames,
+    rainbow_and_outline_frames, rainbow_gradient_frames, combined_frames,
 )
 
 # --- 内部キー（設定ファイルに保存される値。絶対にリネームしないこと） ---
@@ -42,19 +42,100 @@ OUTLINE = "outline"
 OUTLINE_RAINBOW = "outline_rainbow"
 BLINK = "blink"
 
+# --- 「中身の光り方」と「枠線」（v2.1.13〜） ---
+# エフェクトは「中身（ブロックの絵そのもの）の変え方」と「枠線の付け方」の組み合わせ。
+# 画面ではこの2つを別々に選ぶ。保存する値は今まで通り1つの内部キー(effect)で、
+#   - v2.1.12 までにあった6つの組み合わせ → 今までの内部キー（古い版でも読める）
+#   - それ以外の組み合わせ → "中身+枠線"（例 "blink+color"）
+# にする（join_effect / split_effect）。
+BODY_PLAIN = "plain"            # そのまま（元の絵）
+BODY_RAINBOW = "rainbow"        # レインボー（色相が回る）
+BODY_GRADIENT = "rainbow_gradient"  # 斜めグラデ
+BODY_BLINK = "blink"            # 点滅（暗くなったり明るくなったり）
+BODY_KEYS = [BODY_PLAIN, BODY_RAINBOW, BODY_GRADIENT, BODY_BLINK]
+
+BORDER_NONE = "none"
+BORDER_COLOR = "color"              # 好きな色の枠線（ずっと出ている）
+BORDER_COLOR_BLINK = "color_blink"  # 好きな色の枠線が付いたり消えたり
+BORDER_RAINBOW = "rainbow"          # 枠線の色が虹色に変わっていく
+BORDER_KEYS = [BORDER_NONE, BORDER_COLOR, BORDER_COLOR_BLINK, BORDER_RAINBOW]
+
+BODY_NAMES = {
+    BODY_PLAIN: "そのまま",
+    BODY_RAINBOW: "レインボー",
+    BODY_GRADIENT: "レインボー（斜めグラデ）",
+    BODY_BLINK: "点滅",
+}
+BORDER_NAMES = {
+    BORDER_NONE: "なし",
+    BORDER_COLOR: "好きな色",
+    BORDER_COLOR_BLINK: "好きな色（点滅）",
+    BORDER_RAINBOW: "レインボー",
+}
+
+# 今までの内部キー ⇔ (中身, 枠線)
+_LEGACY_PARTS = {
+    NONE: (BODY_PLAIN, BORDER_NONE),
+    RAINBOW_OUTLINE: (BODY_RAINBOW, BORDER_RAINBOW),
+    RAINBOW: (BODY_RAINBOW, BORDER_NONE),
+    RAINBOW_GRADIENT: (BODY_GRADIENT, BORDER_NONE),
+    OUTLINE: (BODY_PLAIN, BORDER_COLOR_BLINK),
+    OUTLINE_RAINBOW: (BODY_PLAIN, BORDER_RAINBOW),
+    BLINK: (BODY_BLINK, BORDER_NONE),
+}
+_PARTS_TO_LEGACY = {parts: key for key, parts in _LEGACY_PARTS.items()}
+
+
+def join_effect(body, border):
+    """(中身, 枠線) を保存用の内部キーにする。"""
+    return _PARTS_TO_LEGACY.get((body, border)) or f"{body}+{border}"
+
+
+def split_effect(key):
+    """内部キーを (中身, 枠線) に分ける。分からないキーは None。"""
+    if key in _LEGACY_PARTS:
+        return _LEGACY_PARTS[key]
+    if isinstance(key, str) and "+" in key:
+        body, _, border = key.partition("+")
+        if body in BODY_KEYS and border in BORDER_KEYS:
+            return body, border
+    return None
+
+
+_SHORT_BODY = {BODY_RAINBOW: "レインボー", BODY_GRADIENT: "斜めグラデ", BODY_BLINK: "点滅"}
+_SHORT_BORDER = {BORDER_COLOR: "好きな色", BORDER_COLOR_BLINK: "好きな色・点滅", BORDER_RAINBOW: "レインボー"}
+
+
+def _combo_name(body, border):
+    border_part = f"枠線（{_SHORT_BORDER[border]}）"
+    if body == BODY_PLAIN:
+        return border_part
+    return f"{_SHORT_BODY[body]}＋{border_part}"
+
+
 # --- 表示名（UIに出る文字列。内部キーと分離してあるので自由に変更してよい） ---
 DISPLAY_NAMES = {
     NONE: "なし（静止画）",
     RAINBOW_OUTLINE: "レインボー＋枠線",
     RAINBOW: "レインボー",
     RAINBOW_GRADIENT: "レインボー（斜めグラデ）",
-    OUTLINE: "枠線",
+    OUTLINE: "枠線（好きな色・点滅）",
     OUTLINE_RAINBOW: "枠線（レインボー）",
     BLINK: "点滅",
 }
 
-# ブロックは必ず何らかのエフェクトを付ける前提なので「なし」を持たない。
+# ブロックは必ず何らかのエフェクトを付ける前提なので「なし」（そのまま＋枠線なし）を持たない。
+# 並びは 中身 → 枠線 の順（画面の2つの一覧と同じ順）。
 BLOCK_EFFECT_KEYS = [
+    join_effect(body, border)
+    for body in BODY_KEYS for border in BORDER_KEYS
+    if (body, border) != (BODY_PLAIN, BORDER_NONE)
+]
+for _key in BLOCK_EFFECT_KEYS:
+    if _key not in DISPLAY_NAMES:
+        DISPLAY_NAMES[_key] = _combo_name(*split_effect(_key))
+# v2.1.12 までの6つ（かんたんモードの見本やテストで使う）
+LEGACY_BLOCK_EFFECT_KEYS = [
     RAINBOW_OUTLINE, RAINBOW, RAINBOW_GRADIENT, OUTLINE, OUTLINE_RAINBOW, BLINK,
 ]
 # アイテムは「外部PNGに差し替えるだけでエフェクトは付けない」があり得るので「なし」を持つ。
@@ -81,6 +162,7 @@ LEGACY_NAME_TO_KEY = {
     "枠線のみ": OUTLINE,
     "枠線のみ（レインボー）": OUTLINE_RAINBOW,
     "点滅": BLINK,
+    "枠線": OUTLINE,  # v2.1.12 までの「枠線」の表示名
     # アイテムテクスチャ編集タブの旧表示名（「レインボーのみ」「点滅」は共通）
     "なし（静止画のみ）": NONE,
     "レインボー（斜めグラデーション）": RAINBOW_GRADIENT,
@@ -106,14 +188,36 @@ DEFAULT_BLOCK_SETTINGS = dict(DEFAULT_EFFECT_SETTINGS, effect=RAINBOW_OUTLINE)
 DEFAULT_ITEM_SETTINGS = dict(DEFAULT_EFFECT_SETTINGS, effect=NONE)
 
 # --- どのエフェクトがどのパラメータを使うか（UIの有効/無効の判定に使う） ---
-USES_FRAME_COUNT = {RAINBOW_OUTLINE, RAINBOW, RAINBOW_GRADIENT, OUTLINE_RAINBOW}
-USES_THICKNESS = {RAINBOW_OUTLINE, OUTLINE, OUTLINE_RAINBOW}
+# 中身と枠線の組み合わせから決める。
+_ALL_KEYS = [NONE] + BLOCK_EFFECT_KEYS
+
+
+def _keys_where(test):
+    return {k for k in _ALL_KEYS if test(*split_effect(k))}
+
+
+USES_FRAME_COUNT = _keys_where(
+    lambda body, border: body in (BODY_RAINBOW, BODY_GRADIENT) or border == BORDER_RAINBOW)
+USES_THICKNESS = _keys_where(lambda body, border: border != BORDER_NONE)
 # 枠線の色を「毎フレームの色相」から自動計算する＝彩度・明るさで調整するもの
-USES_BORDER_HSV = {RAINBOW_OUTLINE, OUTLINE_RAINBOW}
+USES_BORDER_HSV = _keys_where(lambda body, border: border == BORDER_RAINBOW)
 # 枠線の色が変化しない＝固定色を選ぶもの
-USES_BORDER_COLOR = {OUTLINE}
-USES_GRADIENT = {RAINBOW_GRADIENT}
-USES_DARK_FACTOR = {BLINK}
+USES_BORDER_COLOR = _keys_where(lambda body, border: border in (BORDER_COLOR, BORDER_COLOR_BLINK))
+USES_GRADIENT = _keys_where(lambda body, border: body == BODY_GRADIENT)
+USES_DARK_FACTOR = _keys_where(lambda body, border: body == BODY_BLINK)
+
+
+def is_animated(key):
+    """コマが2つ以上になるか（「枠線（好きな色）」だけのときは1コマの静止画）。"""
+    parts = split_effect(key)
+    return bool(parts) and parts not in ((BODY_PLAIN, BORDER_NONE), (BODY_PLAIN, BORDER_COLOR))
+
+
+def uses_interpolation(key):
+    """マイクラでコマの間をなめらかにつなぐか。中身が点滅するものは、
+    なめらかにすると点滅に見えないのでつながない（以前の「点滅」と同じ）。"""
+    parts = split_effect(key)
+    return not (parts and parts[0] == BODY_BLINK)
 
 
 def normalize_effect(value, default=None):
@@ -146,6 +250,9 @@ def normalize_item_effect(value, default=NONE):
     ITEM_EFFECT_REPLACEMENTS で置き換える（古い config.json や配布パック用）。"""
     key = normalize_effect(value, default=default)
     key = ITEM_EFFECT_REPLACEMENTS.get(key, key)
+    if key not in ITEM_EFFECT_KEYS and split_effect(key):
+        # 枠線つきの組み合わせ（v2.1.13〜）は、中身の光り方だけを残す
+        key = join_effect(split_effect(key)[0], BORDER_NONE)
     return key if key in ITEM_EFFECT_KEYS else default
 
 
@@ -221,4 +328,19 @@ def generate_frames(image, settings):
         )
     if key == BLINK:
         return blink_frames(image, frame_count=2, dark_factor=p("dark_factor"))
+    parts = split_effect(key)
+    if parts and key != NONE:
+        # v2.1.13 で増えた組み合わせ（今までの6つは上で今まで通りに作る）
+        body, border = parts
+        return combined_frames(
+            image, body, border,
+            frame_count=p("frame_count"),
+            thickness=p("thickness"),
+            border_color=hex_to_rgba(p("border_color")),
+            border_saturation=p("border_saturation"),
+            border_brightness=p("border_brightness"),
+            dark_factor=p("dark_factor"),
+            band_count=p("gradient_band_count"),
+            pattern_visibility=p("gradient_transparency"),
+        )
     return [image]

@@ -153,7 +153,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
 
         # ブロックを1件追加して内容を変え、2回目の生成で中身が変わることを検出できるようにする
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
 
         calls = self._patch_question(QMessageBox.StandardButton.No)
         self.window.on_generate()
@@ -168,7 +168,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.assertTrue(os.path.isfile(self.zip_path))
 
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
 
         calls = self._patch_question(QMessageBox.StandardButton.Yes)
         self.window.on_generate()

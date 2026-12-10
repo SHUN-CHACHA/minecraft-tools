@@ -326,7 +326,7 @@ class TestEasyModeOtherEffects(unittest.TestCase):
             self.assertFalse(label.pixmap().isNull(), key)
         # 選べる3つ＋見本の3つで、6種類の光り方が全部見える
         shown = set(E.CHOICE_KEYS) | set(self.easy.other_effect_labels)
-        self.assertEqual(shown, set(EC.BLOCK_EFFECT_KEYS))
+        self.assertEqual(shown, set(EC.LEGACY_BLOCK_EFFECT_KEYS))
 
     def test_keep_is_hidden_normally(self):
         self.assertTrue(self._keep().isHidden())

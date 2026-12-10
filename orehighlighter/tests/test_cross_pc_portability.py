@@ -47,7 +47,7 @@ class TestCrossPCPortability(unittest.TestCase):
         window, bt, tmp, block_dir, out = make_ready_window("EmbedTest")
 
         bt.target_list.setCurrentRow(0)
-        bt.effect_combo.setCurrentText("枠線")
+        bt.effect_panel.set_effect_key(EC.OUTLINE)
         bt._current_border_color = "#00ffaa"
         bt._update_border_color_button()
         bt.on_editor_changed()
@@ -85,7 +85,7 @@ class TestCrossPCPortability(unittest.TestCase):
         window_a, bt_a, tmp_a, block_dir_a, out_a = make_ready_window("CrossPC")
 
         bt_a.target_list.setCurrentRow(0)
-        bt_a.effect_combo.setCurrentText("枠線")
+        bt_a.effect_panel.set_effect_key(EC.OUTLINE)
         bt_a._current_border_color = "#00ffaa"
         bt_a._update_border_color_button()
         bt_a.on_editor_changed()

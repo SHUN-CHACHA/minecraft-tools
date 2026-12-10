@@ -175,7 +175,8 @@ class TestEffectFieldsVisibility(unittest.TestCase):
         for key in EC.BLOCK_EFFECT_KEYS:
             self.panel.set_effect_key(key)
             self.panel.update_param_visibility()
-            self.assertTrue(self._visible(self.panel.effect_combo))
+            self.assertTrue(self._visible(self.panel.body_combo))
+            self.assertTrue(self._visible(self.panel.border_combo))
 
     def test_hidden_value_is_kept_when_switching_back(self):
         self.panel.set_editing_enabled(True)

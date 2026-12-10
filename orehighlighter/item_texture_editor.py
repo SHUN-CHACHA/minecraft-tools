@@ -344,7 +344,7 @@ class ItemTextureEditorTab(QWidget):
 
         # 既存のコード・テストが直接触れているウィジェットは、これまで通り
         # このクラスからも参照できるようにしておく。
-        self.effect_combo = self.effect_panel.effect_combo
+        self.body_combo = self.effect_panel.body_combo
         self.frame_count_spin = self.effect_panel.frame_count_spin
         self.frametime_spin = self.effect_panel.frametime_spin
         self.dark_factor_spin = self.effect_panel.dark_factor_spin
@@ -858,7 +858,7 @@ class ItemTextureEditorTab(QWidget):
                     frames, os.path.join(out_dir, fn),
                     frametime=cfg["frametime"],
                     # 点滅はコマ間を補間すると「フェード」になってしまうので補間しない
-                    interpolate=(effect != EC.BLINK),
+                    interpolate=EC.uses_interpolation(effect),
                 )
             count += 1
         return count

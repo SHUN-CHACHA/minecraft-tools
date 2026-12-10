@@ -555,9 +555,10 @@ class BlockEffectTab(QWidget):
         )
         self.effect_panel.changed.connect(self.on_editor_changed)
 
-        # 既存のコード・テストが self.effect_combo のように直接触れているので、
+        # 既存のコード・テストが self.body_combo のように直接触れているので、
         # 個々のウィジェットへの参照はこれまで通りこのクラスからも見えるようにしておく。
-        self.effect_combo = self.effect_panel.effect_combo
+        self.body_combo = self.effect_panel.body_combo
+        self.border_combo = self.effect_panel.border_combo
         self.frame_count_spin = self.effect_panel.frame_count_spin
         self.frametime_spin = self.effect_panel.frametime_spin
         self.thickness_spin = self.effect_panel.thickness_spin
@@ -1787,7 +1788,7 @@ class BlockEffectTab(QWidget):
             save_animated_texture(
                 frames, os.path.join(tex_out_dir, block["filename"]),
                 frametime=block["frametime"],
-                interpolate=(EC.normalize_effect(block["effect"]) != EC.BLINK),
+                interpolate=EC.uses_interpolation(EC.normalize_effect(block["effect"])),
             )
 
         gui_written = self.gui_icon_tab.export_all(assets_root)

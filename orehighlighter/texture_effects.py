@@ -20,6 +20,7 @@ Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照
 
 from PIL import Image, ImageOps
 import colorsys
+import math
 import json
 import os
 
@@ -252,6 +253,55 @@ def outline_rainbow_frames(image: Image.Image, frame_count: int = 16, thickness:
         r, g, b = colorsys.hsv_to_rgb(hue, border_saturation, border_brightness)
         border_color = (int(r * 255), int(g * 255), int(b * 255), 255)
         frames.append(add_border(base, color=border_color, thickness=thickness))
+    return frames
+
+
+def combined_frames(image: Image.Image, body: str, border: str, frame_count: int = 16,
+                    thickness: int = 1, border_color=(255, 60, 60, 255),
+                    border_saturation: float = 0.7, border_brightness: float = 0.7,
+                    dark_factor: float = 0.35, band_count: float = 3,
+                    pattern_visibility: float = 0.4):
+    """
+    「中身の光り方」と「枠線」を組み合わせたフレーム列（v2.1.13〜）。
+    body:   "plain"（そのまま）/ "rainbow" / "rainbow_gradient" / "blink"
+    border: "none" / "color"（好きな色・ずっと）/ "color_blink"（好きな色・付いたり消えたり）/ "rainbow"
+
+    中身と枠線でコマ数が違う（点滅は2コマ、虹色は frame_count コマ）ので、
+    両方がちょうど1周する最小公倍数のコマ数で作る。枠線は中身を変えたあとに描くので、
+    中身が暗くなっても枠線の明るさは変わらない。
+    """
+    base = image.convert("RGBA")
+    if body == "rainbow":
+        body_frames = rainbow_frames(base, frame_count=frame_count)
+    elif body == "rainbow_gradient":
+        body_frames = rainbow_gradient_frames(base, frame_count=frame_count, band_count=band_count,
+                                              reverse=True, pattern_visibility=pattern_visibility)
+    elif body == "blink":
+        body_frames = blink_frames(base, frame_count=2, dark_factor=dark_factor)
+    else:
+        body_frames = [base]
+
+    border_len = {"color_blink": 2, "rainbow": frame_count}.get(border, 1)
+    total = math.lcm(len(body_frames), border_len)
+    frames = []
+    for i in range(total):
+        frame = body_frames[i % len(body_frames)]
+        if border == "color":
+            frame = add_border(frame, color=border_color, thickness=thickness)
+        elif border == "color_blink":
+            # 以前の「枠線」と同じく、1コマ目は枠なし・2コマ目は枠あり
+            if i % 2 == 1:
+                frame = add_border(frame, color=border_color, thickness=thickness)
+            else:
+                frame = frame.copy()
+        elif border == "rainbow":
+            hue = (i % frame_count) / frame_count
+            r, g, b = colorsys.hsv_to_rgb(hue, border_saturation, border_brightness)
+            frame = add_border(frame, color=(int(r * 255), int(g * 255), int(b * 255), 255),
+                               thickness=thickness)
+        else:
+            frame = frame.copy()
+        frames.append(frame)
     return frames
 
 

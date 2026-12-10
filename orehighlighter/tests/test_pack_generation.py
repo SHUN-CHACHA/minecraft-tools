@@ -71,7 +71,7 @@ class TestPackGeneration(unittest.TestCase):
     def test_project_import_round_trip(self):
         """生成したパックを読み込み直して、エフェクト設定が復元できること。"""
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
         zip_path = self._generate()
 
         extract_dir = tempfile.mkdtemp(prefix="ore_test_import_")

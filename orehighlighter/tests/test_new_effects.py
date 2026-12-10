@@ -117,23 +117,27 @@ class TestBlockTabNewEffects(unittest.TestCase):
         self.window, self.bt, self.tmp, self.block_dir, self.out = make_ready_window("EffectTest")
 
     def test_all_block_effects_are_selectable(self):
-        """ブロック用の6エフェクトが、内部キー付きでコンボボックスに並んでいること。"""
-        keys = [self.bt.effect_combo.itemData(i)
-                for i in range(self.bt.effect_combo.count())]
-        self.assertEqual(keys, EC.BLOCK_EFFECT_KEYS)
-        for key in keys:
+        """中身4つ×枠線4つのうち「そのまま＋枠線なし」以外の15通りが選べること。"""
+        bodies = [self.bt.body_combo.itemData(i) for i in range(self.bt.body_combo.count())]
+        borders = [self.bt.border_combo.itemData(i) for i in range(self.bt.border_combo.count())]
+        self.assertEqual(bodies, EC.BODY_KEYS)
+        self.assertEqual(borders, EC.BORDER_KEYS)
+        for key in EC.BLOCK_EFFECT_KEYS:
             self.assertIn(key, EC.DISPLAY_NAMES)
+            self.bt.effect_panel.set_effect_key(key)
+            self.assertEqual(self.bt.effect_panel.current_effect_key(), key)
+        self.assertEqual(len(EC.BLOCK_EFFECT_KEYS), 15)
 
     def test_effect_is_saved_as_internal_key_not_display_name(self):
         """保存されるのは表示名ではなく内部キーであること
         （これが崩れると、表示名を変えた瞬間に過去の設定が読めなくなる）。"""
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("枠線")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE)
         self.assertEqual(self.bt.target_blocks[0]["effect"], EC.OUTLINE)
 
     def test_border_color_picker_updates_target_block(self):
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("枠線")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE)
         self.assertTrue(self.bt.border_color_btn.isEnabled())
         self.assertFalse(self.bt.border_saturation_spin.isEnabled())
 
@@ -146,7 +150,7 @@ class TestBlockTabNewEffects(unittest.TestCase):
 
     def test_outline_rainbow_param_visibility(self):
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("枠線（レインボー）")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE_RAINBOW)
         self.assertTrue(self.bt.frame_count_spin.isEnabled())
         self.assertTrue(self.bt.thickness_spin.isEnabled())
         self.assertTrue(self.bt.border_saturation_spin.isEnabled())
@@ -158,7 +162,7 @@ class TestBlockTabNewEffects(unittest.TestCase):
 
     def test_gradient_param_visibility_and_band_count(self):
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("レインボー（斜めグラデ）")
+        self.bt.effect_panel.set_effect_key(EC.RAINBOW_GRADIENT)
         self.assertTrue(self.bt.frame_count_spin.isEnabled())
         self.assertTrue(self.bt.gradient_band_count_spin.isEnabled())
         self.assertTrue(self.bt.gradient_transparency_spin.isEnabled())
@@ -169,7 +173,7 @@ class TestBlockTabNewEffects(unittest.TestCase):
 
     def test_gradient_transparency_default_and_editing(self):
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("レインボー（斜めグラデ）")
+        self.bt.effect_panel.set_effect_key(EC.RAINBOW_GRADIENT)
 
         # 既定値は「模様が透けて見える」よう0より大きい
         self.assertEqual(
@@ -185,29 +189,29 @@ class TestBlockTabNewEffects(unittest.TestCase):
         self.assertEqual(self.bt.target_blocks[0]["gradient_transparency"], 0.8)
 
         # 他のエフェクトを選ぶと無効化される（枠線の太さなどと同じ扱い）
-        self.bt.effect_combo.setCurrentText("点滅")
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
         self.assertFalse(self.bt.gradient_transparency_spin.isEnabled())
 
     def test_preview_works_for_all_new_effects(self):
-        for effect in ("レインボー（斜めグラデ）", "枠線（レインボー）", "枠線"):
+        for effect in (EC.RAINBOW_GRADIENT, EC.OUTLINE_RAINBOW, EC.OUTLINE, "blink+color"):
             self.bt.target_list.setCurrentRow(0)
-            self.bt.effect_combo.setCurrentText(effect)
+            self.bt.effect_panel.set_effect_key(effect)
             self.bt.on_preview()
             self.assertTrue(os.path.exists(self.bt._preview_gif_path))
             self.assertGreater(os.path.getsize(self.bt._preview_gif_path), 0)
 
     def test_generated_pack_includes_new_effect_settings(self):
         self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_combo.setCurrentText("枠線")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE)
         self.bt._current_border_color = "#00ff00"
         self.bt._update_border_color_button()
         self.bt.on_editor_changed()
 
         self.bt.target_list.setCurrentRow(1)
-        self.bt.effect_combo.setCurrentText("枠線（レインボー）")
+        self.bt.effect_panel.set_effect_key(EC.OUTLINE_RAINBOW)
 
         self.bt.target_list.setCurrentRow(2)
-        self.bt.effect_combo.setCurrentText("レインボー（斜めグラデ）")
+        self.bt.effect_panel.set_effect_key(EC.RAINBOW_GRADIENT)
 
         self.window.on_generate()
 
@@ -261,7 +265,7 @@ class TestBlockTabNewEffects(unittest.TestCase):
     def test_old_config_without_new_keys_falls_back_to_defaults(self):
         """config.json 側でも同様に、新キーが無くても既定値で補われること。"""
         self.bt.target_list.setCurrentRow(1)
-        self.bt.effect_combo.setCurrentText("レインボー（斜めグラデ）")
+        self.bt.effect_panel.set_effect_key(EC.RAINBOW_GRADIENT)
         self.bt.gradient_band_count_spin.setValue(7)
 
         cfg_path = os.path.join(self.tmp, "cfg.json")

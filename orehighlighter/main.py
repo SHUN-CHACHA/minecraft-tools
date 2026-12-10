@@ -47,7 +47,7 @@ from block_tab import BlockEffectTab
 from gui_icon_editor import GuiIconEditorTab
 from item_texture_editor import ItemTextureEditorTab
 from source_tab import SourceImportTab
-from ui_utils import SCROLLBAR_QSS, fix_button_widths
+from ui_utils import SCROLLBAR_QSS, fix_button_widths, apply_section_headings, scroll_lists_by_pixel
 
 CONFIG_DEFAULT_NAME = "config.json"
 
@@ -394,6 +394,11 @@ class OreHighlighterWindow(QMainWindow):
         self.source_tab.bind_tabs(self.block_tab, self.gui_icon_tab)
 
         self.tabs.addTab(self._build_about_tab(), "その他")
+
+        # すべてのタブの枠の見出しを、読み込みタブと同じ大きな太字にする（v2.1.10〜）
+        apply_section_headings(self.tabs)
+        # 一覧を一番下までスクロールしたとき、最後の行が切れないようにする（v2.1.10〜）
+        scroll_lists_by_pixel(self.tabs)
 
         self._prev_tab_index = self.tabs.currentIndex()
         self.tabs.currentChanged.connect(self._on_tab_changed)

@@ -51,7 +51,7 @@ from texture_names import block_jp_name, browse_sort_key, ORE_TEXTURES
 from launcher_scan import find_launcher_jars
 import minecraft_targets as MT
 from pack_format import pack_section
-from ui_utils import fix_button_widths
+from ui_utils import fix_button_widths, HeadingLabel, hint_label
 import pack_backup
 import list_ui
 
@@ -349,7 +349,7 @@ class BlockEffectTab(QWidget):
         panel = QWidget()
         layout = QVBoxLayout(panel)
 
-        layout.addWidget(QLabel("テクスチャ一覧"))
+        layout.addWidget(HeadingLabel("テクスチャ一覧"))
 
         # テクスチャの読み込み元（jar / フォルダ / ランチャー自動検出）の指定は、
         # 独立した「読み込み」タブ（source_tab.SourceImportTab）に集約した。
@@ -514,7 +514,7 @@ class BlockEffectTab(QWidget):
         panel = QWidget()
         layout = QVBoxLayout(panel)
 
-        layout.addWidget(QLabel("対象ブロック（パックに含める）"))
+        layout.addWidget(HeadingLabel("対象ブロック（パックに含める）"))
 
         self.target_count_label = QLabel("対象ブロック: 0件")
         self.target_count_label.setStyleSheet("font-size: 11px; color: #2f77d8; font-weight: bold;")

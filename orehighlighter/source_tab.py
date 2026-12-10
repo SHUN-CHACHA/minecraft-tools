@@ -35,7 +35,7 @@ from PyQt6.QtWidgets import (
     QScrollArea, QFrame
 )
 
-from ui_utils import fix_button_widths
+from ui_utils import fix_button_widths, HEADING_STYLE, HeadingLabel
 
 
 class SourceImportTab(QWidget):
@@ -92,12 +92,42 @@ class SourceImportTab(QWidget):
     def set_status(self, text):
         self.status_label.setText(text)
 
+    # 見出し（①〜④）の文字。v2.1.10〜: 枠の線の上に小さく出る QGroupBox のタイトルでは
+    # 分かりにくかったため、枠の中の一番上に大きめの太字で出す。
+    HEADING_STYLE = HEADING_STYLE  # ui_utils と共通
+    # ① は一番のおすすめなので、暖色の背景と枠で目立たせる
+    RECOMMENDED_GROUP_STYLE = (
+        "QGroupBox#recommendedGroup {"
+        " background: #fff1dc; border: 2px solid #f0a040; border-radius: 8px;"
+        " margin-top: 0px; padding: 6px; }"
+    )
+    RECOMMENDED_HEADING_STYLE = "font-size: 16px; font-weight: bold; color: #8a4b00; background: transparent;"
+
+    def _make_group(self, heading, recommended=False):
+        """見出し付きの枠を作る。戻り値は (枠, 中身を並べるレイアウト)。
+        見出しの文字は group.property("heading") と group.heading_label で取れる（枠の title() は空）。"""
+        group = QGroupBox()
+        group.setProperty("heading", heading)
+        layout = QVBoxLayout(group)
+        label = HeadingLabel(heading, max_width=900)
+        if recommended:
+            group.setObjectName("recommendedGroup")
+            group.setStyleSheet(self.RECOMMENDED_GROUP_STYLE)
+            label.setStyleSheet(self.RECOMMENDED_HEADING_STYLE)
+        else:
+            label.setStyleSheet(self.HEADING_STYLE)
+        group.heading_label = label
+        layout.addWidget(label)
+        return group, layout
+
     # ------------------------------------------------------------------
     def _build_minecraft_target_group(self):
         """① 使うマイクラを選ぶ（v2.1.7〜）。ほとんどの人はここだけで済む。"""
         bt = self.block_tab
-        group = QGroupBox("① 使うマイクラを選ぶ（これだけで、読み込み元とパックの入れ先が決まります）")
-        layout = QVBoxLayout(group)
+        group, layout = self._make_group(
+            "① 使うマイクラを選ぶ（おすすめ。これだけで、読み込み元とパックの入れ先が決まります）",
+            recommended=True,
+        )
 
         row = QHBoxLayout()
         row.addWidget(bt.mc_target_combo, 1)
@@ -110,8 +140,7 @@ class SourceImportTab(QWidget):
 
     def _build_texture_source_group(self):
         bt = self.block_tab
-        group = QGroupBox("② 手動で読み込む（①に見つからない時・リソースパックやMODの絵を使う時）")
-        layout = QVBoxLayout(group)
+        group, layout = self._make_group("② 手動で読み込む（①に見つからない時・リソースパックやMODの絵を使う時）")
 
         badge_row = QHBoxLayout()
         badge_row.addWidget(bt.dnd_badge)
@@ -138,8 +167,7 @@ class SourceImportTab(QWidget):
 
     def _build_project_group(self):
         bt = self.block_tab
-        group = QGroupBox("③ 既存のOreHighlighterプロジェクトを開く")
-        layout = QVBoxLayout(group)
+        group, layout = self._make_group("③ 既存のOreHighlighterプロジェクトを開く")
 
         layout.addWidget(bt.project_label)
 
@@ -153,8 +181,7 @@ class SourceImportTab(QWidget):
 
     def _build_gui_icon_group(self):
         gt = self.gui_icon_tab
-        group = QGroupBox("④ 体力・満腹度・防具・酸素・照準アイコンの読み込み（GUIアイコン編集タブ用）")
-        layout = QVBoxLayout(group)
+        group, layout = self._make_group("④ 体力・満腹度・防具・酸素・照準アイコンの読み込み（GUIアイコン編集タブ用）")
 
         layout.addWidget(gt.ref_dir_btn)
         layout.addWidget(gt.import_pack_label)

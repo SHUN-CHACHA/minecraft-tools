@@ -30,7 +30,7 @@ from PyQt6.QtGui import QColor, QPixmap, QImage, QShortcut, QKeySequence
 from PyQt6.QtCore import Qt, pyqtSignal, QSize
 from PIL import Image
 
-from ui_utils import fix_button_widths
+from ui_utils import fix_button_widths, HeadingLabel, hint_label
 import pack_backup
 from pack_format import pack_section
 import list_ui
@@ -327,8 +327,8 @@ class GuiIconEditorTab(QWidget):
 
         # ---- 左: バリアント一覧 ----
         left = QVBoxLayout()
-        left.addWidget(_WrappedHintLabel(
-            "状態（バリアント）一覧　※編集済みには●が付く／右クリックで複製メニュー", 270))
+        left.addWidget(HeadingLabel("状態（バリアント）一覧", max_width=270))
+        left.addWidget(hint_label("※編集済みには●が付く／右クリックで複製メニュー"))
 
         dnd_badge = QLabel("📥 D&D対応：PNG / フォルダ / zip")
         dnd_badge.setStyleSheet(
@@ -455,7 +455,7 @@ class GuiIconEditorTab(QWidget):
         self.canvas.color_picked.connect(self._on_color_picked)
         canvas_row.addWidget(self.canvas)
 
-        dpad_group = QGroupBox("移動（1ドットずつ）")
+        dpad_group = QGroupBox("1ドット移動")
         dpad_grid = QGridLayout(dpad_group)
         self.move_up_btn = QPushButton("▲")
         self.move_down_btn = QPushButton("▼")

@@ -42,7 +42,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QImage, QPixmap, QMovie
 from PyQt6.QtCore import Qt, QItemSelectionModel, QTimer, pyqtSignal
 
-from ui_utils import fix_button_widths, NoticeButton
+from ui_utils import fix_button_widths, NoticeButton, HeadingLabel, hint_label
 import list_ui
 from PIL import Image
 
@@ -157,7 +157,7 @@ class ItemTextureEditorTab(QWidget):
         # ---- 左: アイテムテクスチャ一覧 ----
         left = QVBoxLayout()
         header_row = QHBoxLayout()
-        header_row.addWidget(QLabel("アイテムテクスチャ一覧　※●は編集済み"))
+        header_row.addWidget(HeadingLabel("アイテムテクスチャ一覧"))
         dnd_badge = QLabel("📥 D&D対応：jar / フォルダ / PNG")
         dnd_badge.setStyleSheet(
             "background: #2f77d8; color: white; font-size: 10px; font-weight: bold;"
@@ -166,6 +166,7 @@ class ItemTextureEditorTab(QWidget):
         header_row.addWidget(dnd_badge)
         header_row.addStretch(1)
         left.addLayout(header_row)
+        left.addWidget(hint_label("※●は編集済み"))
         self.items_dir_label = QLabel("フォルダ: 未選択（「読み込み」タブでjar/フォルダを読み込んでください）")
         self.items_dir_label.setWordWrap(True)
         self.items_dir_label.setStyleSheet("font-size: 11px; color: #666;")
@@ -209,7 +210,8 @@ class ItemTextureEditorTab(QWidget):
 
         # ---- 中央: 対象アイテム一覧 ----
         mid = QVBoxLayout()
-        mid.addWidget(QLabel("対象アイテム（外部PNG画像・エフェクト対象）　※●は設定済み"))
+        mid.addWidget(HeadingLabel("対象アイテム（外部PNG画像・エフェクト対象）"))
+        mid.addWidget(hint_label("※●は設定済み"))
         self.target_list = QListWidget()
         self.target_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.target_list.itemSelectionChanged.connect(self._on_target_selected)

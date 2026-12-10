@@ -13,7 +13,7 @@
 import unittest
 
 from helpers import make_window, get_app  # noqa: F401
-from ui_utils import NoticeButton
+from ui_utils import NoticeButton, group_heading
 from PyQt6.QtWidgets import QGroupBox, QLabel
 
 
@@ -100,7 +100,7 @@ class TestGuiIconImportButtonMoved(unittest.TestCase):
                         "インポートボタンがキャンバス側（オニオンスキン以降）まで下がっていないこと")
 
     def test_old_io_group_is_gone(self):
-        titles = [g.title() for g in self.gt.findChildren(QGroupBox)]
+        titles = [group_heading(g) for g in self.gt.findChildren(QGroupBox)]
         self.assertNotIn("画像の入出力", titles,
                          "右列の「画像の入出力」グループが残っている")
 
@@ -111,7 +111,7 @@ class TestItemPreviewMoved(unittest.TestCase):
         it = w.item_tab
         preview_group = None
         for g in it.findChildren(QGroupBox):
-            if g.title() == "アニメーションプレビュー":
+            if group_heading(g) == "アニメーションプレビュー":
                 preview_group = g
                 break
         self.assertIsNotNone(preview_group, "アニメーションプレビューが見つからない")

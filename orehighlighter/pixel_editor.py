@@ -27,6 +27,8 @@ from PyQt6.QtCore import Qt, QRect, pyqtSignal
 
 from PIL import Image
 
+from ui_utils import apply_section_headings
+
 DEFAULT_CANVAS_SIZE = 9   # 体力・満腹度アイコンの実寸(px)
 DEFAULT_CELL_PX = 34      # 編集キャンバス上での1ピクセルあたりの表示サイズ
 
@@ -544,6 +546,9 @@ class PixelEditDialog(QDialog):
         btn_row.addWidget(save_btn)
         btn_row.addWidget(cancel_btn)
         layout.addLayout(btn_row)
+
+        # 枠の見出しを、メイン画面の各タブと同じ大きな太字にする（v2.1.10〜）
+        apply_section_headings(self)
 
     def _select_tool(self, key):
         self.tool_selector.select(key)

@@ -1015,6 +1015,27 @@ class BlockEffectTab(QWidget):
         # 元のzip自体の場所・ファイル名を出力先・パック名の引き継ぎに使う。
         self._start_project_import(extract_dir, origin_kind="zip", origin_path=zip_path)
 
+    def open_pack(self, path, output_dir=None):
+        """かんたんモード用（v2.1.10〜）: パックの zip かフォルダを開き、その中身の設定に入れ替える。
+        今の内容をどうするか・読み込んでよいかは聞かない（かんたんモードで「このパックを直す」と
+        選んだこと自体が答えなので）。output_dir を渡すと、パック名は開いたパックのまま、
+        次に作る場所をそこ（①で選んだマイクラ）にする。開けたら True。"""
+        if os.path.isfile(path) and path.lower().endswith(".zip"):
+            try:
+                extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_project_")
+                with zipfile.ZipFile(path, "r") as z:
+                    z.extractall(extract_dir)
+            except Exception:
+                QMessageBox.critical(self, "エラー", "zipファイルとして読み込めませんでした。")
+                return False
+            return self._start_project_import(extract_dir, origin_kind="zip", origin_path=path,
+                                              quiet=True, output_dir=output_dir)
+        if os.path.isdir(path):
+            return self._start_project_import(path, origin_kind="folder", origin_path=path,
+                                              quiet=True, output_dir=output_dir)
+        QMessageBox.information(self, "パックを開く", "リソースパックの zip かフォルダを選んでください。")
+        return False
+
     def _find_project_file(self, root):
         """root（パックのルートフォルダ）から oreHighlighterProject.json を探す。
         zipの中身がさらに1階層フォルダに包まれているケースにも対応する。"""
@@ -1030,7 +1051,8 @@ class BlockEffectTab(QWidget):
                 return c
         return None
 
-    def _start_project_import(self, root_path, origin_kind=None, origin_path=None):
+    def _start_project_import(self, root_path, origin_kind=None, origin_path=None,
+                              quiet=False, output_dir=None):
         """
         既存のOreHighlighterプロジェクト（配布されたパック内の oreHighlighterProject.json）を
         読み込み、ブロック・GUIアイコン・アイテムテクスチャの3つをまとめて復元する。
@@ -1125,8 +1147,9 @@ class BlockEffectTab(QWidget):
             )
             return
 
-        mode = "merge"
-        if self.target_blocks or self.gui_icon_tab.get_filled_count() or self.item_tab.get_filled_count():
+        mode = "replace" if quiet else "merge"
+        if not quiet and (self.target_blocks or self.gui_icon_tab.get_filled_count()
+                          or self.item_tab.get_filled_count()):
             mode = self._ask_project_import_mode()
             if mode is None:
                 return
@@ -1155,14 +1178,14 @@ class BlockEffectTab(QWidget):
             else "同じ名前のものだけが上書きされます（他は残ります）"
         )
         skip_note_text = "\n（" + "、".join(skip_notes) + "）" if skip_notes else ""
-        ret = QMessageBox.question(
+        ret = QMessageBox.StandardButton.Yes if quiet else QMessageBox.question(
             self, "読み込みの確認",
             f"{summary_text}の設定が見つかりました。読み込みますか？\n（{scope_note}）{skip_note_text}",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
         if ret != QMessageBox.StandardButton.Yes:
-            return
+            return False
 
         # ---- ブロックの反映 ----
         if mode == "replace":
@@ -1217,9 +1240,17 @@ class BlockEffectTab(QWidget):
             self._last_project_dir_hint = new_output_dir
             output_note = f"\n出力先を「{new_output_dir}」（パック名: {new_pack_name}）に設定しました。"
 
+        if output_dir:
+            # かんたんモード: どこから開いても、作り直したパックは①で選んだマイクラに入れる
+            self.output_dir = output_dir
+            self.output_dir_label.setText(output_dir)
+            self._update_output_dest()
+            output_note = f"\n作ったパックは「{self.output_destination_name() or output_dir}」に入れます。"
+
         self._set_status(
             f"プロジェクトから{summary_text}の設定を読み込みました。" + skip_note_text + output_note
         )
+        return True
 
     def _ask_project_import_mode(self):
         """戻り値: "backup_then_replace" / "merge" / "replace" / None(キャンセル)
@@ -1392,6 +1423,14 @@ class BlockEffectTab(QWidget):
             return
         self.pack_icon_path = path
         self._update_pack_icon_preview()
+
+    def clear_all_content(self):
+        """かんたんモードの「新しいパックを作る」用: ブロック・GUIアイコン・アイテム・パックアイコンを空にする。"""
+        self.target_blocks = []
+        self.gui_icon_tab.deserialize({}, merge=False)
+        self.item_tab.import_portable({}, merge=False)
+        self._restore_custom_pack_icon(None)
+        self._refresh_target_list()
 
     def on_reset_pack_icon(self):
         self.pack_icon_path = None
@@ -1601,7 +1640,7 @@ class BlockEffectTab(QWidget):
         )
         return ret == QMessageBox.StandardButton.Yes
 
-    def on_generate(self):
+    def on_generate(self, confirm_overwrite=True):
         gui_icon_count = self.gui_icon_tab.get_filled_count()
         item_count = self.item_tab.get_filled_count()
         if not self.target_blocks and gui_icon_count == 0 and item_count == 0:
@@ -1618,7 +1657,7 @@ class BlockEffectTab(QWidget):
         pack_root = os.path.join(self.output_dir, pack_name)
 
         had_previous_zip = os.path.exists(pack_root + ".zip")
-        if not self._confirm_overwrite_if_needed(pack_root, pack_name):
+        if confirm_overwrite and not self._confirm_overwrite_if_needed(pack_root, pack_name):
             return
         try:
             gui_written, item_written = self._write_pack(pack_root)
@@ -1640,6 +1679,7 @@ class BlockEffectTab(QWidget):
         summary = f"ブロック{len(self.target_blocks)}件、GUIアイコン{gui_written}件、アイテムテクスチャ{item_written}件"
         self.status_label.setText(f"「{pack_name}.zip」を出力しました（{summary}）: {zip_path}")
         self._show_generate_done(pack_name, zip_path, summary)
+        return True
 
     def _show_generate_done(self, pack_name, zip_path, summary):
         """生成完了の案内。次にマイクラ側ですることと、「フォルダを開く」ボタンを出す。"""

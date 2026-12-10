@@ -13,6 +13,7 @@ Minecraft 鉱石視認性向上ツール - GUI (PyQt6)
 このファイルの役割:
   アプリ全体の骨組み（ウィンドウ・ヘッダー・タブの組み立て）と、
   タブをまたぐ共通処理だけを持つ。各タブの中身は別モジュールにある。
+    easy_mode.py         … かんたんモード（1画面でパックを作る。データはくわしく設定と共通）
     block_tab.py         … ブロックエフェクトタブ（＋リソースパックの書き出し本体）
     gui_icon_editor.py   … GUIアイコン編集タブ（体力・満腹度・防具・酸素・照準）
     item_texture_editor.py … アイテムテクスチャ編集タブ
@@ -37,7 +38,7 @@ import shutil
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLabel, QFileDialog, QMessageBox,
-    QTabWidget, QTextEdit, QDialog
+    QTabWidget, QTextEdit, QDialog, QStackedWidget, QScrollArea
 )
 from PyQt6.QtGui import QDesktopServices, QIcon
 from PyQt6.QtCore import Qt, QUrl, QTimer
@@ -47,6 +48,7 @@ from block_tab import BlockEffectTab
 from gui_icon_editor import GuiIconEditorTab
 from item_texture_editor import ItemTextureEditorTab
 from source_tab import SourceImportTab
+from easy_mode import EasyModeTab, PACK_NEW as EASY_PACK_NEW, PACK_EDIT as EASY_PACK_EDIT
 from ui_utils import SCROLLBAR_QSS, fix_button_widths, apply_section_headings, scroll_lists_by_pixel
 
 CONFIG_DEFAULT_NAME = "config.json"
@@ -93,7 +95,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.9"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.10"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -114,6 +116,9 @@ GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases?q={RELEAS
 ENABLE_UPDATE_CHECK = True  # テストではFalseに差し替えてネットワークアクセスを止める
 # 起動時に、このPCのマイクラ（公式ランチャー・Prism）を自動で探して一覧にする（v2.1.7〜）。
 # テストでは手元のPCの状態に結果が左右されないよう False に差し替える。
+UI_MODE_EASY = "easy"      # かんたんモード（v2.1.10〜）
+UI_MODE_DETAIL = "detail"  # くわしく設定（今までの画面）
+
 AUTO_FIND_MINECRAFT = True
 
 
@@ -244,11 +249,79 @@ class OreHighlighterWindow(QMainWindow):
         if AUTO_FIND_MINECRAFT:
             # 前回選んだマイクラ（設定の mc_target_key）を復元してから探すので、設定読み込みの後。
             # フォルダを見るだけで速いが、ウィンドウが出てから行う。
-            QTimer.singleShot(0, self.block_tab.refresh_minecraft_targets)
+            QTimer.singleShot(0, self._find_minecraft_on_startup)
 
         self._update_banner = None
         if ENABLE_UPDATE_CHECK:
             self._check_for_updates()
+
+    def _pages_to_fit(self):
+        """大きさを合わせる対象の画面: (画面, くわしく設定のタブ番号, かんたんモードの「2.」の選択)。
+        かんたんモードは「新しく作る」と「直す」で高さが変わるので、両方で測る。"""
+        pages = [(self.easy_page, None, mode) for mode in (EASY_PACK_NEW, EASY_PACK_EDIT)]
+        pages += [(self.detail_page, i, None) for i in range(self.tabs.count())]
+        return pages
+
+    @staticmethod
+    def _scroll_shortfall(page):
+        """page の中で見えているスクロール領域（QScrollArea）が、スクロールせずに全部見せるには
+        あと何ピクセル足りないか（横, 縦）。一覧（QListView など）は長くなるのが普通なので数えない。"""
+        need_w = need_h = 0
+        for area in page.findChildren(QScrollArea):
+            if not area.isVisibleTo(page):
+                continue
+            need_w = max(need_w, area.horizontalScrollBar().maximum())
+            need_h = max(need_h, area.verticalScrollBar().maximum())
+        return need_w, need_h
+
+    def fit_window_to_contents(self, max_rounds=20, available=None):
+        """起動直後に、どの画面（かんたん・くわしく設定の全タブ）を開いても
+        スクロールせずに全部見える大きさにする（v2.1.10〜）。画面（作業領域）より大きくはしない。"""
+        if available is None:  # テストでは画面の大きさ（QRect）を渡せる
+            screen = self.screen() or QApplication.primaryScreen()
+            if screen is None:
+                return
+            available = screen.availableGeometry()
+        avail = available
+        # ウィンドウの枠（タイトルバーなど）の分を引いた、中身に使える最大の大きさ
+        frame_w = self.frameGeometry().width() - self.width()
+        frame_h = self.frameGeometry().height() - self.height()
+        max_w, max_h = avail.width() - frame_w, avail.height() - frame_h
+
+        old_page = self.mode_stack.currentWidget()
+        old_tab = self.tabs.currentIndex()
+        old_pack_mode = self.easy_page.pack_mode
+        self.tabs.blockSignals(True)  # 測るためにタブを切り替えるだけなので、確認などは出さない
+        try:
+            w, h = self.width(), self.height()
+            for page, tab_index, pack_mode in self._pages_to_fit():
+                self.mode_stack.setCurrentWidget(page)
+                if tab_index is not None:
+                    self.tabs.setCurrentIndex(tab_index)
+                if pack_mode is not None:
+                    self.easy_page._show_pack_mode(pack_mode)  # 見た目だけ切り替える（中身は変えない）
+                for _ in range(max_rounds):
+                    self.resize(w, h)
+                    QApplication.processEvents()
+                    need_w, need_h = self._scroll_shortfall(page)
+                    new_w, new_h = min(max_w, w + need_w), min(max_h, h + need_h)
+                    if (new_w, new_h) == (w, h):
+                        break
+                    w, h = new_w, new_h
+        finally:
+            self.mode_stack.setCurrentWidget(old_page)
+            self.tabs.setCurrentIndex(old_tab)
+            self.easy_page._show_pack_mode(old_pack_mode or EASY_PACK_NEW)
+            self.tabs.blockSignals(False)
+        self.resize(w, h)
+        # 大きくした分、画面からはみ出さないように作業領域の中央へ
+        frame = self.frameGeometry()
+        frame.moveCenter(avail.center())
+        self.move(max(avail.left(), frame.left()), max(avail.top(), frame.top()))
+
+    def _find_minecraft_on_startup(self):
+        self.block_tab.refresh_minecraft_targets()
+        self.easy_page.sync_minecraft()
 
     def _build_ui(self):
         central = QWidget()
@@ -256,6 +329,17 @@ class OreHighlighterWindow(QMainWindow):
         central_layout.setContentsMargins(0, 0, 0, 0)
         central_layout.setSpacing(0)
         self._central_layout = central_layout  # 更新案内バナーをinsertWidget(0, ...)で差し込むために保持
+
+        # v2.1.10〜: 「かんたん」と「くわしく設定」の2つの画面を重ねて、上の切り替えで入れ替える。
+        # くわしく設定は今までの画面そのもの（上の帯・ボタン・タブ）。
+        central_layout.addWidget(self._build_mode_bar())
+        self.mode_stack = QStackedWidget()
+        central_layout.addWidget(self.mode_stack, 1)
+        detail_page = QWidget()
+        detail_layout = QVBoxLayout(detail_page)
+        detail_layout.setContentsMargins(0, 0, 0, 0)
+        detail_layout.setSpacing(0)
+        self.detail_page = detail_page
 
         # 以前はこの2文を赤い大きな文字で常に表示していたが、アイテムの注意は
         # ブロックだけを光らせたい人には関係が無く、画面がうるさくなっていた。
@@ -266,7 +350,7 @@ class OreHighlighterWindow(QMainWindow):
         )
         info_banner.setStyleSheet("color: #666; font-size: 12px; padding: 8px 12px 0;")
         info_banner.setWordWrap(True)
-        central_layout.addWidget(info_banner)
+        detail_layout.addWidget(info_banner)
 
         self.item_warning_banner = QLabel(
             "⚠ ここで加工したアイテムは、自分の画面でしか見えません。マルチプレイなどで他のプレイヤーから見ると、"
@@ -278,14 +362,14 @@ class OreHighlighterWindow(QMainWindow):
         )
         self.item_warning_banner.setWordWrap(True)
         self.item_warning_banner.setVisible(False)
-        central_layout.addWidget(self.item_warning_banner)
+        detail_layout.addWidget(self.item_warning_banner)
 
         self.generate_summary_label = QLabel("生成予定: (未計算)")
         self.generate_summary_label.setStyleSheet(
             "font-size: 12px; color: #2f77d8; font-weight: bold; padding: 4px 12px 0;"
         )
         self.generate_summary_label.setWordWrap(True)
-        central_layout.addWidget(self.generate_summary_label)
+        detail_layout.addWidget(self.generate_summary_label)
 
         header_btn_row = QHBoxLayout()
         header_btn_row.setContentsMargins(12, 4, 12, 8)
@@ -318,7 +402,7 @@ class OreHighlighterWindow(QMainWindow):
             header_btn_row.addWidget(btn)
         header_btn_row.addStretch(1)
         header_btn_row.addWidget(generate_btn)
-        central_layout.addLayout(header_btn_row)
+        detail_layout.addLayout(header_btn_row)
 
         self.tabs = QTabWidget()
         self.tabs.setStyleSheet("""
@@ -346,7 +430,7 @@ class OreHighlighterWindow(QMainWindow):
                 border: 1px solid #c7cbd1;
             }
         """)
-        central_layout.addWidget(self.tabs)
+        detail_layout.addWidget(self.tabs)
         self.setCentralWidget(central)
 
         self.block_tab = BlockEffectTab(app_version=APP_VERSION, resource_path=resource_path)
@@ -400,8 +484,70 @@ class OreHighlighterWindow(QMainWindow):
         # 一覧を一番下までスクロールしたとき、最後の行が切れないようにする（v2.1.10〜）
         scroll_lists_by_pixel(self.tabs)
 
+        # かんたんモードのページ（データは block_tab と共通）。重ねる順は 0=かんたん / 1=くわしく設定
+        self.easy_page = EasyModeTab(self.block_tab, on_generate=self.on_generate)
+        self.mode_stack.addWidget(self.easy_page)
+        self.mode_stack.addWidget(self.detail_page)
+        # 最初はかんたんモード。前回の設定があれば、読み込んだ後に最後に使った方へ切り替える
+        self.set_ui_mode(UI_MODE_EASY)
+
         self._prev_tab_index = self.tabs.currentIndex()
         self.tabs.currentChanged.connect(self._on_tab_changed)
+
+    def _build_mode_bar(self):
+        """画面の一番上の「かんたん／くわしく設定」の切り替え。"""
+        bar = QWidget()
+        bar.setObjectName("modeBar")
+        bar.setStyleSheet("QWidget#modeBar { background: #eef1f5; border-bottom: 1px solid #d5d9df; }")
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(12, 6, 12, 6)
+        row.setSpacing(0)
+        title = QLabel("表示:")
+        title.setStyleSheet("font-size: 13px; color: #555; margin-right: 8px;")
+        row.addWidget(title)
+        seg = (
+            "QPushButton {{ font-size: 13px; padding: 5px 18px; border: 1px solid #2f77d8;"
+            " background: white; color: #2f77d8; {radius} }}"
+            "QPushButton:checked {{ background: #2f77d8; color: white; font-weight: bold; }}"
+        )
+        self.easy_mode_btn = QPushButton("かんたん")
+        self.easy_mode_btn.setStyleSheet(seg.format(
+            radius="border-top-left-radius: 5px; border-bottom-left-radius: 5px;"))
+        self.detail_mode_btn = QPushButton("くわしく設定")
+        self.detail_mode_btn.setStyleSheet(seg.format(
+            radius="border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-left: none;"))
+        for btn in (self.easy_mode_btn, self.detail_mode_btn):
+            btn.setCheckable(True)
+            row.addWidget(btn)
+        self.easy_mode_btn.clicked.connect(lambda: self.set_ui_mode(UI_MODE_EASY))
+        self.detail_mode_btn.clicked.connect(lambda: self.set_ui_mode(UI_MODE_DETAIL))
+        self.mode_hint_label = QLabel("")
+        self.mode_hint_label.setStyleSheet("font-size: 12px; color: #666; margin-left: 12px;")
+        row.addWidget(self.mode_hint_label)
+        row.addStretch(1)
+        return bar
+
+    def set_ui_mode(self, mode):
+        """「かんたん」と「くわしく設定」を切り替える。切り替えられたら True。"""
+        if mode not in (UI_MODE_EASY, UI_MODE_DETAIL):
+            mode = UI_MODE_EASY
+        requested = mode
+        current = getattr(self, "ui_mode", None)
+        if (current == UI_MODE_DETAIL and mode == UI_MODE_EASY
+                and not self.gui_icon_tab.confirm_discard_if_dirty(self)):
+            mode = UI_MODE_DETAIL  # 描きかけのアイコンを残したいので、くわしく設定のまま
+        self.ui_mode = mode
+        if mode == UI_MODE_EASY:
+            self.easy_page.sync_all()
+            self.mode_stack.setCurrentWidget(self.easy_page)
+            self.mode_hint_label.setText("上から順に選ぶだけでパックが作れます")
+        else:
+            self.mode_stack.setCurrentWidget(self.detail_page)
+            self.mode_hint_label.setText("ブロック・光り方・アイコン・アイテムを細かく設定できます")
+            self._update_generate_summary()
+        self.easy_mode_btn.setChecked(mode == UI_MODE_EASY)
+        self.detail_mode_btn.setChecked(mode == UI_MODE_DETAIL)
+        return self.ui_mode == requested
 
     def _build_about_tab(self):
         tab = QWidget()
@@ -591,10 +737,15 @@ class OreHighlighterWindow(QMainWindow):
     # ドラッグ&ドロップ対応（アクティブなタブと拡張子で振り分ける）
     # ---------------------------------------------------------------
     def dragEnterEvent(self, event):
+        if getattr(self, "ui_mode", None) == UI_MODE_EASY:
+            event.ignore()  # かんたんモードでは、2. の点線の枠（PackDropZone）だけが受け取る
+            return
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        if getattr(self, "ui_mode", None) == UI_MODE_EASY:
+            return  # かんたんモードでは、2. の点線の枠（PackDropZone）だけが受け取る
         urls = event.mimeData().urls()
         if not urls:
             return
@@ -686,6 +837,7 @@ class OreHighlighterWindow(QMainWindow):
             "gui_icons": self.gui_icon_tab.serialize(),
             "gui_icon_reference_dir": self.gui_icon_tab.reference_dir,
             "item_textures": self.item_tab.serialize(),
+            "ui_mode": getattr(self, "ui_mode", UI_MODE_EASY),
         })
         return cfg
 
@@ -735,6 +887,9 @@ class OreHighlighterWindow(QMainWindow):
             try:
                 self._load_config_from_path(AUTO_CONFIG_PATH)
                 self.block_tab.set_status("前回の設定を自動的に読み込みました")
+                with open(AUTO_CONFIG_PATH, "r", encoding="utf-8") as f:
+                    last_mode = json.load(f).get("ui_mode", UI_MODE_EASY)
+                self.set_ui_mode(last_mode)
             except Exception:
                 pass
 
@@ -808,6 +963,8 @@ def main():
         app.setWindowIcon(QIcon(icon_path))
     window = OreHighlighterWindow()
     window.show()
+    # マイクラを探した後（かんたんモードの内容が決まった後）に、全部の画面が収まる大きさにする
+    QTimer.singleShot(0, window.fit_window_to_contents)
     sys.exit(app.exec())
 
 

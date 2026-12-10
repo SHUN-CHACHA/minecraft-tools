@@ -102,3 +102,57 @@ class TestGuiIconAndItemTabsWrappedInScrollArea(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFitWindowToContents(unittest.TestCase):
+    """起動直後に、どの画面もスクロールせずに見える大きさにすること（v2.1.10〜）。"""
+
+    def setUp(self):
+        import main as M
+        self.M = M
+        self.window = make_window()
+        self.window.set_ui_mode(M.UI_MODE_EASY)
+        self.window.resize(600, 400)
+        self.window.show()
+
+    def tearDown(self):
+        # 表示したウィンドウを残すと、後のテストで Qt が落ちることがあるので必ず閉じて消す
+        self.window.hide()
+        self.window.deleteLater()
+        from PyQt6.QtWidgets import QApplication
+        QApplication.processEvents()
+
+    def test_no_scrolling_on_any_page_after_fit(self):
+        from PyQt6.QtWidgets import QApplication
+        avail = self.window.screen().availableGeometry()
+        self.window.fit_window_to_contents()
+        self.assertGreater(self.window.height(), 400)
+        self.assertLessEqual(self.window.frameGeometry().width(), avail.width())
+        self.assertLessEqual(self.window.frameGeometry().height(), avail.height())
+        if self.window.width() >= avail.width() - 40 or self.window.height() >= avail.height() - 60:
+            self.skipTest("画面が小さく、上限で止まったので全部は収まらない")
+        for page, tab_index, pack_mode in self.window._pages_to_fit():
+            self.window.mode_stack.setCurrentWidget(page)
+            if tab_index is not None:
+                self.window.tabs.setCurrentIndex(tab_index)
+            if pack_mode is not None:
+                self.window.easy_page._show_pack_mode(pack_mode)
+            QApplication.processEvents()
+            self.assertEqual(self.window._scroll_shortfall(page), (0, 0), (tab_index, pack_mode))
+
+    def test_restores_current_page(self):
+        import easy_mode as E
+        self.window.easy_page._show_pack_mode(E.PACK_EDIT)
+        self.window.fit_window_to_contents()
+        self.assertIs(self.window.mode_stack.currentWidget(), self.window.easy_page)
+        self.assertEqual(self.window.easy_page.pack_mode, E.PACK_EDIT)
+
+    def test_never_larger_than_screen(self):
+        from PyQt6.QtCore import QRect
+        self.window.fit_window_to_contents(available=QRect(0, 0, 900, 600))
+        # ウィンドウの最小の大きさより小さい画面では、最小の大きさで止まる
+        min_hint = self.window.minimumSizeHint()
+        frame_w = self.window.frameGeometry().width() - self.window.width()
+        frame_h = self.window.frameGeometry().height() - self.window.height()
+        self.assertLessEqual(self.window.frameGeometry().width(), max(900, min_hint.width() + frame_w))
+        self.assertLessEqual(self.window.frameGeometry().height(), max(600, min_hint.height() + frame_h))

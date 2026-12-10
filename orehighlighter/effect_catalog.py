@@ -10,6 +10,8 @@ EFFECT_NAMES と _generate_frames_for() を持っていた。その結果:
   - ブロック側に後から追加した斜めグラデーションの「帯の本数」「透過度」が
     アイテム側に反映されておらず、機能差が生まれていた
   - アイテム側では枠線系のエフェクトがまるごと使えなかった
+    （v2.1.3 で使えるようにしたが、v2.1.11 からは見た目の理由でブロック専用に戻した。
+      ITEM_EFFECT_KEYS の説明を参照）
 
 これらを避けるため、エフェクトの一覧・パラメータ・フレーム生成をここに集約し、
 両タブは effect_ui.EffectSettingsPanel を通してこのモジュールだけを見る。
@@ -56,7 +58,18 @@ BLOCK_EFFECT_KEYS = [
     RAINBOW_OUTLINE, RAINBOW, RAINBOW_GRADIENT, OUTLINE, OUTLINE_RAINBOW, BLINK,
 ]
 # アイテムは「外部PNGに差し替えるだけでエフェクトは付けない」があり得るので「なし」を持つ。
-ITEM_EFFECT_KEYS = [NONE] + BLOCK_EFFECT_KEYS
+# 枠線系（レインボー＋枠線・枠線・枠線（レインボー））はブロック専用（v2.1.11〜）。
+# 枠線は 16×16 の画像の外周に描くため、剣などのアイテムでは絵の周りに
+# 四角い枠が浮いて見えてしまう。
+ITEM_EFFECT_KEYS = [NONE, RAINBOW, RAINBOW_GRADIENT, BLINK]
+
+# 以前（v2.1.3〜v2.1.10）のアイテム設定に枠線系が保存されていたときの置き換え先。
+# 読み込み時に normalize_item_settings() で使う。
+ITEM_EFFECT_REPLACEMENTS = {
+    RAINBOW_OUTLINE: RAINBOW,
+    OUTLINE: NONE,
+    OUTLINE_RAINBOW: NONE,
+}
 
 # --- 旧バージョンが保存していた表示名 → 内部キー ---
 # ブロック側とアイテム側で表記が違ったものも、同じ内部キーに寄せる。
@@ -125,6 +138,20 @@ def normalize_settings(settings, default_effect):
     """設定辞書の "effect" をその場で内部キーに直す（辞書自体を返す）。
     デフォルトとのマージ直後に必ず通すこと。"""
     settings["effect"] = normalize_effect(settings.get("effect"), default=default_effect)
+    return settings
+
+
+def normalize_item_effect(value, default=NONE):
+    """アイテム用に effect を内部キーへ直す。アイテムで使えない枠線系は
+    ITEM_EFFECT_REPLACEMENTS で置き換える（古い config.json や配布パック用）。"""
+    key = normalize_effect(value, default=default)
+    key = ITEM_EFFECT_REPLACEMENTS.get(key, key)
+    return key if key in ITEM_EFFECT_KEYS else default
+
+
+def normalize_item_settings(settings, default_effect=NONE):
+    """アイテムの設定辞書の "effect" をその場で直す（辞書自体を返す）。"""
+    settings["effect"] = normalize_item_effect(settings.get("effect"), default=default_effect)
     return settings
 
 

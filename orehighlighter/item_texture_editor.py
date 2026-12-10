@@ -61,7 +61,7 @@ REQUIRED_ITEM_IMAGE_SIZE = 512
 # 以前はこのファイルが独自の EFFECT_NAMES を持っていたため、同じ効果なのに
 # ブロックタブと名前が違ったり（「レインボー（斜めグラデーション）」）、
 # ブロック側に追加された帯の本数・透過度が反映されない機能差が生まれていた。
-# 現在はブロックと同じエフェクトが全て使える。
+# 枠線系だけはブロック専用（アイテムでは絵の周りに四角い枠が浮いて見えるため）。
 EFFECT_KEYS = EC.ITEM_EFFECT_KEYS
 
 
@@ -895,7 +895,9 @@ class ItemTextureEditorTab(QWidget):
             cfg.update({k: v for k, v in entry.items() if k != "custom_image_b64"})
             # 旧バージョンは effect に表示名（"なし（静止画のみ）" 等）を保存していたので、
             # 内部キーへ読み替える（effect_catalog.LEGACY_NAME_TO_KEY）。
-            EC.normalize_settings(cfg, DEFAULT_ITEM_SETTINGS["effect"])
+            # v2.1.10 以前に保存された枠線系は、アイテムでは使えないので置き換える
+            # （effect_catalog.ITEM_EFFECT_REPLACEMENTS）。
+            EC.normalize_item_settings(cfg, DEFAULT_ITEM_SETTINGS["effect"])
             cfg["custom_image"] = None
             b64 = entry.get("custom_image_b64")
             if b64:

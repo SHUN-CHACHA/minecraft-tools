@@ -16,7 +16,7 @@
   2. 旧バージョンが保存した表示名（ブロック側・アイテム側の両表記）が
      すべて内部キーへ読み替えられること
   3. 旧形式のconfig/プロジェクトを読み込んでも設定が失われないこと
-  4. アイテムでもブロックと同じエフェクトが使えること
+  4. 枠線系はブロック専用で、アイテムでは選べない・古い設定は置き換えられること
 """
 
 import json
@@ -33,18 +33,25 @@ from PIL import Image
 
 class TestCatalogConsistency(unittest.TestCase):
     def test_every_key_has_a_display_name(self):
-        for key in EC.ITEM_EFFECT_KEYS:
+        for key in EC.ITEM_EFFECT_KEYS + EC.BLOCK_EFFECT_KEYS:
             self.assertIn(key, EC.DISPLAY_NAMES, f"{key} の表示名が無い")
 
     def test_display_names_are_unique(self):
         names = list(EC.DISPLAY_NAMES.values())
         self.assertEqual(len(names), len(set(names)), "表示名が重複している")
 
-    def test_item_effects_include_all_block_effects(self):
-        """アイテムでもブロックと同じエフェクトが全部使えること
-        （以前はアイテム側に枠線系が無く、機能差になっていた）。"""
+    OUTLINE_KEYS = (EC.RAINBOW_OUTLINE, EC.OUTLINE, EC.OUTLINE_RAINBOW)
+
+    def test_outline_effects_are_block_only(self):
+        """枠線系はブロック専用で、アイテムでは選べないこと（v2.1.11〜）。
+        枠線は 16×16 の外周に描くので、剣などでは絵の周りに四角い枠が浮いて見えるため。
+        枠線系以外は、ブロックで使えるものがアイテムでも全部使えること。"""
+        for key in self.OUTLINE_KEYS:
+            self.assertIn(key, EC.BLOCK_EFFECT_KEYS)
+            self.assertNotIn(key, EC.ITEM_EFFECT_KEYS)
         for key in EC.BLOCK_EFFECT_KEYS:
-            self.assertIn(key, EC.ITEM_EFFECT_KEYS)
+            if key not in self.OUTLINE_KEYS:
+                self.assertIn(key, EC.ITEM_EFFECT_KEYS)
         self.assertIn(EC.NONE, EC.ITEM_EFFECT_KEYS)
         self.assertNotIn(EC.NONE, EC.BLOCK_EFFECT_KEYS,
                          "ブロックは必ず何かのエフェクトを付ける前提なので「なし」は持たない")
@@ -84,7 +91,7 @@ class TestLegacyNameMigration(unittest.TestCase):
         )
 
     def test_internal_keys_pass_through(self):
-        for key in EC.ITEM_EFFECT_KEYS:
+        for key in EC.ITEM_EFFECT_KEYS + EC.BLOCK_EFFECT_KEYS:
             self.assertEqual(EC.normalize_effect(key), key)
 
     def test_unknown_value_falls_back_to_default(self):
@@ -174,17 +181,71 @@ class TestSharedFrameGeneration(unittest.TestCase):
         self.assertNotEqual(few[0].tobytes(), many[0].tobytes(),
                             "帯の本数を変えても結果が変わっていない")
 
-    def test_item_can_use_outline_effect(self):
-        """アイテムでも枠線系エフェクトが使えること（以前は選択肢すら無かった）。"""
+
+
+class TestItemOutlineRemoved(unittest.TestCase):
+    """アイテムでは枠線系を選べず、古い設定に入っていたら読み込み時に置き換えること。"""
+
+    EXPECTED = {
+        EC.RAINBOW_OUTLINE: EC.RAINBOW,
+        EC.OUTLINE: EC.NONE,
+        EC.OUTLINE_RAINBOW: EC.NONE,
+    }
+
+    def _configs(self):
+        return {
+            f"item_{key}.png": {"effect": key, "frame_count": 8}
+            for key in self.EXPECTED
+        }
+
+    def test_item_combo_has_no_outline_effects(self):
         w = make_window()
-        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-        img.putpixel((8, 8), (255, 255, 255, 255))
-        frames = w.item_tab._generate_frames_for(
-            img, dict(EC.DEFAULT_ITEM_SETTINGS, effect=EC.OUTLINE, border_color="#00ff00"))
-        self.assertEqual(len(frames), 2)
-        # outline_frames は [元の絵, 枠線あり] の2コマを交互に見せる
-        self.assertEqual(frames[0].tobytes(), img.tobytes())
-        self.assertNotEqual(frames[1].tobytes(), img.tobytes(), "枠線が描かれていない")
+        combo = w.item_tab.effect_panel.effect_combo
+        keys = [combo.itemData(i) for i in range(combo.count())]
+        self.assertEqual(keys, EC.ITEM_EFFECT_KEYS)
+        for key in self.EXPECTED:
+            self.assertNotIn(key, keys)
+
+    def test_normalize_item_effect(self):
+        for old, new in self.EXPECTED.items():
+            self.assertEqual(EC.normalize_item_effect(old), new)
+        # 旧表示名で保存されていた枠線系も置き換わる
+        self.assertEqual(EC.normalize_item_effect("レインボー + 枠線"), EC.RAINBOW)
+        self.assertEqual(EC.normalize_item_effect("枠線のみ"), EC.NONE)
+        # 枠線系以外はそのまま
+        for key in EC.ITEM_EFFECT_KEYS:
+            self.assertEqual(EC.normalize_item_effect(key), key)
+
+    def test_old_config_json_outline_is_replaced(self):
+        w = make_window()
+        w.item_tab.deserialize({"target_items": [], "item_configs": self._configs()})
+        for old, new in self.EXPECTED.items():
+            cfg = w.item_tab.item_configs[f"item_{old}.png"]
+            self.assertEqual(cfg["effect"], new)
+            self.assertEqual(cfg["frame_count"], 8, "ほかの設定は残る")
+
+    def test_old_pack_outline_is_replaced(self):
+        w = make_window()
+        configs = self._configs()
+        with tempfile.TemporaryDirectory() as items_dir:
+            # 配布パックは、読み込んだ jar に同じアイテムがあるものだけを読み込む
+            for fn in configs:
+                Image.new("RGBA", (16, 16), (200, 200, 200, 255)).save(
+                    os.path.join(items_dir, fn))
+            w.item_tab.items_dir = items_dir
+            count, skipped = w.item_tab.import_portable({
+                "target_items": [{"filename": fn} for fn in configs],
+                "item_configs": configs,
+            })
+        self.assertEqual((count, skipped), (len(configs), []))
+        for old, new in self.EXPECTED.items():
+            cfg = w.item_tab.item_configs[f"item_{old}.png"]
+            self.assertEqual(cfg["effect"], new)
+
+    def test_block_outline_is_kept(self):
+        """ブロックの枠線系は今までどおり使えること。"""
+        for key in self.EXPECTED:
+            self.assertEqual(EC.normalize_effect(key), key)
 
 
 if __name__ == "__main__":

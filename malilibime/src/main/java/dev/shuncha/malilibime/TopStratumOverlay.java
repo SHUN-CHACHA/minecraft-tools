@@ -15,8 +15,8 @@ public final class TopStratumOverlay implements Renderable {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.nextStratum();
-        this.delegate.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        this.delegate.extractRenderState(graphics);
     }
 }

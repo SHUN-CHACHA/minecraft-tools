@@ -45,7 +45,7 @@ public abstract class GuiGraphicsExtractorMixin {
     }
 
     @Inject(method = "extractDeferredElements", at = @At("HEAD"))
-    private void malilibime$adoptPreeditOverlay(int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void malilibime$adoptPreeditOverlay(CallbackInfo ci) {
         Renderable pending = malilibime$pendingOverlay;
         malilibime$pendingOverlay = null;
 

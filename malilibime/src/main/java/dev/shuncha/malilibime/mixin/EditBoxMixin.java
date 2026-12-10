@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EditBoxMixin {
 
     @Inject(method = "extractWidgetRenderState", at = @At("HEAD"))
-    private void malilibime$beforeRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void malilibime$beforeRender(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         EditBox self = (EditBox) (Object) this;
         boolean malilib = MalilibCompat.isMalilibWidget(self);
         MalilibCompat.setRenderingMalilibField(malilib);
@@ -39,7 +39,7 @@ public abstract class EditBoxMixin {
     }
 
     @Inject(method = "extractWidgetRenderState", at = @At("RETURN"))
-    private void malilibime$afterRender(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void malilibime$afterRender(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         MalilibCompat.setRenderingMalilibField(false);
     }
 }

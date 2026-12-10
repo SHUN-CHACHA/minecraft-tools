@@ -298,6 +298,113 @@ class TestEasyMode(unittest.TestCase):
         self.assertEqual(self.easy.pack_mode, E.PACK_NEW)
 
 
+class TestEasyModeOtherEffects(unittest.TestCase):
+    """v2.1.12〜: ほかの光り方の見本と「くわしく設定で選ぶ →」、「今の光り方のまま」。"""
+
+    def setUp(self):
+        silence_dialogs()
+        self.tmp = tempfile.mkdtemp(prefix="ore_easy_fx_")
+        self.target = _fake_target(self.tmp)
+        self.w = make_window()
+        self.bt = self.w.block_tab
+        self.bt.find_minecraft_targets = lambda: [self.target]
+        self.w._find_minecraft_on_startup()
+        self.easy = self.w.easy_page
+        self.w.set_ui_mode(M.UI_MODE_EASY)
+        self.easy.on_mc_chosen(0)
+
+    def _keep(self):
+        return self.easy.effect_buttons[E.KEEP_EFFECT]
+
+    def test_choices_stay_three_and_others_are_samples_only(self):
+        selectable = [k for k in self.easy.effect_buttons if k != E.KEEP_EFFECT]
+        self.assertEqual(selectable, [k for k, _n, _d in E.EFFECT_CHOICES])
+        self.assertEqual(set(self.easy.other_effect_labels), {k for k, _n in E.OTHER_EFFECTS})
+        for key, label in self.easy.other_effect_labels.items():
+            self.assertNotIn(key, self.easy.effect_buttons, "見本の光り方は選べない")
+            self.assertGreater(len(self.easy._frames[key]), 1, key)
+            self.assertFalse(label.pixmap().isNull(), key)
+        # 選べる3つ＋見本の3つで、6種類の光り方が全部見える
+        shown = set(E.CHOICE_KEYS) | set(self.easy.other_effect_labels)
+        self.assertEqual(shown, set(EC.BLOCK_EFFECT_KEYS))
+
+    def test_keep_is_hidden_normally(self):
+        self.assertTrue(self._keep().isHidden())
+        self.assertEqual(self.easy.chosen_effect(), EC.RAINBOW_OUTLINE)
+
+    def test_open_detail_effects_goes_to_block_tab_with_chosen_ores(self):
+        self.easy.on_open_detail_effects()
+        self.assertEqual(self.w.ui_mode, M.UI_MODE_DETAIL)
+        self.assertIs(self.w.tabs.currentWidget(), self.bt)
+        names = {b["filename"] for b in self.bt.target_blocks}
+        self.assertIn("diamond_ore.png", names, "かんたんモードで選んだ鉱石が書き込まれている")
+        self.assertEqual(self.bt.target_list.currentRow(), 0, "すぐ光り方を変えられるよう最初の鉱石を選ぶ")
+
+    def test_open_detail_effects_before_choosing_minecraft(self):
+        w = make_window()
+        w.set_ui_mode(M.UI_MODE_EASY)
+        w.easy_page.on_open_detail_effects()
+        self.assertEqual(w.ui_mode, M.UI_MODE_DETAIL)
+        self.assertIs(w.tabs.currentWidget(), w.block_tab)
+        self.assertEqual(w.block_tab.target_blocks, [])
+
+    def test_other_effect_is_kept_when_reopened(self):
+        """くわしく設定で「レインボー」にした鉱石は、かんたんモードで作り直しても変わらない。"""
+        self.assertTrue(self.easy.apply_to_block_tab())
+        for b in self.bt.target_blocks:
+            b["effect"] = EC.RAINBOW
+            b["frame_count"] = 8
+        self.easy.sync_choices()
+        self.assertFalse(self._keep().isHidden())
+        self.assertTrue(self._keep().isChecked())
+        self.assertIn("レインボー", self._keep().text())
+        coal = next(cb for cb in self.easy.ore_checks if "coal_ore" in cb.ore_names)
+        coal.setChecked(True)  # 鉱石を足す
+        self.assertTrue(self.easy.apply_to_block_tab())
+        by_name = {b["filename"]: b for b in self.bt.target_blocks}
+        self.assertIn("coal_ore.png", by_name)
+        for b in by_name.values():
+            self.assertEqual(b["effect"], EC.RAINBOW, b["filename"])
+            self.assertEqual(b["frame_count"], 8, "細かい設定も変わらない・足した鉱石にも写る")
+
+    def test_mixed_effects_are_kept_per_ore(self):
+        self.assertTrue(self.easy.apply_to_block_tab())
+        effects = {}
+        for b in self.bt.target_blocks:
+            b["effect"] = EC.BLINK if b["filename"] == "iron_ore.png" else EC.RAINBOW_GRADIENT
+            effects[b["filename"]] = b["effect"]
+        self.easy.sync_choices()
+        self.assertTrue(self._keep().isChecked())
+        self.assertIn("鉱石ごと", self._keep().text())
+        self.assertTrue(self.easy.apply_to_block_tab())
+        self.assertEqual({b["filename"]: b["effect"] for b in self.bt.target_blocks}, effects)
+
+    def test_can_still_change_from_keep(self):
+        self.assertTrue(self.easy.apply_to_block_tab())
+        for b in self.bt.target_blocks:
+            b["effect"] = EC.RAINBOW
+        self.easy.sync_choices()
+        self.easy.effect_buttons[EC.BLINK].setChecked(True)
+        self.assertTrue(self.easy.apply_to_block_tab())
+        self.assertTrue(all(b["effect"] == EC.BLINK for b in self.bt.target_blocks))
+
+    def test_choice_effect_does_not_show_keep(self):
+        self.easy.effect_buttons[EC.OUTLINE_RAINBOW].setChecked(True)
+        self.assertTrue(self.easy.apply_to_block_tab())
+        self.easy.sync_choices()
+        self.assertTrue(self._keep().isHidden())
+        self.assertEqual(self.easy.chosen_effect(), EC.OUTLINE_RAINBOW)
+
+    def test_new_pack_hides_keep(self):
+        self.assertTrue(self.easy.apply_to_block_tab())
+        for b in self.bt.target_blocks:
+            b["effect"] = EC.RAINBOW
+        self.easy.sync_choices()
+        self.easy.apply_defaults()
+        self.assertTrue(self._keep().isHidden())
+        self.assertEqual(self.easy.chosen_effect(), EC.RAINBOW_OUTLINE)
+
+
 if __name__ == "__main__":
     get_app()
     unittest.main()

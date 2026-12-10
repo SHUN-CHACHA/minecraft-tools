@@ -17,6 +17,7 @@ Licensed under the MIT License.
 
 import os
 import zipfile
+from collections import Counter
 
 from PIL import Image
 from PyQt6.QtCore import Qt, QTimer, QSize
@@ -52,6 +53,20 @@ EFFECT_CHOICES = [
     (EC.OUTLINE_RAINBOW, "枠線だけ", "元の見た目に、色の変わる枠"),
     (EC.BLINK, "点滅", "暗くなったり明るくなったり"),
 ]
+CHOICE_KEYS = {key for key, _name, _desc in EFFECT_CHOICES}
+
+# かんたんモードでは選べないが、見本だけ見せる光り方（v2.1.12〜）。
+# 似た見た目のものが並ぶと迷うので選択肢は3つのままにし、残りは「くわしく設定」で選んでもらう。
+OTHER_EFFECTS = [
+    (EC.RAINBOW, "レインボー"),
+    (EC.RAINBOW_GRADIENT, "斜めグラデ"),
+    (EC.OUTLINE, "枠線（好きな色）"),
+]
+OTHER_PREVIEW_PX = 40
+
+# 「今の光り方のまま」（v2.1.12〜）。くわしく設定で3つ以外の光り方にしたパックや、
+# 鉱石ごとに光り方を変えたパックを開いたときだけ出す。選んでいる間は、今の光り方と細かい設定を変えない。
+KEEP_EFFECT = "keep"
 
 PACK_NEW = "new"    # 新しいパックを作る
 PACK_EDIT = "edit"  # 今あるパックを直す
@@ -149,10 +164,12 @@ class PackDropZone(QFrame):
 class EasyModeTab(QWidget):
     """かんたんモードのページ。block_tab のデータを直接読み書きする。"""
 
-    def __init__(self, block_tab, on_generate, parent=None):
+    def __init__(self, block_tab, on_generate, on_open_detail_effects=None, parent=None):
         super().__init__(parent)
         self.block_tab = block_tab
         self._on_generate = on_generate
+        self._on_open_detail_effects = on_open_detail_effects  # 「くわしく設定で選ぶ →」で呼ぶ
+        self._keep_template = None  # 「今の光り方のまま」で新しく足した鉱石に写す設定（対象ブロックの1件）
         self._textures_dir_for_icons = object()  # 絵を作り直すかどうかの判定用（最初は必ず作る）
         self._frames = {}       # エフェクト → 見本のフレーム（QPixmap のリスト）
         self._tick = 0
@@ -293,8 +310,48 @@ class EasyModeTab(QWidget):
             self.effect_group.addButton(btn)
             self.effect_buttons[key] = btn
             row.addWidget(btn)
+        # 「今の光り方のまま」。3つ以外の光り方のパックを開いたときだけ見せる
+        keep = QToolButton()
+        keep.setCheckable(True)
+        keep.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+        keep.setIconSize(QSize(PREVIEW_PX, PREVIEW_PX))
+        keep.setMinimumWidth(170)
+        keep.setStyleSheet(EFFECT_BUTTON_STYLE)
+        keep.effect_key = KEEP_EFFECT
+        keep.setVisible(False)
+        self.effect_group.addButton(keep)
+        self.effect_buttons[KEEP_EFFECT] = keep
+        row.addWidget(keep)
         row.addStretch(1)
         lay.addLayout(row)
+
+        # ほかの光り方の見本（選べない。くわしく設定へ案内する）
+        other_title = QLabel("ほかの光り方（「くわしく設定」で選べます）")
+        other_title.setStyleSheet(HINT_STYLE)
+        lay.addWidget(other_title)
+        other_row = QHBoxLayout()
+        other_row.setSpacing(14)
+        self.other_effect_labels = {}
+        for key, name in OTHER_EFFECTS:
+            pic = QLabel()
+            pic.setFixedSize(OTHER_PREVIEW_PX, OTHER_PREVIEW_PX)
+            pic.setToolTip(f"「{name}」はくわしく設定のブロックエフェクトで選べます")
+            text = QLabel(name)
+            text.setStyleSheet("font-size: 12px; color: #555; background: transparent;")
+            other_row.addWidget(pic)
+            other_row.addWidget(text)
+            self.other_effect_labels[key] = pic
+        self.open_detail_effects_btn = QPushButton("くわしく設定で選ぶ →")
+        self.open_detail_effects_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.open_detail_effects_btn.setStyleSheet(
+            "QPushButton { border: none; background: transparent; color: #2f77d8;"
+            " font-size: 13px; font-weight: bold; text-decoration: underline; padding: 2px 4px; }"
+            "QPushButton:hover { color: #1c4a86; }")
+        self.open_detail_effects_btn.clicked.connect(self.on_open_detail_effects)
+        other_row.addSpacing(6)
+        other_row.addWidget(self.open_detail_effects_btn)
+        other_row.addStretch(1)
+        lay.addLayout(other_row)
         return card
 
     def _build_pack_card(self):
@@ -579,6 +636,7 @@ class EasyModeTab(QWidget):
     def apply_defaults(self):
         for cb, (_label, _names, on) in zip(self.ore_checks, ORE_GROUPS):
             cb.setChecked(on)
+        self._show_keep(None)
         self.effect_buttons[EC.RAINBOW_OUTLINE].setChecked(True)
 
     def chosen_effect(self):
@@ -629,19 +687,49 @@ class EasyModeTab(QWidget):
         for cb in self.ore_checks:
             cb.setChecked(any(n in present for n in cb.ore_names))
         effects = {b.get("effect") for b in ore_entries}
-        key = effects.pop() if len(effects) == 1 else EC.RAINBOW_OUTLINE
-        self.effect_buttons.get(key, self.effect_buttons[EC.RAINBOW_OUTLINE]).setChecked(True)
+        if len(effects) == 1 and next(iter(effects)) in CHOICE_KEYS:
+            self._show_keep(None)
+            self.effect_buttons[next(iter(effects))].setChecked(True)
+        else:
+            # 3つ以外の光り方、または鉱石ごとに違う光り方。勝手に変えないよう「今の光り方のまま」を選んでおく
+            self._show_keep(ore_entries)
+            self.effect_buttons[KEEP_EFFECT].setChecked(True)
 
-    def apply_to_block_tab(self):
+    def _show_keep(self, ore_entries):
+        """「今の光り方のまま」を見せる（ore_entries が None なら隠す）。"""
+        keep = self.effect_buttons[KEEP_EFFECT]
+        if not ore_entries:
+            self._keep_template = None
+            if keep.isChecked():
+                self.effect_buttons[EC.RAINBOW_OUTLINE].setChecked(True)
+            keep.setVisible(False)
+            return
+        counts = Counter(b.get("effect") for b in ore_entries)
+        top = counts.most_common(1)[0][0]
+        # 新しく足した鉱石には、いちばん多い光り方（とその細かい設定）を写す
+        self._keep_template = next(b for b in ore_entries if b.get("effect") == top)
+        if len(counts) == 1:
+            label = f"（{EC.display_name(top)}）"
+        else:
+            label = "（鉱石ごとにちがう）"
+        keep.setText(f"今の光り方のまま\n{label}")
+        keep.setVisible(True)
+        self._keep_frames_key = top
+        self._make_frames_for(top)
+
+    def apply_to_block_tab(self, quiet=False):
         """チェックした鉱石と光り方を、くわしく設定の「対象ブロック」に書き込む。
-        鉱石以外の対象ブロックはそのまま残す。書き込めたら True。"""
+        鉱石以外の対象ブロックはそのまま残す。書き込めたら True。
+        quiet=True なら、書き込めないときも案内を出さずに False を返す。"""
         bt = self.block_tab
         if not bt.textures_dir or not os.path.isdir(bt.textures_dir):
-            QMessageBox.information(self, "かんたんモード", "先に「1. 使うマイクラを選ぶ」で、マイクラを選んでください。")
+            if not quiet:
+                QMessageBox.information(self, "かんたんモード", "先に「1. 使うマイクラを選ぶ」で、マイクラを選んでください。")
             return False
         names = self.chosen_ore_names()
         if not names:
-            QMessageBox.information(self, "かんたんモード", "「3. 光らせたい鉱石を選ぶ」で、1つ以上チェックを入れてください。")
+            if not quiet:
+                QMessageBox.information(self, "かんたんモード", "「3. 光らせたい鉱石を選ぶ」で、1つ以上チェックを入れてください。")
             return False
         try:
             available = set(os.listdir(bt.textures_dir))
@@ -654,12 +742,20 @@ class EasyModeTab(QWidget):
             fn = f"{n}.png"
             if fn not in available:
                 continue  # そのバージョンに無い絵は飛ばす
-            entry = dict(old[fn]) if fn in old else dict(
-                DEFAULT_BLOCK_SETTINGS, filename=fn, path=os.path.join(bt.textures_dir, fn))
-            entry["effect"] = effect
+            path = os.path.join(bt.textures_dir, fn)
+            if effect == KEEP_EFFECT:
+                # 今の光り方のまま: 入っている鉱石は何も変えない。新しく足した鉱石には、いちばん多い光り方を写す
+                if fn in old:
+                    entry = dict(old[fn])
+                else:
+                    entry = dict(self._keep_template or DEFAULT_BLOCK_SETTINGS, filename=fn, path=path)
+            else:
+                entry = dict(old[fn]) if fn in old else dict(DEFAULT_BLOCK_SETTINGS, filename=fn, path=path)
+                entry["effect"] = effect
             new_ores.append(entry)
         if not new_ores:
-            QMessageBox.information(self, "かんたんモード", "選んだ鉱石の絵が、このマイクラの中に見つかりませんでした。")
+            if not quiet:
+                QMessageBox.information(self, "かんたんモード", "選んだ鉱石の絵が、このマイクラの中に見つかりませんでした。")
             return False
         others = [b for b in bt.target_blocks if b.get("filename") not in ALL_ORE_FILES]
         bt.target_blocks = new_ores + others
@@ -680,6 +776,13 @@ class EasyModeTab(QWidget):
         n = len(self.block_tab._mc_targets)
         self.status_label.setText(f"このPCで{n}件のマイクラが見つかりました。" if n else
                                   "マイクラが見つかりませんでした。")
+
+    def on_open_detail_effects(self):
+        """「くわしく設定で選ぶ →」。選んだ鉱石をくわしく設定に書き込んでから、ブロックエフェクトのタブを開く
+        （開いた先で、その鉱石の光り方をすぐ変えられるように）。マイクラを選ぶ前なら、書き込まずに開くだけ。"""
+        self.apply_to_block_tab(quiet=True)
+        if self._on_open_detail_effects:
+            self._on_open_detail_effects()
 
     def on_generate_clicked(self):
         if not self.apply_to_block_tab():
@@ -728,24 +831,47 @@ class EasyModeTab(QWidget):
         base = self._texture("diamond_ore")
         if base is None:
             base = _placeholder_ore()
+        self._preview_base = base
         self._frames = {}
-        for key, _name, _desc in EFFECT_CHOICES:
-            try:
-                frames = EC.generate_frames(base, dict(DEFAULT_BLOCK_SETTINGS, effect=key))
-            except Exception:
-                frames = [base]
-            pixmaps = [_pil_to_pixmap(f, PREVIEW_PX) for f in frames] or [_pil_to_pixmap(base, PREVIEW_PX)]
-            # 1コマの長さ（tick）に合わせて同じ絵を並べ、見本の速さをゲームと同じにする
-            hold = max(1, int(DEFAULT_BLOCK_SETTINGS.get("frametime", 2)) // 2)
-            self._frames[key] = [p for p in pixmaps for _ in range(hold)]
+        for key in list(CHOICE_KEYS) + [k for k, _n in OTHER_EFFECTS]:
+            self._make_frames_for(key)
+        if getattr(self, "_keep_frames_key", None):
+            self._make_frames_for(self._keep_frames_key)
         self._tick = 0
         self._advance_previews()
 
+    def _make_frames_for(self, key):
+        """光り方 key の見本のフレーム（QPixmap、ゲームと同じ速さに並べたもの）を作っておく。"""
+        if key in self._frames:
+            return
+        base = getattr(self, "_preview_base", None) or _placeholder_ore()
+        try:
+            frames = EC.generate_frames(base, dict(DEFAULT_BLOCK_SETTINGS, effect=key))
+        except Exception:
+            frames = [base]
+        frames = frames or [base]
+        # 1コマの長さ（tick）に合わせて同じ絵を並べ、見本の速さをゲームと同じにする
+        hold = max(1, int(DEFAULT_BLOCK_SETTINGS.get("frametime", 2)) // 2)
+        self._frames[key] = [img for img in frames for _ in range(hold)]
+
     def _advance_previews(self):
-        for key, btn in self.effect_buttons.items():
+        def pixmap(key, size):
             frames = self._frames.get(key)
-            if frames:
-                btn.setIcon(QIcon(frames[self._tick % len(frames)]))
+            if not frames:
+                return None
+            return _pil_to_pixmap(frames[self._tick % len(frames)], size)
+        for key, btn in self.effect_buttons.items():
+            if key == KEEP_EFFECT:
+                if btn.isHidden():
+                    continue
+                key = getattr(self, "_keep_frames_key", None)
+            pm = pixmap(key, PREVIEW_PX)
+            if pm is not None:
+                btn.setIcon(QIcon(pm))
+        for key, label in self.other_effect_labels.items():
+            pm = pixmap(key, OTHER_PREVIEW_PX)
+            if pm is not None:
+                label.setPixmap(pm)
         self._tick += 1
 
     def showEvent(self, event):

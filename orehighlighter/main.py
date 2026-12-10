@@ -95,7 +95,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.11"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.12"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -485,7 +485,8 @@ class OreHighlighterWindow(QMainWindow):
         scroll_lists_by_pixel(self.tabs)
 
         # かんたんモードのページ（データは block_tab と共通）。重ねる順は 0=かんたん / 1=くわしく設定
-        self.easy_page = EasyModeTab(self.block_tab, on_generate=self.on_generate)
+        self.easy_page = EasyModeTab(self.block_tab, on_generate=self.on_generate,
+                                     on_open_detail_effects=self.open_detail_block_effects)
         self.mode_stack.addWidget(self.easy_page)
         self.mode_stack.addWidget(self.detail_page)
         # 最初はかんたんモード。前回の設定があれば、読み込んだ後に最後に使った方へ切り替える
@@ -548,6 +549,18 @@ class OreHighlighterWindow(QMainWindow):
         self.easy_mode_btn.setChecked(mode == UI_MODE_EASY)
         self.detail_mode_btn.setChecked(mode == UI_MODE_DETAIL)
         return self.ui_mode == requested
+
+    def open_detail_block_effects(self):
+        """かんたんモードの「くわしく設定で選ぶ →」。くわしく設定のブロックエフェクトのタブを開き、
+        対象ブロックの最初の鉱石を選んでおく（すぐ光り方を変えられるように）。"""
+        if not self.set_ui_mode(UI_MODE_DETAIL):
+            return
+        self.tabs.setCurrentWidget(self.block_tab)
+        bt = self.block_tab
+        bt._refresh_target_list()
+        if bt.target_list.count() and bt.target_list.currentRow() < 0:
+            bt.target_list.setCurrentRow(0)
+        self._update_generate_summary()
 
     def _build_about_tab(self):
         tab = QWidget()

@@ -14,6 +14,7 @@
 """
 
 import json
+import os
 import unittest
 
 from helpers import make_window, get_app
@@ -232,3 +233,55 @@ class TestWindowTitle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestUpdateNoticeOnlyOncePerVersion(unittest.TestCase):
+    """閉じた版はもう案内せず、もっと新しい版が出たらまた1回だけ案内する（v2.1.14〜）。"""
+
+    def setUp(self):
+        self.win = make_window()
+
+    def tearDown(self):
+        self.win.close()
+
+    def _check(self, tag):
+        body = json.dumps([_release(tag, html_url="https://example.invalid/x")]).encode("utf-8")
+        self.win._on_update_check_finished(FakeReply(body=body))
+
+    def test_closed_version_is_not_shown_again(self):
+        self._check("orehighlighter-v9.9.9")
+        self.assertIsNotNone(self.win._update_banner)
+        self.win._close_update_banner_for_good()
+        self.assertIsNone(self.win._update_banner)
+        self.assertEqual(self.win._read_dismissed_update_version(), "9.9.9")
+        # 次の起動（同じ版）では出ない
+        self._check("orehighlighter-v9.9.9")
+        self.assertIsNone(self.win._update_banner)
+        # もっと新しい版なら、また出る
+        self._check("orehighlighter-v9.9.10")
+        self.assertIsNotNone(self.win._update_banner)
+
+    def test_opening_download_page_also_counts_as_seen(self):
+        from unittest import mock
+        self._check("orehighlighter-v9.9.9")
+        with mock.patch.object(M.QDesktopServices, "openUrl") as open_url:
+            self.win._open_download_page_from_banner()
+        opened = open_url.call_args[0][0].toString()
+        self.assertEqual(opened, M.DOWNLOAD_PAGE_URL)
+        self.assertNotIn("github.com", opened)
+        self.assertIsNone(self.win._update_banner)
+        self._check("orehighlighter-v9.9.9")
+        self.assertIsNone(self.win._update_banner)
+
+    def test_notice_file_is_separate_from_config(self):
+        self._check("orehighlighter-v9.9.9")
+        self.win._close_update_banner_for_good()
+        self.assertNotIn("dismissed_version", self.win._current_config())
+        self.assertTrue(os.path.exists(M.UPDATE_NOTICE_PATH))
+
+    def test_broken_notice_file_is_ignored(self):
+        os.makedirs(os.path.dirname(M.UPDATE_NOTICE_PATH), exist_ok=True)
+        with open(M.UPDATE_NOTICE_PATH, "w", encoding="utf-8") as f:
+            f.write("{こわれた")
+        self._check("orehighlighter-v9.9.9")
+        self.assertIsNotNone(self.win._update_banner)

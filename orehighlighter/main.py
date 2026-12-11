@@ -75,6 +75,9 @@ USER_DATA_DIR = os.path.join(
     "OreHighlighter",
 )
 AUTO_CONFIG_PATH = os.path.join(USER_DATA_DIR, "config.json")
+# 新しいバージョンの案内を閉じた版を覚えておくファイル（v2.1.14〜）。
+# 「設定を保存」で他のPCへ渡す config.json に混ざらないよう、別のファイルにする。
+UPDATE_NOTICE_PATH = os.path.join(USER_DATA_DIR, "update_notice.json")
 
 # v2.1.3より前は APP_DIR/config.json （exe本体と同じフォルダ）に自動保存していた。
 # そちらにまだ設定が残っている場合、初回起動時に一度だけ新しい保存先へ引き継ぐ
@@ -95,7 +98,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.1.13"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.1.14"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -114,6 +117,10 @@ RELEASE_TAG_PREFIX = "orehighlighter-v"
 GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=100"
 GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases?q={RELEASE_TAG_PREFIX}&expanded=true"
 ENABLE_UPDATE_CHECK = True  # テストではFalseに差し替えてネットワークアクセスを止める
+# 案内の「ダウンロードページを開く」で開くページ（v2.1.14〜）。
+# 以前は GitHub のリリースページを開いていたが、ツールの案内は GitHub の画面を見せず、
+# 大きなダウンロードボタンと更新履歴がある紹介ページに寄せる。
+DOWNLOAD_PAGE_URL = "https://shun-chacha.github.io/homekura-live/tools/ore-highlighter/"
 # 起動時に、このPCのマイクラ（公式ランチャー・Prism）を自動で探して一覧にする（v2.1.7〜）。
 # テストでは手元のPCの状態に結果が左右されないよう False に差し替える。
 UI_MODE_EASY = "easy"      # かんたんモード（v2.1.10〜）
@@ -695,8 +702,14 @@ class OreHighlighterWindow(QMainWindow):
             if latest is None:
                 return
             latest_version, release_url = latest
-            if is_newer_version(latest_version, APP_VERSION):
-                self._show_update_banner(f"v{latest_version}", release_url)
+            if not is_newer_version(latest_version, APP_VERSION):
+                return
+            # 一度閉じた（またはダウンロードページを開いた）版は、もう案内しない。
+            # それより新しい版が出たら、また1回だけ案内する。
+            dismissed = self._read_dismissed_update_version()
+            if dismissed and not is_newer_version(latest_version, dismissed):
+                return
+            self._show_update_banner(f"v{latest_version}", release_url)
         except Exception:
             pass
         finally:
@@ -715,15 +728,44 @@ class OreHighlighterWindow(QMainWindow):
         label.setStyleSheet("color: #6b5300; font-weight: bold;")
         row.addWidget(label)
         row.addStretch(1)
+        self._update_banner_version = latest_version.lstrip("v")
         open_btn = QPushButton("ダウンロードページを開く")
-        open_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(release_url)))
+        open_btn.clicked.connect(self._open_download_page_from_banner)
         row.addWidget(open_btn)
         close_btn = QPushButton("×")
         close_btn.setFixedWidth(28)
-        close_btn.clicked.connect(self._dismiss_update_banner)
+        close_btn.setToolTip("閉じる（この版のお知らせは、次からは出しません）")
+        close_btn.clicked.connect(self._close_update_banner_for_good)
         row.addWidget(close_btn)
         self._central_layout.insertWidget(0, banner)
         self._update_banner = banner
+
+    def _open_download_page_from_banner(self):
+        QDesktopServices.openUrl(QUrl(DOWNLOAD_PAGE_URL))
+        self._close_update_banner_for_good()
+
+    def _close_update_banner_for_good(self):
+        """案内を閉じ、この版はもう案内しないよう覚えておく。"""
+        version = getattr(self, "_update_banner_version", None)
+        if version:
+            self._write_dismissed_update_version(version)
+        self._dismiss_update_banner()
+
+    def _read_dismissed_update_version(self):
+        try:
+            with open(UPDATE_NOTICE_PATH, "r", encoding="utf-8") as f:
+                value = json.load(f).get("dismissed_version")
+            return value if isinstance(value, str) else None
+        except Exception:
+            return None
+
+    def _write_dismissed_update_version(self, version):
+        try:
+            os.makedirs(os.path.dirname(UPDATE_NOTICE_PATH), exist_ok=True)
+            with open(UPDATE_NOTICE_PATH, "w", encoding="utf-8") as f:
+                json.dump({"dismissed_version": version}, f)
+        except Exception:
+            pass
 
     def _dismiss_update_banner(self):
         if self._update_banner is not None:

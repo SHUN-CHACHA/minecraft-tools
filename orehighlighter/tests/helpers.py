@@ -146,6 +146,9 @@ def make_window():
     M.LEGACY_AUTO_CONFIG_PATH = os.path.join(
         tempfile.mkdtemp(prefix="ore_test_cfg_legacy_"), "config.json"
     )
+    M.UPDATE_NOTICE_PATH = os.path.join(
+        tempfile.mkdtemp(prefix="ore_test_notice_"), "update_notice.json"
+    )
     w = M.OreHighlighterWindow()
     # 起動時はかんたんモードだが、今までのテストは「くわしく設定」の画面を前提にしているので切り替えておく。
     # かんたんモード自体のテストは test_easy_mode.py で行う。

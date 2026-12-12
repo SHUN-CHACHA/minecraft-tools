@@ -93,7 +93,7 @@ class BlockEffectTab(QWidget):
         # 「既存のプロジェクトを開く」等のダイアログの初期位置や、
         # Prismインスタンス検出の初期選択に流用する。
         self._last_source_dir_hint = None
-        # 直近で「既存のOreHighlighterプロジェクトを開く」に使った場所のヒント。
+        # 直近で「既存のPrism Oreプロジェクトを開く」に使った場所のヒント。
         # GUIアイコンタブの「フォルダから読み込む/zipから読み込む」の初期位置を
         # これに合わせることで、同じパックを何度も探し直さずに済むようにする。
         self._last_project_dir_hint = None
@@ -114,7 +114,7 @@ class BlockEffectTab(QWidget):
         # 出力先が変わったら呼ぶ（「作るとどうなるか」の表示を合わせる）
         self.on_output_changed = None
         self.on_minecraft_changed = None
-        self._preview_gif_path = os.path.join(tempfile.gettempdir(), "ore_highlighter_preview.gif")
+        self._preview_gif_path = os.path.join(tempfile.gettempdir(), "prism_ore_preview.gif")
 
         self.target_blocks = []
 
@@ -194,7 +194,7 @@ class BlockEffectTab(QWidget):
         return len(self.target_blocks)
 
     def get_pack_name(self):
-        return self.pack_name_edit.text().strip() or "OreHighlighter"
+        return self.pack_name_edit.text().strip() or "PrismOre"
 
     def get_pack_output_info(self):
         """GUIアイコン編集タブに渡す (パック名, 出力先) のタプル。"""
@@ -249,7 +249,7 @@ class BlockEffectTab(QWidget):
         self._mc_target_key = cfg.get("mc_target_key")
         self._update_output_dest()
 
-        self.pack_name_edit.setText(cfg.get("pack_name", "OreHighlighter"))
+        self.pack_name_edit.setText(cfg.get("pack_name", "PrismOre"))
         self.pack_desc_edit.setText(cfg.get("pack_desc", ""))
 
         icon_path = cfg.get("pack_icon_path")
@@ -332,7 +332,7 @@ class BlockEffectTab(QWidget):
         「読み込み」タブ（source_tab.SourceImportTab）に並べるウィジェットを作る。
 
         テクスチャの読み込み元の指定・ランチャーの自動検出・既存
-        OreHighlighterプロジェクトを開く操作は、独立した「読み込み」タブに集約した。
+        Prism Oreプロジェクトを開く操作は、独立した「読み込み」タブに集約した。
         ただし出力設定タブと同じ方針で、ウィジェットの所有者とシグナル接続は
         引き続きこの BlockEffectTab のままにしてある。SourceImportTab は、ここで
         作ったウィジェットを自分のレイアウトに並べ直す（＝親を付け替える）だけ。
@@ -414,7 +414,7 @@ class BlockEffectTab(QWidget):
         self.open_jar_btn = QPushButton(tr("jarから読み込む..."))
         self.open_jar_btn.clicked.connect(self.on_open_jar)
 
-        # ---- 既存のOreHighlighterプロジェクトを開く ----
+        # ---- 既存のPrism Oreプロジェクトを開く ----
         self.project_label = QLabel(
             tr("もらったパックや別PCで作ったパックの設定を丸ごと復元して、"
             "ブロック・GUIアイコン・アイテムの追加や削除を続けられます。")
@@ -456,7 +456,7 @@ class BlockEffectTab(QWidget):
         # 直近1回分の削除を覚えておく共通の入れ物（ボタンの有効/無効も面倒を見る）
         self.undo_remove_blocks = list_ui.UndoSlot(self.undo_remove_blocks_btn)
 
-        # 「既存のOreHighlighterプロジェクトを開く」は「読み込み」タブへ移動した
+        # 「既存のPrism Oreプロジェクトを開く」は「読み込み」タブへ移動した
         # （build_source_widgets() 参照）。ここには対象ブロックの管理だけを残す。
         return panel
 
@@ -526,10 +526,10 @@ class BlockEffectTab(QWidget):
         output_group = QGroupBox(tr("出力設定"))
         output_form = QFormLayout(output_group)
 
-        self.pack_name_edit = QLineEdit("OreHighlighter")
+        self.pack_name_edit = QLineEdit("PrismOre")
         output_form.addRow(tr("パック名"), self.pack_name_edit)
 
-        self.pack_desc_edit = QLineEdit("Ore Highlighter Resource Pack")
+        self.pack_desc_edit = QLineEdit("Prism Ore Resource Pack")
         output_form.addRow(tr("説明文"), self.pack_desc_edit)
 
         icon_row = QHBoxLayout()
@@ -543,7 +543,7 @@ class BlockEffectTab(QWidget):
         pack_icon_btn = QPushButton(tr("パックアイコンを選ぶ..."))
         pack_icon_btn.clicked.connect(self.on_choose_pack_icon)
         pack_icon_reset_btn = QPushButton(tr("デフォルトに戻す"))
-        pack_icon_reset_btn.setToolTip(tr("未指定の場合、OreHighlighterのアプリアイコンがそのままパックのアイコンとして使われます"))
+        pack_icon_reset_btn.setToolTip(tr("未指定の場合、Prism Oreのアプリアイコンがそのままパックのアイコンとして使われます"))
         pack_icon_reset_btn.clicked.connect(self.on_reset_pack_icon)
         icon_row.addWidget(self.pack_icon_preview)
         icon_row.addWidget(pack_icon_btn)
@@ -703,7 +703,7 @@ class BlockEffectTab(QWidget):
                     QMessageBox.warning(self, tr("エラー"), tr("このjarの中にブロックテクスチャが見つかりませんでした。"))
                     return
 
-                extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_")
+                extract_dir = tempfile.mkdtemp(prefix="prism_ore_")
                 for m in members:
                     z.extract(m, extract_dir)
                 for m in hud_members:
@@ -903,7 +903,7 @@ class BlockEffectTab(QWidget):
         self.status_label.setText(tr("削除した{0}件を元に戻しました", len(removed)))
 
     # ---------------------------------------------------------------
-    # 既存のOreHighlighterプロジェクト（もらったパック）を読み込む
+    # 既存のPrism Oreプロジェクト（もらったパック）を読み込む
     # ---------------------------------------------------------------
     def on_import_project_folder(self):
         start_dir = self._last_source_dir_hint or os.path.expanduser("~")
@@ -924,7 +924,7 @@ class BlockEffectTab(QWidget):
         if not zip_path:
             return
         try:
-            extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_project_")
+            extract_dir = tempfile.mkdtemp(prefix="prism_ore_project_")
             with zipfile.ZipFile(zip_path, "r") as z:
                 z.extractall(extract_dir)
         except zipfile.BadZipFile:
@@ -951,7 +951,7 @@ class BlockEffectTab(QWidget):
         次に作る場所をそこ（①で選んだマイクラ）にする。開けたら True。"""
         if os.path.isfile(path) and path.lower().endswith(".zip"):
             try:
-                extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_project_")
+                extract_dir = tempfile.mkdtemp(prefix="prism_ore_project_")
                 with zipfile.ZipFile(path, "r") as z:
                     z.extractall(extract_dir)
             except Exception:
@@ -983,7 +983,7 @@ class BlockEffectTab(QWidget):
     def _start_project_import(self, root_path, origin_kind=None, origin_path=None,
                               quiet=False, output_dir=None):
         """
-        既存のOreHighlighterプロジェクト（配布されたパック内の oreHighlighterProject.json）を
+        既存のPrism Oreプロジェクト（配布されたパック内の oreHighlighterProject.json）を
         読み込み、ブロック・GUIアイコン・アイテムテクスチャの3つをまとめて復元する。
 
         v1.2.5以前に生成されたパックには gui_icons / item_textures が含まれていないため、
@@ -1000,7 +1000,7 @@ class BlockEffectTab(QWidget):
             QMessageBox.warning(
                 self, tr("見つかりません"),
                 tr("選択した場所に「oreHighlighterProject.json」が見つかりませんでした。\n"
-                "OreHighlighter以外で作られたパック、または古いバージョンのOreHighlighterで\n"
+                "Prism Ore以外で作られたパック、または古いバージョンのPrism Oreで\n"
                 "作られたパックには、この設定ファイルは含まれていません。")
             )
             return
@@ -1376,7 +1376,7 @@ class BlockEffectTab(QWidget):
             img = Image.open(io.BytesIO(raw)).convert("RGBA")
         except Exception:
             return  # 壊れていた場合は今の設定に触らない
-        icon_path = os.path.join(tempfile.gettempdir(), "ore_highlighter_imported_pack_icon.png")
+        icon_path = os.path.join(tempfile.gettempdir(), "prism_ore_imported_pack_icon.png")
         img.save(icon_path)
         self.pack_icon_path = icon_path
         self._update_pack_icon_preview()
@@ -1550,7 +1550,7 @@ class BlockEffectTab(QWidget):
             QMessageBox.information(self, tr("生成"), tr("出力先フォルダを選択してください"))
             return
 
-        pack_name = self.pack_name_edit.text().strip() or "OreHighlighter"
+        pack_name = self.pack_name_edit.text().strip() or "PrismOre"
         pack_root = os.path.join(self.output_dir, pack_name)
 
         had_previous_zip = os.path.exists(pack_root + ".zip")
@@ -1619,7 +1619,7 @@ class BlockEffectTab(QWidget):
         tex_out_dir = os.path.join(assets_root, "textures", "block")
         os.makedirs(tex_out_dir, exist_ok=True)
 
-        pack_name = self.pack_name_edit.text().strip() or "OreHighlighter"
+        pack_name = self.pack_name_edit.text().strip() or "PrismOre"
         pack_mcmeta = {"pack": pack_section(self.pack_desc_edit.text().strip() or pack_name)}
         with open(os.path.join(pack_root, "pack.mcmeta"), "w", encoding="utf-8") as f:
             json.dump(pack_mcmeta, f, indent=2, ensure_ascii=False)
@@ -1639,7 +1639,7 @@ class BlockEffectTab(QWidget):
             # 4: effect の値を表示名（"枠線のみ" 等）から内部キー（"outline" 等）に変更した。
             #    3以前のプロジェクトも effect_catalog.LEGACY_NAME_TO_KEY で読み込める。
             "format_version": 4,
-            "generated_by": f"OreHighlighter v{self.app_version}",
+            "generated_by": f"Prism Ore v{self.app_version}",
             "target_blocks": [
                 {k: v for k, v in block.items() if k != "path"}
                 for block in self.target_blocks
@@ -1647,7 +1647,7 @@ class BlockEffectTab(QWidget):
             "gui_icons": self.gui_icon_tab.serialize(),
             "item_textures": item_data,
             # カスタムのパックアイコンを選んでいる場合のみ埋め込む（未指定＝アプリ既定の
-            # アイコンを使っている場合はNone。既定アイコンはどのPCのOreHighlighterにも
+            # アイコンを使っている場合はNone。既定アイコンはどのPCのPrism Oreにも
             # 同梱されているため、わざわざ埋め込む必要が無い）。
             # これが無いと、別PCでこのプロジェクトを開いて再生成したときに、選んだ
             # カスタムアイコンのファイルパスはローカル環境にしか無いため見つからず、

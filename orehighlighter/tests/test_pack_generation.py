@@ -60,7 +60,7 @@ class TestPackGeneration(unittest.TestCase):
 
         for block in project["target_blocks"]:
             self.assertNotIn("path", block, "oreHighlighterProject.json にローカルパスが混入")
-        self.assertEqual(project["generated_by"], f"OreHighlighter v{M.APP_VERSION}")
+        self.assertEqual(project["generated_by"], f"Prism Ore v{M.APP_VERSION}")
 
     def test_pack_mcmeta_is_valid_json(self):
         self.bt.pack_desc_edit.setText("テスト用の説明文")

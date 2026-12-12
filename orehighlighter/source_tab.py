@@ -7,7 +7,7 @@
   - 使うマイクラを選ぶ（v2.1.7〜。公式ランチャー/Prismを起動時に自動で探し、
     1つ選ぶと読み込み元のjarと出力先がまとめて決まる）
   - テクスチャの読み込み元（その他の場所・jar・展開済みフォルダ）  … 旧: ブロックエフェクトタブ 左パネル上半分
-  - 既存のOreHighlighterプロジェクトを開く（フォルダ/zip）
+  - 既存のPrism Oreプロジェクトを開く（フォルダ/zip）
                               … 旧: ブロックエフェクトタブ 中央パネル下部
   - 参照元hudフォルダの指定／既存リソースパックからGUIアイコンを読み込む
                               … 旧: GUIアイコン編集タブ 中央パネル下部
@@ -168,7 +168,7 @@ class SourceImportTab(QWidget):
 
     def _build_project_group(self):
         bt = self.block_tab
-        group, layout = self._make_group(tr("③ 既存のOreHighlighterプロジェクトを開く"))
+        group, layout = self._make_group(tr("③ 既存のPrism Oreプロジェクトを開く"))
 
         layout.addWidget(bt.project_label)
 

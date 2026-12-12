@@ -4,12 +4,12 @@
 - 言語パックは「元の日本語の文 → その言語の文」の JSON。ファイル名が言語コード（例: en_us.json）。
   "_language" に、言語の一覧に出す名前（例: "English"）を書く。
 - アプリに入っている言語パック: lang/ja_jp.json（日本語。元の文そのもの）と lang/en_us.json（英語）。
-- 自分で足す言語パック: %APPDATA%\\OreHighlighter\\lang\\xx_xx.json。アプリに入っているものと同じ名前なら、
+- 自分で足す言語パック: %APPDATA%\\PrismOre\\lang\\xx_xx.json。アプリに入っているものと同じ名前なら、
   こちらが優先（訳を直したいとき）。
 - 訳が無い文は英語で、英語も無ければ元の日本語で出す（途中まで訳したパックでも画面が壊れない）。
-- 使う言語は %APPDATA%\\OreHighlighter\\language.json に覚える（「設定を保存」でほかのPCへ渡す設定とは別）。
+- 使う言語は %APPDATA%\\PrismOre\\language.json に覚える（「設定を保存」でほかのPCへ渡す設定とは別）。
   画面の文の多くは起動時に作るので、切り替えは次の起動から。
-- 環境変数 OREHIGHLIGHTER_LANG があれば、それを使う（テストは ja_jp に固定する）。
+- 環境変数 PRISMORE_LANG があれば、それを使う（テストは ja_jp に固定する）。
 
 Copyright (c) 2026 旬茶
 Licensed under the MIT License.
@@ -17,12 +17,14 @@ Licensed under the MIT License.
 
 import json
 import os
+
+import app_paths
 import re
 import sys
 
 SOURCE_LANG = "ja_jp"
 FALLBACK_LANG = "en_us"
-ENV_LANG = "OREHIGHLIGHTER_LANG"
+ENV_LANG = "PRISMORE_LANG"
 META_NAME = "_language"
 
 
@@ -32,8 +34,7 @@ def _bundled_dir():
 
 
 def _app_data_dir():
-    appdata = os.environ.get("APPDATA") or os.path.expanduser("~")
-    return os.path.join(appdata, "OreHighlighter")
+    return app_paths.USER_DATA_DIR
 
 
 BUNDLED_DIR = _bundled_dir()

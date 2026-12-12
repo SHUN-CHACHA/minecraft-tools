@@ -173,6 +173,26 @@ class TestLanguageMenu(LanguageCase):
         self.assertEqual(data["設定を保存"], "Save settings")
 
 
+class TestModeHintElided(unittest.TestCase):
+    def test_long_hint_ends_with_ellipsis_and_shows_full_text_on_hover(self):
+        """ウィンドウが狭くて説明が入りきらないときは、途中で切れずに「…」になり、全文はマウスを乗せると出る。"""
+        import main as M
+        app = get_app()
+        label = M.ElidedLabel("Set blocks, glow, icons and items in detail")
+        label.resize(1200, 20)
+        label.show()  # 画面に出ていないラベルには大きさの変化が届かない
+        app.processEvents()
+        self.assertEqual(label.text(), label.full_text())
+        self.assertEqual(label.toolTip(), "")
+        label.resize(120, 20)
+        app.processEvents()
+        self.assertTrue(label.text().endswith("…"), label.text())
+        self.assertEqual(label.toolTip(), "Set blocks, glow, icons and items in detail")
+        label.resize(1200, 20)
+        app.processEvents()
+        self.assertEqual(label.text(), label.full_text())
+
+
 class TestWholeAppInEnglish(unittest.TestCase):
     def test_window_is_built_in_english(self):
         """英語で起動すると、上の行・タブ・かんたんモードの文が英語になる（別のプロセスで起動して確かめる）。"""
@@ -185,7 +205,7 @@ texts = [w.tabs.tabText(i) for i in range(w.tabs.count())]
 texts += [w.new_pack_btn.text(), w.easy_page.findChildren(__import__("PyQt6.QtWidgets", fromlist=["QPushButton"]).QPushButton)[0].text()]
 print("|".join(texts))
 '''
-        env = dict(os.environ, OREHIGHLIGHTER_LANG="en_us", QT_QPA_PLATFORM="offscreen", PYTHONIOENCODING="utf-8")
+        env = dict(os.environ, PRISMORE_LANG="en_us", QT_QPA_PLATFORM="offscreen", PYTHONIOENCODING="utf-8")
         out = subprocess.run([sys.executable, "-c", code, SOURCE_ROOT], env=env, capture_output=True,
                              text=True, encoding="utf-8", timeout=120)
         self.assertEqual(out.returncode, 0, out.stderr[-2000:])

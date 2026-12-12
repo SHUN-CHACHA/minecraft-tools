@@ -142,6 +142,16 @@ class TestPixelEditDialogMatchesGuiIconEditor(unittest.TestCase):
     揃えたことの回帰テスト。
     """
 
+    def test_opening_with_an_existing_picture_does_not_crash(self):
+        """絵の入ったアイテムをもう一度開く（initial_image あり）と、以前はアプリが落ちていた。"""
+        from PIL import Image
+        w = make_window()
+        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        img.putpixel((3, 4), (10, 200, 30, 255))
+        dlg = PixelEditDialog(w, size=16, initial_image=img, original_image=img)
+        self.assertEqual(dlg.canvas.pixels[4][3], (10, 200, 30, 255))
+        self.assertFalse(dlg.edit_preview.pixmap().isNull(), "読み込んだ絵がプレビューにも出る")
+
     def test_uses_the_compact_color_picker(self):
         w = make_window()
         dlg = PixelEditDialog(w, size=16)

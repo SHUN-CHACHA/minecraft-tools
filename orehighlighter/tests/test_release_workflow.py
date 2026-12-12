@@ -11,7 +11,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.dirname(HERE)
-WORKFLOW = os.path.join(os.path.dirname(APP_DIR), ".github", "workflows", "release-orehighlighter.yml")
+WORKFLOW = os.path.join(os.path.dirname(APP_DIR), ".github", "workflows", "release-prismore.yml")
 
 
 @unittest.skipUnless(os.path.exists(WORKFLOW), "モノレポの外ではワークフローが無い")

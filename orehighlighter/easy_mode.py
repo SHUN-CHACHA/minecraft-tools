@@ -420,7 +420,7 @@ class EasyModeTab(QWidget):
         self.pack_name_edit = QLineEdit(self.block_tab.pack_name_edit.text())
         self.pack_name_edit.setMinimumHeight(30)
         self.pack_name_edit.setStyleSheet("font-size: 14px;")
-        self.pack_name_edit.setPlaceholderText("OreHighlighter")
+        self.pack_name_edit.setPlaceholderText("PrismOre")
         self.pack_name_edit.textEdited.connect(self._on_name_edited)
         self.block_tab.pack_name_edit.textChanged.connect(self._on_detail_name_changed)
         nl.addWidget(self.pack_name_edit)
@@ -642,8 +642,8 @@ class EasyModeTab(QWidget):
         self.status_label.setText(tr("新しいパックを作る準備ができました。鉱石と光り方を選んで、緑のボタンを押してください。"))
         return True
 
-    def unique_pack_name(self, base="OreHighlighter"):
-        """入れ先にまだ無い名前（OreHighlighter, OreHighlighter2, …）を返す。"""
+    def unique_pack_name(self, base="PrismOre"):
+        """入れ先にまだ無い名前（PrismOre, PrismOre2, …）を返す。"""
         out = self._destination_dir()
         name, i = base, 2
         while out and (os.path.exists(os.path.join(out, name + ".zip"))

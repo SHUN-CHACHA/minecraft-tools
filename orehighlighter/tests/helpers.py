@@ -20,7 +20,8 @@ import zipfile
 # --- PyQt6 より前に実行する必要がある設定 ---
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # 画面の文は日本語で確かめる（使う人が英語を選んでいても。言語パックのテストは個別に切り替える）
-os.environ.setdefault("OREHIGHLIGHTER_LANG", "ja_jp")
+os.environ.setdefault("PRISMORE_LANG", "ja_jp")
+os.environ.setdefault("PRISMORE_NO_MIGRATE", "1")  # 手元のPCの古いフォルダ（OreHighlighter）をコピーしない
 
 # tests/ の親（ソースルート）を import パスに追加する
 SOURCE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

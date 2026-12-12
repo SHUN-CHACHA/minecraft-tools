@@ -13,9 +13,9 @@
   python build_and_package.py
 
 出力:
-  dist_package/OreHighlighter_vX.Y.Z.zip
+  dist_package/PrismOre_vX.Y.Z.zip
   中身:
-    OreHighlighter_vX.Y.Z.exe   … 本体（これだけで動く）
+    PrismOre_vX.Y.Z.exe   … 本体（これだけで動く）
     LICENSE / README.md / 使用マニュアル.html
     source/                     … 改造したい人向けのソース一式（SOURCE_FILES）
     source/tests/               … テスト一式（python tests/run_tests.py で実行）
@@ -37,8 +37,8 @@ import sys
 import time
 import zipfile
 
-APP_NAME = "OreHighlighter"
-VERSION = "2.3.0"  # リリースごとに更新してください
+APP_NAME = "PrismOre"
+VERSION = "2.3.1"  # リリースごとに更新してください
 EXE_NAME = f"{APP_NAME}_v{VERSION}"  # exeファイル自体の名前にもバージョンを含める
 ICON_FILE = "icon.ico"
 
@@ -65,6 +65,7 @@ SOURCE_FILES = [
     "pack_history.py",
     "ui_scale.py",
     "i18n.py",
+    "app_paths.py",
     "icon.ico",
 ]
 

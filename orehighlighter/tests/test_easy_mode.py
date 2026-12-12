@@ -152,7 +152,7 @@ class TestEasyMode(unittest.TestCase):
 
     def test_start_new_pack_clears_and_makes_unique_name(self):
         self._choose_minecraft()
-        self.bt.pack_name_edit.setText("OreHighlighter")
+        self.bt.pack_name_edit.setText("PrismOre")
         self.easy.on_generate_clicked()
         self.bt._add_targets(["stone.png"])
         self.easy.ore_checks[0].setChecked(False)
@@ -160,10 +160,10 @@ class TestEasyMode(unittest.TestCase):
         self.assertEqual(self.easy.pack_mode, E.PACK_NEW)
         self.assertEqual(self.bt.target_blocks, [])
         self.assertTrue(self.easy.ore_checks[0].isChecked())  # おすすめに戻る
-        self.assertEqual(self.bt.get_pack_name(), "OreHighlighter2")
+        self.assertEqual(self.bt.get_pack_name(), "PrismOre2")
         self.easy.on_generate_clicked()
-        self.assertTrue(os.path.isfile(self._zip_of("OreHighlighter")))
-        self.assertTrue(os.path.isfile(self._zip_of("OreHighlighter2")))
+        self.assertTrue(os.path.isfile(self._zip_of("PrismOre")))
+        self.assertTrue(os.path.isfile(self._zip_of("PrismOre2")))
 
     def test_start_new_pack_without_changes_does_not_ask(self):
         """作ったばかりで手を加えていなければ、聞かずに新しいパックにする（消えて困るものが無い）。"""
@@ -397,7 +397,7 @@ class TestNewOrEditPack(unittest.TestCase):
         self.assertIn("「前回のパック」を直しています", w2.pack_state_label.text())
 
     def test_detail_import_project_also_means_edit(self):
-        """読み込みタブの「既存のOreHighlighterプロジェクトを開く」で開いても「直す」になる。"""
+        """読み込みタブの「既存のPrism Oreプロジェクトを開く」で開いても「直す」になる。"""
         self._save_previous_session(generate=True)
         w2 = self._restart()
         w2.block_tab.on_mc_target_chosen(0)

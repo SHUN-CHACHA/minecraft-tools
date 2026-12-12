@@ -85,28 +85,28 @@ class TestPickLatestRelease(unittest.TestCase):
     def test_only_orehighlighter_tags_are_considered(self):
         releases = [
             _release("headfirework-v1.3.0"),
-            _release("orehighlighter-v2.1.4"),
+            _release("prismore-v2.1.4"),
             _release("headfirework-paper-v1.2.0"),
             _release("gamepadlite-v26.3.2"),
         ]
         self.assertEqual(
             M.pick_latest_release(releases),
-            ("2.1.4", "https://example.invalid/releases/tag/orehighlighter-v2.1.4"),
+            ("2.1.4", "https://example.invalid/releases/tag/prismore-v2.1.4"),
         )
 
     def test_highest_version_wins_regardless_of_order(self):
         releases = [
-            _release("orehighlighter-v2.1.4"),
-            _release("orehighlighter-v2.10.0"),
-            _release("orehighlighter-v2.2.0"),
+            _release("prismore-v2.1.4"),
+            _release("prismore-v2.10.0"),
+            _release("prismore-v2.2.0"),
         ]
         self.assertEqual(M.pick_latest_release(releases)[0], "2.10.0")
 
     def test_prerelease_and_draft_are_skipped(self):
         releases = [
-            _release("orehighlighter-v3.0.0-beta.1", prerelease=True),
-            _release("orehighlighter-v2.9.0", draft=True),
-            _release("orehighlighter-v2.1.5"),
+            _release("prismore-v3.0.0-beta.1", prerelease=True),
+            _release("prismore-v2.9.0", draft=True),
+            _release("prismore-v2.1.5"),
         ]
         self.assertEqual(M.pick_latest_release(releases)[0], "2.1.5")
 
@@ -115,11 +115,11 @@ class TestPickLatestRelease(unittest.TestCase):
         self.assertIsNone(M.pick_latest_release([]))
 
     def test_non_list_input_returns_none(self):
-        self.assertIsNone(M.pick_latest_release({"tag_name": "orehighlighter-v9.9.9"}))
+        self.assertIsNone(M.pick_latest_release({"tag_name": "prismore-v9.9.9"}))
         self.assertIsNone(M.pick_latest_release(None))
 
     def test_missing_html_url_falls_back_to_releases_page(self):
-        rel = {"tag_name": "orehighlighter-v2.1.5", "prerelease": False, "draft": False}
+        rel = {"tag_name": "prismore-v2.1.5", "prerelease": False, "draft": False}
         self.assertEqual(M.pick_latest_release([rel])[1], M.GITHUB_RELEASES_PAGE_URL)
 
 
@@ -160,7 +160,7 @@ class TestOnUpdateCheckFinished(unittest.TestCase):
 
     def test_newer_version_in_response_shows_banner(self):
         body = json.dumps([
-            _release("orehighlighter-v9.9.9", html_url="https://example.invalid/x"),
+            _release("prismore-v9.9.9", html_url="https://example.invalid/x"),
         ]).encode("utf-8")
         reply = FakeReply(body=body)
         self.win._on_update_check_finished(reply)
@@ -168,7 +168,7 @@ class TestOnUpdateCheckFinished(unittest.TestCase):
         self.assertTrue(reply.delete_called)
 
     def test_same_version_in_response_does_not_show_banner(self):
-        body = json.dumps([_release(f"orehighlighter-v{M.APP_VERSION}")]).encode("utf-8")
+        body = json.dumps([_release(f"prismore-v{M.APP_VERSION}")]).encode("utf-8")
         reply = FakeReply(body=body)
         self.win._on_update_check_finished(reply)
         self.assertIsNone(self.win._update_banner)
@@ -178,7 +178,7 @@ class TestOnUpdateCheckFinished(unittest.TestCase):
         body = json.dumps([
             _release("headfirework-v9.9.9"),
             _release("headfirework-paper-v9.9.9"),
-            _release(f"orehighlighter-v{M.APP_VERSION}"),
+            _release(f"prismore-v{M.APP_VERSION}"),
         ]).encode("utf-8")
         reply = FakeReply(body=body)
         self.win._on_update_check_finished(reply)
@@ -224,7 +224,7 @@ class TestWindowTitle(unittest.TestCase):
         win = make_window()
         try:
             title = win.windowTitle()
-            self.assertIn("OreHighlighter", title)
+            self.assertIn("Prism Ore", title)
             self.assertIn(M.APP_VERSION, title)
             self.assertIn("鉱石視認性向上ツール", title)
         finally:
@@ -249,32 +249,32 @@ class TestUpdateNoticeOnlyOncePerVersion(unittest.TestCase):
         self.win._on_update_check_finished(FakeReply(body=body))
 
     def test_closed_version_is_not_shown_again(self):
-        self._check("orehighlighter-v9.9.9")
+        self._check("prismore-v9.9.9")
         self.assertIsNotNone(self.win._update_banner)
         self.win._close_update_banner_for_good()
         self.assertIsNone(self.win._update_banner)
         self.assertEqual(self.win._read_dismissed_update_version(), "9.9.9")
         # 次の起動（同じ版）では出ない
-        self._check("orehighlighter-v9.9.9")
+        self._check("prismore-v9.9.9")
         self.assertIsNone(self.win._update_banner)
         # もっと新しい版なら、また出る
-        self._check("orehighlighter-v9.9.10")
+        self._check("prismore-v9.9.10")
         self.assertIsNotNone(self.win._update_banner)
 
     def test_opening_download_page_also_counts_as_seen(self):
         from unittest import mock
-        self._check("orehighlighter-v9.9.9")
+        self._check("prismore-v9.9.9")
         with mock.patch.object(M.QDesktopServices, "openUrl") as open_url:
             self.win._open_download_page_from_banner()
         opened = open_url.call_args[0][0].toString()
         self.assertEqual(opened, M.DOWNLOAD_PAGE_URL)
         self.assertNotIn("github.com", opened)
         self.assertIsNone(self.win._update_banner)
-        self._check("orehighlighter-v9.9.9")
+        self._check("prismore-v9.9.9")
         self.assertIsNone(self.win._update_banner)
 
     def test_notice_file_is_separate_from_config(self):
-        self._check("orehighlighter-v9.9.9")
+        self._check("prismore-v9.9.9")
         self.win._close_update_banner_for_good()
         self.assertNotIn("dismissed_version", self.win._current_config())
         self.assertTrue(os.path.exists(M.UPDATE_NOTICE_PATH))
@@ -283,5 +283,5 @@ class TestUpdateNoticeOnlyOncePerVersion(unittest.TestCase):
         os.makedirs(os.path.dirname(M.UPDATE_NOTICE_PATH), exist_ok=True)
         with open(M.UPDATE_NOTICE_PATH, "w", encoding="utf-8") as f:
             f.write("{こわれた")
-        self._check("orehighlighter-v9.9.9")
+        self._check("prismore-v9.9.9")
         self.assertIsNotNone(self.win._update_banner)

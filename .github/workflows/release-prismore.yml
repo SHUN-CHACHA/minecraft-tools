@@ -1,13 +1,15 @@
-name: Release OreHighlighter
+name: Release Prism Ore (旧 OreHighlighter)
 
 # タグを push した時だけ動く。
-# 例: git tag orehighlighter-v2.1.7 && git push origin orehighlighter-v2.1.7
+# 例: git tag prismore-v2.1.7 && git push origin prismore-v2.1.7
+# v2.3.0 までは OreHighlighter という名前で、タグは orehighlighter-v*（Modrinth に同じ名前のパックがあったため v2.3.1 で改名）。
+# ソースのフォルダ名 orehighlighter/ はそのまま。
 # タグ名に "beta" を含むと、GitHub Releases 上でプレリリース(Pre-release)として作成される。
 
 on:
   push:
     tags:
-      - "orehighlighter-v*"
+      - "prismore-v*"
 
 permissions:
   contents: write
@@ -28,7 +30,7 @@ jobs:
         shell: bash
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
-          VERSION="${TAG#orehighlighter-v}"
+          VERSION="${TAG#prismore-v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if [[ "$VERSION" == *beta* ]]; then
             echo "is_beta=true" >> "$GITHUB_OUTPUT"
@@ -55,20 +57,20 @@ jobs:
           #   これが無いと、パックアイコンが「?」になり、pack.png も作られない(v2.1.6 までの配布版)。
           #   build_and_package.py のローカルビルドと同じ指定にしておくこと。
           # --add-data "lang;lang": 言語パック（ja_jp.json / en_us.json。v2.3.0〜）。無いと英語が選べない
-          pyinstaller --onefile --windowed --icon icon.ico --add-data "icon.ico;." --add-data "lang;lang" --name "OreHighlighter_v${{ steps.version.outputs.version }}" main.py
+          pyinstaller --onefile --windowed --icon icon.ico --add-data "icon.ico;." --add-data "lang;lang" --name "PrismOre_v${{ steps.version.outputs.version }}" main.py
 
       - name: Generate SHA256 checksum
         run: |
           cd dist
-          certutil -hashfile "OreHighlighter_v${{ steps.version.outputs.version }}.exe" SHA256 > "OreHighlighter_v${{ steps.version.outputs.version }}.exe.sha256.txt"
+          certutil -hashfile "PrismOre_v${{ steps.version.outputs.version }}.exe" SHA256 > "PrismOre_v${{ steps.version.outputs.version }}.exe.sha256.txt"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: "OreHighlighter ${{ steps.version.outputs.version }}"
+          name: "Prism Ore ${{ steps.version.outputs.version }}"
           prerelease: ${{ steps.version.outputs.is_beta }}
           generate_release_notes: true
           files: |
-            orehighlighter/dist/OreHighlighter_v${{ steps.version.outputs.version }}.exe
-            orehighlighter/dist/OreHighlighter_v${{ steps.version.outputs.version }}.exe.sha256.txt
+            orehighlighter/dist/PrismOre_v${{ steps.version.outputs.version }}.exe
+            orehighlighter/dist/PrismOre_v${{ steps.version.outputs.version }}.exe.sha256.txt

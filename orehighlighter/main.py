@@ -50,6 +50,7 @@ from gui_icon_editor import GuiIconEditorTab
 from item_texture_editor import ItemTextureEditorTab
 from source_tab import SourceImportTab
 import i18n
+import app_paths
 import pack_history
 import ui_scale
 from easy_mode import EasyModeTab, PACK_NEW as EASY_PACK_NEW, PACK_EDIT as EASY_PACK_EDIT
@@ -74,10 +75,9 @@ else:
 # 入れ替えると設定が消えてしまう。
 # そこで、OS標準のユーザーデータ置き場（Windowsなら %APPDATA%）に
 # 保存するようにし、exe本体のフォルダとは切り離す。
-USER_DATA_DIR = os.path.join(
-    os.environ.get("APPDATA") or os.path.expanduser("~/.oreHighlighter"),
-    "OreHighlighter",
-)
+# v2.3.1〜 名前を Prism Ore に変えたので %APPDATA%\\PrismOre。古い %APPDATA%\\OreHighlighter の中身は
+# app_paths を読み込んだときに一度だけ引き継ぐ。
+USER_DATA_DIR = app_paths.USER_DATA_DIR
 AUTO_CONFIG_PATH = os.path.join(USER_DATA_DIR, "config.json")
 # 新しいバージョンの案内を閉じた版を覚えておくファイル（v2.1.14〜）。
 # 「設定を保存」で他のPCへ渡す config.json に混ざらないよう、別のファイルにする。
@@ -101,8 +101,8 @@ def resource_path(relative_path):
     return os.path.join(APP_DIR, relative_path)
 
 
-APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Ore Highlighter）")
-APP_VERSION = "2.3.0"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Prism Ore）")
+APP_VERSION = "2.3.1"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = tr("Copyright (c) 2026 旬茶")
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -116,7 +116,7 @@ MANUAL_HTML_FILENAME = "使用マニュアル.html"
 # /releases/latest だと他ツールのリリースを返してしまうため、一覧を取得して
 # タグが RELEASE_TAG_PREFIX で始まるものだけから最新版を選ぶ。
 GITHUB_REPO = "SHUN-CHACHA/minecraft-tools"
-RELEASE_TAG_PREFIX = "orehighlighter-v"
+RELEASE_TAG_PREFIX = "prismore-v"
 # 他ツールのリリースが増えても埋もれないよう、取得件数は上限の100件にしておく。
 GITHUB_RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=100"
 GITHUB_RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases?q={RELEASE_TAG_PREFIX}&expanded=true"
@@ -124,7 +124,7 @@ ENABLE_UPDATE_CHECK = True  # テストではFalseに差し替えてネットワ
 # 案内の「ダウンロードページを開く」で開くページ（v2.1.14〜）。
 # 以前は GitHub のリリースページを開いていたが、ツールの案内は GitHub の画面を見せず、
 # 大きなダウンロードボタンと更新履歴がある紹介ページに寄せる。
-DOWNLOAD_PAGE_URL = "https://shun-chacha.github.io/homekura-live/tools/ore-highlighter/"
+DOWNLOAD_PAGE_URL = "https://shun-chacha.github.io/homekura-live/tools/prism-ore/"
 # 起動時に、このPCのマイクラ（公式ランチャー・Prism）を自動で探して一覧にする（v2.1.7〜）。
 # テストでは手元のPCの状態に結果が左右されないよう False に差し替える。
 UI_MODE_EASY = "easy"      # かんたんモード（v2.1.10〜）
@@ -169,9 +169,9 @@ def is_newer_version(remote_version_str, current_version_str) -> bool:
 
 
 def pick_latest_release(releases):
-    """GitHub Releases APIの一覧（listのJSON）から、OreHighlighterの最新の正式版を選ぶ。
+    """GitHub Releases APIの一覧（listのJSON）から、Prism Oreの最新の正式版を選ぶ。
 
-    - タグが RELEASE_TAG_PREFIX（"orehighlighter-v"）で始まるものだけを対象にする
+    - タグが RELEASE_TAG_PREFIX（"prismore-v"）で始まるものだけを対象にする
       （同じリポジトリの HeadFirework などのリリースは無視する）
     - 下書き（draft）とプレリリース（ベータ版）は案内しない
     - 一覧の並び順には頼らず、バージョン番号が一番大きいものを選ぶ
@@ -239,6 +239,37 @@ Copyright (c) 2026 旬茶
 ※この日本語訳は参考訳であり、正式な効力を持つのは冒頭の英語原文（MIT License）です。""")
 
 
+class ElidedLabel(QLabel):
+    """入りきらないときは途中で切らずに末尾を「…」にし、全文はマウスを乗せると出す1行のラベル。"""
+
+    def __init__(self, text="", parent=None):
+        super().__init__(parent)
+        self._full_text = ""
+        self.setText(text)
+
+    def setText(self, text):
+        self._full_text = text or ""
+        self._update_elided()
+
+    def full_text(self):
+        return self._full_text
+
+    def _update_elided(self):
+        width = self.contentsRect().width()
+        shown = self.fontMetrics().elidedText(self._full_text, Qt.TextElideMode.ElideRight, max(width, 0))
+        super().setText(shown)
+        self.setToolTip(self._full_text if shown != self._full_text else "")
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._update_elided()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (event.Type.FontChange, event.Type.StyleChange):
+            self._update_elided()
+
+
 class OreHighlighterWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -249,7 +280,7 @@ class OreHighlighterWindow(QMainWindow):
             pack_history.prune_orphans()
         except Exception:
             pass
-        self.setWindowTitle(tr("鉱石視認性向上ツール　OreHighlighter（v{0}）", APP_VERSION))
+        self.setWindowTitle(tr("鉱石視認性向上ツール　Prism Ore（v{0}）", APP_VERSION))
         # 1920×1080でも周囲に余裕を持って表示されるデフォルトサイズ。
         # 以前は各タブ（特にGUIアイコン編集タブ）の中身がQScrollAreaに
         # 収まっておらず、その最小サイズがウィンドウ全体に伝播してこの指定を
@@ -552,10 +583,12 @@ class OreHighlighterWindow(QMainWindow):
         title = QLabel(tr("表示:"))
         title.setStyleSheet("font-size: 13px; color: #555; margin-right: 8px;")
         row.addWidget(title)
+        # 太字は選んでいないときも同じにする（選んだときだけ太字にすると、文字が広がって
+        # ボタンの端で欠けるため。英語の「Advanced」で目立った。v2.3.1〜）
         seg = (
-            "QPushButton {{ font-size: 13px; padding: 5px 18px; border: 1px solid #2f77d8;"
+            "QPushButton {{ font-size: 13px; font-weight: bold; padding: 5px 18px; border: 1px solid #2f77d8;"
             " background: white; color: #2f77d8; {radius} }}"
-            "QPushButton:checked {{ background: #2f77d8; color: white; font-weight: bold; }}"
+            "QPushButton:checked {{ background: #2f77d8; color: white; }}"
         )
         self.easy_mode_btn = QPushButton(tr("かんたん"))
         self.easy_mode_btn.setStyleSheet(seg.format(
@@ -568,9 +601,10 @@ class OreHighlighterWindow(QMainWindow):
             row.addWidget(btn)
         self.easy_mode_btn.clicked.connect(lambda: self.set_ui_mode(UI_MODE_EASY))
         self.detail_mode_btn.clicked.connect(lambda: self.set_ui_mode(UI_MODE_DETAIL))
-        self.mode_hint_label = QLabel("")
+        self.mode_hint_label = ElidedLabel("")
         self.mode_hint_label.setStyleSheet("font-size: 13px; color: #666; margin-left: 12px;")
-        # ウィンドウが狭いときは、この説明だけ縮める（右の「文字の大きさ」のボタンを押せるように）
+        # ウィンドウが狭いときは、この説明だけ縮める（右の「文字の大きさ」のボタンを押せるように）。
+        # 入りきらない分は「…」にして、全文はマウスを乗せると出す（英語は文が長いため。v2.3.1〜）
         self.mode_hint_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.mode_hint_label.setMinimumWidth(0)
         row.addWidget(self.mode_hint_label, 1)
@@ -861,13 +895,13 @@ class OreHighlighterWindow(QMainWindow):
 
     # ---- 起動時のバージョン更新確認 ----
     def _check_for_updates(self):
-        """GitHub Releasesの一覧を非同期に取得し、OreHighlighterの最新版を確認する。
+        """GitHub Releasesの一覧を非同期に取得し、Prism Oreの最新版を確認する。
         失敗しても例外を外に投げない（オフライン・GitHub側の問題等は無視する）。"""
         try:
             self._update_manager = QNetworkAccessManager(self)
             request = QNetworkRequest(QUrl(GITHUB_RELEASES_API_URL))
             # GitHub APIはUser-Agentが無いリクエストを拒否するため必須。
-            request.setHeader(QNetworkRequest.KnownHeaders.UserAgentHeader, "OreHighlighter-UpdateCheck")
+            request.setHeader(QNetworkRequest.KnownHeaders.UserAgentHeader, "PrismOre-UpdateCheck")
             reply = self._update_manager.get(request)
             reply.finished.connect(lambda: self._on_update_check_finished(reply))
         except Exception:
@@ -1009,7 +1043,7 @@ class OreHighlighterWindow(QMainWindow):
 
         if ext == ".zip":
             try:
-                extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_drop_")
+                extract_dir = tempfile.mkdtemp(prefix="prism_ore_drop_")
                 with zipfile.ZipFile(path, "r") as z:
                     z.extractall(extract_dir)
             except zipfile.BadZipFile:

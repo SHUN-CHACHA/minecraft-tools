@@ -581,6 +581,10 @@ class PixelEditDialog(QDialog):
         self.canvas.set_onion_skin(self._original_image)
 
     def _update_edit_preview(self):
+        # 作っている途中で絵を読み込んだ時点では、まだプレビューの欄が無い（あとで改めて呼ぶ）。
+        # これが無いと、絵の入ったアイテムをもう一度「ドット絵で編集」で開いたときにアプリが落ちていた（v2.3.1 で修正）
+        if not hasattr(self, "edit_preview"):
+            return
         if self.canvas.is_empty():
             # setPixmap(空のQPixmap)を後から呼ぶと、QLabelの仕様でテキストまで
             # 消えてしまう（pixmapが設定されている扱いになるため）。

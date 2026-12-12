@@ -195,7 +195,7 @@ class TestChooseMinecraftOnScreen(unittest.TestCase):
         self.bt.browse_list.selectAll()
         self.bt.on_add_to_targets()
         self.bt.on_generate()  # 完了の案内（exec）はテストでは OK を押したことになる
-        self.assertTrue(os.path.exists(os.path.join(self.bt.output_dir, "OreHighlighter.zip")))
+        self.assertTrue(os.path.exists(os.path.join(self.bt.output_dir, "PrismOre.zip")))
 
 
 if __name__ == "__main__":

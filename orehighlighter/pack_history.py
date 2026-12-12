@@ -6,7 +6,7 @@
 同じ名前のまま作り直す）。直し間違えたときに戻せるよう、上書きする前の元のパックを
 ここに取っておく。
 
-- 置き場所は BACKUP_ROOT（%APPDATA%\\OreHighlighter\\backups）。マイクラの resourcepacks には
+- 置き場所は BACKUP_ROOT（%APPDATA%\\PrismOre\\backups）。マイクラの resourcepacks には
   置かない（マイクラの一覧や「今あるパックを直す」の一覧に、本物と並んで出てしまうため）。
 - パックの置き場所ごとにフォルダを分ける（同じ名前のパックが、別々のマイクラにあっても混ざらない）。
 - パックごとに直近 KEEP_PER_PACK 個だけ残す（知らないうちに増え続けないように）。

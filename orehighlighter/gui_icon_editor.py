@@ -259,7 +259,7 @@ class GuiIconEditorTab(QWidget):
         # main.py側で直近テクスチャを読み込んだ場所のヒントを取得するコールバック。
         # 「既存パックから読み込む」ダイアログの初期位置に使う。
         self.get_source_dir_hint = None
-        # main.py側で直近「既存のOreHighlighterプロジェクトを開く」に使った場所の
+        # main.py側で直近「既存のPrism Oreプロジェクトを開く」に使った場所の
         # ヒントを取得するコールバック。設定されていれば、こちらを優先して
         # 「既存パックから読み込む」ダイアログの初期位置に使う（同じパックを
         # 開いた直後なら、フォルダ探しをやり直さずに済むように）。
@@ -1179,7 +1179,7 @@ class GuiIconEditorTab(QWidget):
     # 既存のリソースパックから体力・満腹度・防具・酸素・照準アイコンを読み込む
     # ---------------------------------------------------------------
     def _get_start_dir_hint(self):
-        # 直近で開いたOreHighlighterプロジェクトの場所があれば、それを最優先する
+        # 直近で開いたPrism Oreプロジェクトの場所があれば、それを最優先する
         # （「同じパックを読み込みたい」という意図に一番近いのはこちら）。
         # 無ければ、直近で読み込んだ素のテクスチャ（jar/フォルダ）の場所にフォールバックする。
         if self.get_project_dir_hint:
@@ -1213,7 +1213,7 @@ class GuiIconEditorTab(QWidget):
         if not zip_path:
             return
         try:
-            extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_import_")
+            extract_dir = tempfile.mkdtemp(prefix="prism_ore_import_")
             with zipfile.ZipFile(zip_path, "r") as z:
                 z.extractall(extract_dir)
         except zipfile.BadZipFile:
@@ -1286,13 +1286,13 @@ class GuiIconEditorTab(QWidget):
     def _do_backup_export(self):
         """現在保存済みのアイコンを、実際のリソースパックとして書き出す。
         続行してよければTrue。フローは pack_backup 側と共通。"""
-        pack_name, output_dir = "OreHighlighter", None
+        pack_name, output_dir = "PrismOre", None
         if self.get_pack_output_info:
             try:
                 pack_name, output_dir = self.get_pack_output_info()
             except Exception:
-                pack_name, output_dir = "OreHighlighter", None
-        pack_name = pack_name or "OreHighlighter"
+                pack_name, output_dir = "PrismOre", None
+        pack_name = pack_name or "PrismOre"
         self._backup_pack_name = pack_name
         self._backup_output_dir = output_dir
 

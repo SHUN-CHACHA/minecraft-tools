@@ -129,7 +129,7 @@ class ItemTextureEditorTab(QWidget):
         self.item_configs = {}  # filename -> {"custom_image": PIL.Image|None, "effect": ..., パラメータ...}
         self._current_filename = None
         self._effect_target_filenames = []  # 複数選択時、エフェクト設定の適用先
-        self._preview_gif_path = os.path.join(tempfile.gettempdir(), "ore_highlighter_item_preview.gif")
+        self._preview_gif_path = os.path.join(tempfile.gettempdir(), "prism_ore_item_preview.gif")
         self._current_movie = None
         self._build_ui()
 

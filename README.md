@@ -17,7 +17,7 @@
   - バージョン: 正式版 v1.2.0(Minecraft 26.2 / 26.3対応) / ベータ版 v1.2.1-beta.1(Minecraft 26.4対応。Paper 26.4 アルファ版 build 53で実機確認。クラフト時に頭が消費されてしまう不具合も修正)
   - 使用説明書: [日本語](./headfirework-paper/docs/HeadFireworkPaper_使用説明書_JP.md) / [English](./headfirework-paper/docs/HeadFireworkPaper_User_Guide_EN.md)
   - クラフトレシピ集: [日本語](./headfirework-paper/docs/HeadFireworkPaper_クラフトレシピ集.md) / [English](./headfirework-paper/docs/HeadFireworkPaper_Crafting_Recipes_EN.md)
-- [Prism Ore](./orehighlighter/)（旧 OreHighlighter）([ダウンロード](https://github.com/SHUN-CHACHA/minecraft-tools/releases)) — 鉱石視認性向上ツール。リソースパックを自動生成するPyQt6製デスクトップアプリ(Windows用exe配布)。ブロックごとにレインボー/枠線/点滅などのエフェクトを個別設定でき、体力・満腹度HUDアイコンの編集も可能です。
+- [Prism Ore](./orehighlighter/)（旧 OreHighlighter / English: glowing-ore resource pack maker for Minecraft）([ダウンロード](https://github.com/SHUN-CHACHA/minecraft-tools/releases)) — 鉱石視認性向上ツール。リソースパックを自動生成するPyQt6製デスクトップアプリ(Windows用exe配布)。ブロックごとにレインボー/枠線/点滅などのエフェクトを個別設定でき、体力・満腹度HUDアイコンの編集も可能です。
   - バージョン: v2.3.1
   - 使用マニュアル: [こちら](./orehighlighter/使用マニュアル.html)
 * [Everyone's Favorite Place (EFP)](https://github.com/SHUN-CHACHA/minecraft-tools/blob/main/efp)([ダウンロード](https://github.com/SHUN-CHACHA/minecraft-tools/releases)) — マルチサーバー参加者の拠点・設備座標を記録し、公開設定に応じて全員で共有できるPaperプラグイン。ディメンションごとに座標を管理し、座標マップ形式のGUIで一覧表示できます。

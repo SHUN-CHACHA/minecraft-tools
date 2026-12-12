@@ -21,6 +21,7 @@ UI（PyQt）には一切触れない純粋関数だけを置く（launcher_scan.
 Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
+from i18n import tr
 import json
 import os
 import re
@@ -58,13 +59,13 @@ class MinecraftTarget:
     @property
     def label(self):
         """一覧に出す表示名。"""
-        version = self.version or "バージョン不明"
+        version = self.version or tr("バージョン不明")
         if self.kind == "prism":
-            text = f"{self.name}（Prism Launcher・{version}）"
+            text = tr("{0}（Prism Launcher・{1}）", self.name, version)
         else:
-            text = f"{self.name}（{version}）"
+            text = tr("{0}（{1}）", self.name, version)
         if not self.jar_path:
-            text += "　※jar未ダウンロード"
+            text += tr("　※jar未ダウンロード")
         return text
 
 
@@ -164,7 +165,7 @@ def find_official_targets(appdata=None):
         jar = os.path.join(versions_dir, name, f"{name}.jar")
         if os.path.isfile(jar):
             results.append(MinecraftTarget(
-                kind="official", name="公式ランチャー", version=name,
+                kind="official", name=tr("公式ランチャー"), version=name,
                 game_dir=game_dir, jar_path=jar,
             ))
     results.sort(key=lambda t: version_sort_key(t.version), reverse=True)

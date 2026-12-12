@@ -15,6 +15,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 import re
 
 from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
@@ -22,9 +23,9 @@ from PyQt6.QtWidgets import QApplication, QListWidget, QToolTip, QWidget
 
 # (設定に保存する値, 画面に出す名前, 倍率)。標準は 10pt（約13px）
 CHOICES = [
-    ("normal", "標準", 1.0),
-    ("large", "大きめ", 1.15),
-    ("xlarge", "特大", 1.3),
+    ("normal", tr("標準"), 1.0),
+    ("large", tr("大きめ"), 1.15),
+    ("xlarge", tr("特大"), 1.3),
 ]
 SCALES = {key: scale for key, _label, scale in CHOICES}
 DEFAULT = "normal"

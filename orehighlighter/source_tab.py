@@ -30,6 +30,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QGroupBox,
     QScrollArea, QFrame
@@ -125,7 +126,7 @@ class SourceImportTab(QWidget):
         """① 使うマイクラを選ぶ（v2.1.7〜）。ほとんどの人はここだけで済む。"""
         bt = self.block_tab
         group, layout = self._make_group(
-            "① 使うマイクラを選ぶ（おすすめ。これだけで、読み込み元とパックの入れ先が決まります）",
+            tr("① 使うマイクラを選ぶ（おすすめ。これだけで、読み込み元とパックの入れ先が決まります）"),
             recommended=True,
         )
 
@@ -140,7 +141,7 @@ class SourceImportTab(QWidget):
 
     def _build_texture_source_group(self):
         bt = self.block_tab
-        group, layout = self._make_group("② 手動で読み込む（①に見つからない時・リソースパックやMODの絵を使う時）")
+        group, layout = self._make_group(tr("② 手動で読み込む（①に見つからない時・リソースパックやMODの絵を使う時）"))
 
         badge_row = QHBoxLayout()
         badge_row.addWidget(bt.dnd_badge)
@@ -167,7 +168,7 @@ class SourceImportTab(QWidget):
 
     def _build_project_group(self):
         bt = self.block_tab
-        group, layout = self._make_group("③ 既存のOreHighlighterプロジェクトを開く")
+        group, layout = self._make_group(tr("③ 既存のOreHighlighterプロジェクトを開く"))
 
         layout.addWidget(bt.project_label)
 
@@ -180,7 +181,7 @@ class SourceImportTab(QWidget):
 
     def _build_gui_icon_group(self):
         gt = self.gui_icon_tab
-        group, layout = self._make_group("④ 体力・満腹度・防具・酸素・照準アイコンの読み込み（GUIアイコン編集タブ用）")
+        group, layout = self._make_group(tr("④ 体力・満腹度・防具・酸素・照準アイコンの読み込み（GUIアイコン編集タブ用）"))
 
         layout.addWidget(gt.ref_dir_btn)
         layout.addWidget(gt.import_pack_label)

@@ -28,6 +28,14 @@ class TestReleaseWorkflowBundlesIcon(unittest.TestCase):
     def test_exe_file_icon_is_set(self):
         self.assertRegex(self.pyinstaller[0], r"--icon\s+icon\.ico")
 
+    def test_language_packs_are_bundled_into_exe(self):
+        """言語パック（v2.3.0〜）が exe に入らないと、英語などを選べない。"""
+        self.assertRegex(self.pyinstaller[0], r'--add-data\s+"?lang;lang"?')
+
+    def test_language_pack_files_exist(self):
+        for code in ("ja_jp", "en_us"):
+            self.assertTrue(os.path.exists(os.path.join(APP_DIR, "lang", code + ".json")), code)
+
     def test_icon_file_exists_next_to_main(self):
         self.assertTrue(os.path.exists(os.path.join(APP_DIR, "icon.ico")))
 

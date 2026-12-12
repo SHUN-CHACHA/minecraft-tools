@@ -54,7 +54,8 @@ jobs:
           #   出力設定タブの「デフォルトのパックアイコン」(生成するパックの pack.png)に使う。
           #   これが無いと、パックアイコンが「?」になり、pack.png も作られない(v2.1.6 までの配布版)。
           #   build_and_package.py のローカルビルドと同じ指定にしておくこと。
-          pyinstaller --onefile --windowed --icon icon.ico --add-data "icon.ico;." --name "OreHighlighter_v${{ steps.version.outputs.version }}" main.py
+          # --add-data "lang;lang": 言語パック（ja_jp.json / en_us.json。v2.3.0〜）。無いと英語が選べない
+          pyinstaller --onefile --windowed --icon icon.ico --add-data "icon.ico;." --add-data "lang;lang" --name "OreHighlighter_v${{ steps.version.outputs.version }}" main.py
 
       - name: Generate SHA256 checksum
         run: |

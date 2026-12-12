@@ -28,6 +28,7 @@ Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照
 （改変・商用利用・再配布は自由です。ただしこの著作権表示は削除しないでください）
 """
 
+from i18n import tr
 import sys
 import os
 import json
@@ -38,16 +39,17 @@ import shutil
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLabel, QFileDialog, QMessageBox,
-    QTabWidget, QTextEdit, QDialog, QStackedWidget, QScrollArea, QMenu, QSizePolicy
+    QTabWidget, QTextEdit, QDialog, QStackedWidget, QScrollArea, QMenu, QSizePolicy, QComboBox
 )
 from PyQt6.QtGui import QDesktopServices, QIcon
-from PyQt6.QtCore import Qt, QUrl, QTimer
+from PyQt6.QtCore import Qt, QUrl, QTimer, QProcess
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest, QNetworkReply
 
 from block_tab import BlockEffectTab
 from gui_icon_editor import GuiIconEditorTab
 from item_texture_editor import ItemTextureEditorTab
 from source_tab import SourceImportTab
+import i18n
 import pack_history
 import ui_scale
 from easy_mode import EasyModeTab, PACK_NEW as EASY_PACK_NEW, PACK_EDIT as EASY_PACK_EDIT
@@ -99,9 +101,9 @@ def resource_path(relative_path):
     return os.path.join(APP_DIR, relative_path)
 
 
-APP_NAME = "Minecraft 鉱石視認性向上ツール（Ore Highlighter）"
-APP_VERSION = "2.2.0"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
-APP_COPYRIGHT = "Copyright (c) 2026 旬茶"
+APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Ore Highlighter）")
+APP_VERSION = "2.3.0"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_COPYRIGHT = tr("Copyright (c) 2026 旬茶")
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
 # ---- 起動時のバージョン更新確認 ----
@@ -196,7 +198,7 @@ def pick_latest_release(releases):
         return None
     return best[1], best[2]
 
-MIT_LICENSE_EN = """MIT License
+MIT_LICENSE_EN = tr("""MIT License
 
 Copyright (c) 2026 旬茶
 
@@ -216,9 +218,9 @@ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE."""
+SOFTWARE.""")
 
-MIT_LICENSE_JA = """MITライセンス（日本語訳・参考）
+MIT_LICENSE_JA = tr("""MITライセンス（日本語訳・参考）
 
 Copyright (c) 2026 旬茶
 
@@ -234,7 +236,7 @@ Copyright (c) 2026 旬茶
 作者または著作権者は、契約行為、不法行為、またはそれ以外であろうと、本ソフトウェアに起因または関連し、あるいは
 本ソフトウェアの使用またはその他の扱いによって生じる一切の請求、損害、その他の義務について何らの責任も負わないものとします。
 
-※この日本語訳は参考訳であり、正式な効力を持つのは冒頭の英語原文（MIT License）です。"""
+※この日本語訳は参考訳であり、正式な効力を持つのは冒頭の英語原文（MIT License）です。""")
 
 
 class OreHighlighterWindow(QMainWindow):
@@ -247,7 +249,7 @@ class OreHighlighterWindow(QMainWindow):
             pack_history.prune_orphans()
         except Exception:
             pass
-        self.setWindowTitle(f"鉱石視認性向上ツール　OreHighlighter（v{APP_VERSION}）")
+        self.setWindowTitle(tr("鉱石視認性向上ツール　OreHighlighter（v{0}）", APP_VERSION))
         # 1920×1080でも周囲に余裕を持って表示されるデフォルトサイズ。
         # 以前は各タブ（特にGUIアイコン編集タブ）の中身がQScrollAreaに
         # 収まっておらず、その最小サイズがウィンドウ全体に伝播してこの指定を
@@ -365,15 +367,15 @@ class OreHighlighterWindow(QMainWindow):
         # 一般的な案内は小さな灰色の文字で常に、アイテムの注意は
         # 「アイテムテクスチャ編集」タブを開いている間だけ赤で表示する（_on_tab_changed）。
         info_banner = QLabel(
-            "このツールで作ったリソースパックは、他のPCでもこのツールがあれば簡単に編集できます。"
+            tr("このツールで作ったリソースパックは、他のPCでもこのツールがあれば簡単に編集できます。")
         )
         info_banner.setStyleSheet("color: #666; font-size: 13px; padding: 8px 12px 0;")
         info_banner.setWordWrap(True)
         detail_layout.addWidget(info_banner)
 
         self.item_warning_banner = QLabel(
-            "⚠ ここで加工したアイテムは、自分の画面でしか見えません。マルチプレイなどで他のプレイヤーから見ると、"
-            "標準（オリジナル）のテクスチャのまま表示されます。同じリソパを使用した場合のみ共有できます。"
+            tr("⚠ ここで加工したアイテムは、自分の画面でしか見えません。マルチプレイなどで他のプレイヤーから見ると、"
+            "標準（オリジナル）のテクスチャのまま表示されます。同じリソパを使用した場合のみ共有できます。")
         )
         self.item_warning_banner.setStyleSheet(
             "color: #c0392b; font-size: 14px; font-weight: bold;"
@@ -383,7 +385,7 @@ class OreHighlighterWindow(QMainWindow):
         self.item_warning_banner.setVisible(False)
         detail_layout.addWidget(self.item_warning_banner)
 
-        self.generate_summary_label = QLabel("生成予定: (未計算)")
+        self.generate_summary_label = QLabel(tr("生成予定: (未計算)"))
         self.generate_summary_label.setStyleSheet(
             "font-size: 13px; color: #2f77d8; font-weight: bold; padding: 4px 12px 0;"
         )
@@ -398,12 +400,12 @@ class OreHighlighterWindow(QMainWindow):
         self.pack_state_label.setWordWrap(True)  # 長い表示でも、ウィンドウの最小の横幅を広げない
         self.pack_state_label.setStyleSheet("font-size: 13px; font-weight: bold; color: #1f5f3a;")
         pack_row.addWidget(self.pack_state_label, 1)
-        self.new_pack_btn = QPushButton("新しいパックを作る")
-        self.new_pack_btn.setToolTip("今の内容を空にして、新しいパックを作り始めます。")
+        self.new_pack_btn = QPushButton(tr("新しいパックを作る"))
+        self.new_pack_btn.setToolTip(tr("今の内容を空にして、新しいパックを作り始めます。"))
         self.new_pack_btn.clicked.connect(self.on_new_pack_clicked)
         pack_row.addWidget(self.new_pack_btn)
-        self.edit_pack_btn = QPushButton("今あるパックを直す ▾")
-        self.edit_pack_btn.setToolTip("このツールで作ったパックを開いて、その内容から直します。")
+        self.edit_pack_btn = QPushButton(tr("今あるパックを直す ▾"))
+        self.edit_pack_btn.setToolTip(tr("このツールで作ったパックを開いて、その内容から直します。"))
         self.edit_pack_btn.clicked.connect(self.on_edit_pack_clicked)
         pack_row.addWidget(self.edit_pack_btn)
         detail_layout.addLayout(pack_row)
@@ -411,12 +413,12 @@ class OreHighlighterWindow(QMainWindow):
         header_btn_row = QHBoxLayout()
         header_btn_row.setContentsMargins(12, 4, 12, 8)
         header_btn_row.setSpacing(10)
-        save_cfg_btn = QPushButton("設定を保存")
+        save_cfg_btn = QPushButton(tr("設定を保存"))
         save_cfg_btn.clicked.connect(self.on_save_config)
-        load_cfg_btn = QPushButton("設定を読み込み")
+        load_cfg_btn = QPushButton(tr("設定を読み込み"))
         load_cfg_btn.clicked.connect(self.on_load_config)
         # 一番大事な操作なので、他のボタンと同じ見た目にせず、色を付けて大きくし、右端に置く
-        generate_btn = QPushButton("⛏ リソースパックを生成")
+        generate_btn = QPushButton(tr("⛏ リソースパックを生成"))
         generate_btn.setObjectName("generateButton")
         generate_btn.setStyleSheet(
             "QPushButton#generateButton {"
@@ -427,7 +429,7 @@ class OreHighlighterWindow(QMainWindow):
         )
         generate_btn.clicked.connect(self.on_generate)
         self.generate_btn = generate_btn
-        quit_btn = QPushButton("終了")
+        quit_btn = QPushButton(tr("終了"))
         quit_btn.clicked.connect(self.close)
 
         # 生成ボタン以外の3つは同じ幅に揃える（一番長いテキストが収まる幅を基準にする）
@@ -477,24 +479,24 @@ class OreHighlighterWindow(QMainWindow):
         # 中身は block_tab / gui_icon_tab が持つウィジェットを並べ直したもので、
         # SourceImportTab 自体は状態を持たない（source_tab.py の説明を参照）。
         self.source_tab = SourceImportTab()
-        self.tabs.addTab(self.source_tab, "読み込み")
+        self.tabs.addTab(self.source_tab, tr("読み込み"))
 
         # パック名・出力先・パックアイコン等の「出力設定」は、以前はブロック
         # エフェクトタブの右側パネルに同居していたが、見つけやすさのため
         # 独立したタブに分離した。データ自体は引き続きblock_tabが保持する。
         # 「読み込み → 出力設定」と、パックの入口と出口を先頭2つに並べている。
-        self.tabs.addTab(self.block_tab.output_settings_tab, "出力設定")
+        self.tabs.addTab(self.block_tab.output_settings_tab, tr("出力設定"))
 
-        self.tabs.addTab(self.block_tab, "ブロックエフェクト")
+        self.tabs.addTab(self.block_tab, tr("ブロックエフェクト"))
 
         self.gui_icon_tab = GuiIconEditorTab()
         self.gui_icon_tab.get_pack_output_info = self.block_tab.get_pack_output_info
         self.gui_icon_tab.get_source_dir_hint = self.block_tab.get_source_dir_hint
         self.gui_icon_tab.get_project_dir_hint = self.block_tab.get_project_dir_hint
-        self.tabs.addTab(self.gui_icon_tab, "GUIアイコン編集（体力・満腹度・照準など）")
+        self.tabs.addTab(self.gui_icon_tab, tr("GUIアイコン編集（体力・満腹度・照準など）"))
 
         self.item_tab = ItemTextureEditorTab()
-        self.tabs.addTab(self.item_tab, "アイテムテクスチャ編集")
+        self.tabs.addTab(self.item_tab, tr("アイテムテクスチャ編集"))
 
         # GUIアイコン・アイテムの内容が変わったら、「生成予定」の件数をすぐ数え直す
         # （ブロックタブは bind_host の notify_summary_changed で同じことをしている）
@@ -514,7 +516,7 @@ class OreHighlighterWindow(QMainWindow):
         # 全タブ生成後に一度だけ呼ぶこと。
         self.source_tab.bind_tabs(self.block_tab, self.gui_icon_tab)
 
-        self.tabs.addTab(self._build_about_tab(), "その他")
+        self.tabs.addTab(self._build_about_tab(), tr("その他"))
 
         # すべてのタブの枠の見出しを、読み込みタブと同じ大きな太字にする（v2.1.10〜）
         apply_section_headings(self.tabs)
@@ -527,7 +529,7 @@ class OreHighlighterWindow(QMainWindow):
         # 「新しく作る／直す」は、かんたん・くわしく設定で同じ状態を使う（v2.1.15〜）
         self.block_tab.on_pack_opened = self.easy_page.note_pack_opened
         self.block_tab.on_minecraft_changed = self.easy_page.after_minecraft_changed
-        self.block_tab.confirm_switch_pack = lambda: self.easy_page.confirm_leave_current("パックを開く")
+        self.block_tab.confirm_switch_pack = lambda: self.easy_page.confirm_leave_current(tr("パックを開く"))
         self.block_tab.on_output_changed = self.easy_page.update_name_state
         self.easy_page.on_pack_state_changed = self._update_pack_state_label
         self._update_pack_state_label()
@@ -547,7 +549,7 @@ class OreHighlighterWindow(QMainWindow):
         row = QHBoxLayout(bar)
         row.setContentsMargins(12, 6, 12, 6)
         row.setSpacing(0)
-        title = QLabel("表示:")
+        title = QLabel(tr("表示:"))
         title.setStyleSheet("font-size: 13px; color: #555; margin-right: 8px;")
         row.addWidget(title)
         seg = (
@@ -555,10 +557,10 @@ class OreHighlighterWindow(QMainWindow):
             " background: white; color: #2f77d8; {radius} }}"
             "QPushButton:checked {{ background: #2f77d8; color: white; font-weight: bold; }}"
         )
-        self.easy_mode_btn = QPushButton("かんたん")
+        self.easy_mode_btn = QPushButton(tr("かんたん"))
         self.easy_mode_btn.setStyleSheet(seg.format(
             radius="border-top-left-radius: 5px; border-bottom-left-radius: 5px;"))
-        self.detail_mode_btn = QPushButton("くわしく設定")
+        self.detail_mode_btn = QPushButton(tr("くわしく設定"))
         self.detail_mode_btn.setStyleSheet(seg.format(
             radius="border-top-right-radius: 5px; border-bottom-right-radius: 5px; border-left: none;"))
         for btn in (self.easy_mode_btn, self.detail_mode_btn):
@@ -574,8 +576,19 @@ class OreHighlighterWindow(QMainWindow):
         row.addWidget(self.mode_hint_label, 1)
         row.addStretch(1)
 
+        # 言語（言語パック。v2.3.0〜）。切り替えは次の起動から
+        lang_title = QLabel("🌐")
+        lang_title.setStyleSheet("font-size: 13px; color: #555; margin-right: 4px;")
+        row.addWidget(lang_title)
+        self.language_combo = QComboBox()
+        self.language_combo.setToolTip(tr("画面の言語を選びます（次に起動したときから変わります）。"))
+        self._fill_language_combo()
+        self.language_combo.activated.connect(self._on_language_chosen)
+        row.addWidget(self.language_combo)
+        row.addSpacing(14)
+
         # 文字の大きさ（標準・大きめ・特大）。選んだ大きさは次の起動でも使う（v2.1.15〜）
-        size_title = QLabel("文字の大きさ:")
+        size_title = QLabel(tr("文字の大きさ:"))
         size_title.setStyleSheet("font-size: 13px; color: #555; margin-right: 8px;")
         row.addWidget(size_title)
         self.font_choice = ui_scale.DEFAULT
@@ -592,12 +605,82 @@ class OreHighlighterWindow(QMainWindow):
             btn = QPushButton(label)
             btn.setCheckable(True)
             btn.setStyleSheet(seg.format(radius=radius).replace("padding: 5px 18px", "padding: 5px 12px"))
-            btn.setToolTip("画面の文字の大きさを変えます（次に起動したときも、この大きさになります）。")
+            btn.setToolTip(tr("画面の文字の大きさを変えます（次に起動したときも、この大きさになります）。"))
             btn.clicked.connect(lambda _c=False, k=key: self.set_font_choice(k, fit=True))
             row.addWidget(btn)
             self.font_buttons[key] = btn
         self.font_buttons[self.font_choice].setChecked(True)
         return bar
+
+    def _fill_language_combo(self):
+        combo = self.language_combo
+        combo.blockSignals(True)
+        combo.clear()
+        current = i18n.saved_language() or i18n.current_language()
+        for code, name in i18n.available_languages():
+            combo.addItem(name, code)
+        idx = combo.findData(current)
+        combo.setCurrentIndex(idx if idx >= 0 else 0)
+        combo.blockSignals(False)
+
+    def _on_language_chosen(self, index):
+        code = self.language_combo.itemData(index)
+        if not code or code == (i18n.saved_language() or i18n.current_language()):
+            return
+        try:
+            i18n.save_language(code)
+        except Exception as e:
+            QMessageBox.warning(self, tr("言語"), tr("言語の設定を保存できませんでした: {0}", e))
+            return
+        if code == i18n.current_language():
+            return
+        # 切り替えたあとの言語でも読めるよう、両方の言語で書く
+        msg = (tr("言語を切り替えるには、アプリを起動し直してください。今すぐ起動し直しますか？")
+               + "\n\n" + i18n.translate_to(code, "言語を切り替えるには、アプリを起動し直してください。今すぐ起動し直しますか？"))
+        ret = QMessageBox.question(self, tr("言語"), msg,
+                                   QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                                   QMessageBox.StandardButton.Yes)
+        if ret == QMessageBox.StandardButton.Yes:
+            self.restart_app()
+
+    def restart_app(self):
+        """アプリを閉じて、起動し直す（閉じるときの確認でやめたら、起動し直さない）。"""
+        self._restart_after_close = True
+        if not self.close():
+            self._restart_after_close = False
+
+    def _start_again(self):
+        if getattr(sys, "frozen", False):
+            QProcess.startDetached(sys.executable, sys.argv[1:])
+        else:
+            QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0])] + sys.argv[1:])
+
+    def on_export_language_template(self):
+        """翻訳用のひな形（元の日本語 → 英語）を書き出す。英語の文を自分の言語に書き換えて、
+        言語パックのフォルダに「言語コード.json」で置くと、言語の一覧に出る。"""
+        os.makedirs(i18n.USER_DIR, exist_ok=True)
+        path, _ = QFileDialog.getSaveFileName(
+            self, tr("翻訳用のひな形を書き出す"), os.path.join(i18n.USER_DIR, "xx_xx.json"), "JSON (*.json)")
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(i18n.template(), f, ensure_ascii=False, indent=1)
+        except Exception as e:
+            QMessageBox.warning(self, tr("エラー"), tr("書き出せませんでした: {0}", e))
+            return
+        QMessageBox.information(
+            self, tr("翻訳用のひな形を書き出す"),
+            tr("書き出しました: {0}\n\n"
+               "1. ファイル名を言語コードにします（例: 韓国語なら ko_kr.json、中国語（簡体字）なら zh_cn.json）。\n"
+               "2. 「_language」に、一覧に出す言語の名前を書きます（例: 한국어）。\n"
+               "3. 右側の英語の文を、自分の言語に書き換えます（左側の日本語と {{0}} などの記号は、そのままにしてください）。\n"
+               "4. このフォルダに置いたまま、アプリを起動し直すと、言語の一覧に出ます。\n\n"
+               "訳していない文は英語で表示されます。", path))
+
+    def on_open_language_folder(self):
+        os.makedirs(i18n.USER_DIR, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(i18n.USER_DIR))
 
     def set_font_choice(self, key, fit=False):
         """文字の大きさを切り替える。fit=True なら、ウィンドウも中身に合わせ直す（ボタンで選んだとき）。"""
@@ -627,10 +710,10 @@ class OreHighlighterWindow(QMainWindow):
         if mode == UI_MODE_EASY:
             self.easy_page.sync_all()
             self.mode_stack.setCurrentWidget(self.easy_page)
-            self.mode_hint_label.setText("上から順に選ぶだけでパックが作れます")
+            self.mode_hint_label.setText(tr("上から順に選ぶだけでパックが作れます"))
         else:
             self.mode_stack.setCurrentWidget(self.detail_page)
-            self.mode_hint_label.setText("ブロック・光り方・アイコン・アイテムを細かく設定できます")
+            self.mode_hint_label.setText(tr("ブロック・光り方・アイコン・アイテムを細かく設定できます"))
             self._update_generate_summary()
         self.easy_mode_btn.setChecked(mode == UI_MODE_EASY)
         self.detail_mode_btn.setChecked(mode == UI_MODE_DETAIL)
@@ -658,30 +741,50 @@ class OreHighlighterWindow(QMainWindow):
         title.setStyleSheet("font-size: 18px; font-weight: bold;")
         layout.addWidget(title)
 
-        version_label = QLabel(f"バージョン: {APP_VERSION}")
+        version_label = QLabel(tr("バージョン: {0}", APP_VERSION))
         layout.addWidget(version_label)
 
         copyright_label = QLabel(APP_COPYRIGHT)
         layout.addWidget(copyright_label)
 
-        manual_btn = QPushButton("使用マニュアルを開く（ブラウザで表示）")
-        manual_btn.setToolTip(f"同じフォルダにある「{MANUAL_HTML_FILENAME}」をブラウザで開きます")
+        manual_btn = QPushButton(tr("使用マニュアルを開く（ブラウザで表示）"))
+        manual_btn.setToolTip(tr("同じフォルダにある「{0}」をブラウザで開きます", MANUAL_HTML_FILENAME))
         manual_btn.clicked.connect(self._on_open_manual)
         layout.addWidget(manual_btn)
 
-        license_title = QLabel("ライセンス（MIT License）")
+        lang_title = QLabel(tr("言語パック（翻訳）"))
+        lang_title.setStyleSheet("font-weight: bold; margin-top: 10px;")
+        layout.addWidget(lang_title)
+        lang_note = QLabel(tr(
+            "画面の言語は、右上の 🌐 で選べます。自分の言語に翻訳したいときは、ひな形を書き出して、"
+            "英語の文を書き換えてください。言語パックのフォルダに置くと、言語の一覧に出ます。"))
+        lang_note.setWordWrap(True)
+        layout.addWidget(lang_note)
+        lang_row = QHBoxLayout()
+        export_btn = QPushButton(tr("翻訳用のひな形を書き出す..."))
+        export_btn.clicked.connect(self.on_export_language_template)
+        lang_row.addWidget(export_btn)
+        folder_btn = QPushButton(tr("言語パックのフォルダを開く"))
+        folder_btn.clicked.connect(self.on_open_language_folder)
+        lang_row.addWidget(folder_btn)
+        layout.addLayout(lang_row)
+
+        license_title = QLabel(tr("ライセンス（MIT License）"))
         license_title.setStyleSheet("font-weight: bold; margin-top: 10px;")
         layout.addWidget(license_title)
 
         license_note = QLabel(
-            "改変・商用利用・再配布は自由です。ただし著作権表示（Copyright）は削除しないでください。"
+            tr("改変・商用利用・再配布は自由です。ただし著作権表示（Copyright）は削除しないでください。")
         )
         license_note.setWordWrap(True)
         layout.addWidget(license_note)
 
         license_text = QTextEdit()
         license_text.setReadOnly(True)
-        license_text.setPlainText(MIT_LICENSE_EN + "\n\n" + "-" * 60 + "\n\n" + MIT_LICENSE_JA)
+        if i18n.is_japanese():
+            license_text.setPlainText(MIT_LICENSE_EN + "\n\n" + "-" * 60 + "\n\n" + MIT_LICENSE_JA)
+        else:
+            license_text.setPlainText(MIT_LICENSE_EN)
         layout.addWidget(license_text, 1)
 
         # 他タブと同様、ボタンが押し縮められて文字が欠けないようにする（共通対策）。
@@ -693,9 +796,8 @@ class OreHighlighterWindow(QMainWindow):
         manual_path = os.path.join(APP_DIR, MANUAL_HTML_FILENAME)
         if not os.path.exists(manual_path):
             QMessageBox.warning(
-                self, "見つかりません",
-                f"使用マニュアルが見つかりませんでした。\n「{MANUAL_HTML_FILENAME}」を"
-                f"main.pyと同じフォルダに置いてください。"
+                self, tr("見つかりません"),
+                tr("使用マニュアルが見つかりませんでした。\n「{0}」をmain.pyと同じフォルダに置いてください。", MANUAL_HTML_FILENAME)
             )
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(manual_path))
@@ -717,7 +819,7 @@ class OreHighlighterWindow(QMainWindow):
         """アイテムの注意書きは「アイテムテクスチャ編集」タブを開いている間だけ出す。"""
         self.item_warning_banner.setVisible(self.tabs.currentWidget() is self.item_tab)
 
-    def _show_busy_dialog(self, message="反映中..."):
+    def _show_busy_dialog(self, message=tr("反映中...")):
         """
         時間のかかる処理（jarの展開など）の間、ユーザーに「処理中」だと分かるよう
         表示する簡易ウィンドウ。ボタンは無く、処理が終わったら呼び出し側でcloseする。
@@ -729,7 +831,7 @@ class OreHighlighterWindow(QMainWindow):
         ウィンドウ全体を setEnabled(False) で操作不能にすることで同じ効果を得ている。
         """
         dlg = QDialog(self)
-        dlg.setWindowTitle("しばらくお待ちください")
+        dlg.setWindowTitle(tr("しばらくお待ちください"))
         dlg.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         layout = QVBoxLayout(dlg)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -802,18 +904,18 @@ class OreHighlighterWindow(QMainWindow):
         row = QHBoxLayout(banner)
         row.setContentsMargins(12, 6, 12, 6)
         label = QLabel(
-            f"新しいバージョン {latest_version} が公開されています（現在: v{APP_VERSION}）。"
+            tr("新しいバージョン {0} が公開されています（現在: v{1}）。", latest_version, APP_VERSION)
         )
         label.setStyleSheet("color: #6b5300; font-weight: bold;")
         row.addWidget(label)
         row.addStretch(1)
         self._update_banner_version = latest_version.lstrip("v")
-        open_btn = QPushButton("ダウンロードページを開く")
+        open_btn = QPushButton(tr("ダウンロードページを開く"))
         open_btn.clicked.connect(self._open_download_page_from_banner)
         row.addWidget(open_btn)
         close_btn = QPushButton("×")
         close_btn.setFixedWidth(28)
-        close_btn.setToolTip("閉じる（この版のお知らせは、次からは出しません）")
+        close_btn.setToolTip(tr("閉じる（この版のお知らせは、次からは出しません）"))
         close_btn.clicked.connect(self._close_update_banner_for_good)
         row.addWidget(close_btn)
         self._central_layout.insertWidget(0, banner)
@@ -859,11 +961,11 @@ class OreHighlighterWindow(QMainWindow):
         total = block_count + gui_count + item_count
         if total == 0:
             self.generate_summary_label.setText(
-                "生成予定: まだ何も対象がありません（対象ブロック・GUIアイコン・アイテムのいずれかを設定してください）"
+                tr("生成予定: まだ何も対象がありません（対象ブロック・GUIアイコン・アイテムのいずれかを設定してください）")
             )
         else:
             self.generate_summary_label.setText(
-                f"生成予定: ブロック{block_count}件・GUIアイコン{gui_count}件・アイテムテクスチャ{item_count}件"
+                tr("生成予定: ブロック{0}件・GUIアイコン{1}件・アイテムテクスチャ{2}件", block_count, gui_count, item_count)
             )
 
 
@@ -894,7 +996,7 @@ class OreHighlighterWindow(QMainWindow):
                 self.gui_icon_tab._start_pack_import(path)
             else:
                 self.block_tab.load_textures_folder(path)
-                self.block_tab.set_status(f"ドラッグ&ドロップでフォルダを読み込みました: {path}")
+                self.block_tab.set_status(tr("ドラッグ&ドロップでフォルダを読み込みました: {0}", path))
             event.acceptProposedAction()
             return
 
@@ -911,10 +1013,10 @@ class OreHighlighterWindow(QMainWindow):
                 with zipfile.ZipFile(path, "r") as z:
                     z.extractall(extract_dir)
             except zipfile.BadZipFile:
-                QMessageBox.critical(self, "エラー", "zipファイルとして読み込めませんでした。")
+                QMessageBox.critical(self, tr("エラー"), tr("zipファイルとして読み込めませんでした。"))
                 return
             except Exception as e:
-                QMessageBox.critical(self, "エラー", f"読み込みに失敗しました: {e}")
+                QMessageBox.critical(self, tr("エラー"), tr("読み込みに失敗しました: {0}", e))
                 return
             if current_tab is self.gui_icon_tab:
                 self.gui_icon_tab._start_pack_import(extract_dir)
@@ -924,9 +1026,9 @@ class OreHighlighterWindow(QMainWindow):
                 self.block_tab.import_project(extract_dir)
             else:
                 QMessageBox.information(
-                    self, "インポート",
-                    "zipファイルの読み込みは「読み込み」「ブロックエフェクト」または\n"
-                    "「GUIアイコン編集」タブでドラッグ&ドロップしてください。"
+                    self, tr("インポート"),
+                    tr("zipファイルの読み込みは「読み込み」「ブロックエフェクト」または\n"
+                    "「GUIアイコン編集」タブでドラッグ&ドロップしてください。")
                 )
             event.acceptProposedAction()
             return
@@ -935,23 +1037,23 @@ class OreHighlighterWindow(QMainWindow):
             if current_tab is self.gui_icon_tab:
                 if self.gui_icon_tab._current_variant is None:
                     QMessageBox.information(
-                        self, "インポート", "先にGUIアイコン編集タブでバリアントを選んでください。"
+                        self, tr("インポート"), tr("先にGUIアイコン編集タブでバリアントを選んでください。")
                     )
                 else:
                     self.gui_icon_tab.import_png_path(path)
             elif current_tab is self.item_tab:
                 if self.item_tab._current_filename is None:
                     QMessageBox.information(
-                        self, "インポート",
-                        "先にアイテムテクスチャ編集タブで対象アイテムを1件選んでください。"
+                        self, tr("インポート"),
+                        tr("先にアイテムテクスチャ編集タブで対象アイテムを1件選んでください。")
                     )
                 else:
                     self.item_tab.import_image_path(path)
             else:
                 QMessageBox.information(
-                    self, "インポート",
-                    "画像ファイルは「GUIアイコン編集」または「アイテムテクスチャ編集」タブで、\n"
-                    "対象を選んだ状態でドラッグ&ドロップしてください。"
+                    self, tr("インポート"),
+                    tr("画像ファイルは「GUIアイコン編集」または「アイテムテクスチャ編集」タブで、\n"
+                    "対象を選んだ状態でドラッグ&ドロップしてください。")
                 )
             event.acceptProposedAction()
             return
@@ -978,20 +1080,19 @@ class OreHighlighterWindow(QMainWindow):
         green = "font-size: 13px; font-weight: bold; color: #1f5f3a;"
         if kind == "taken":
             label.setStyleSheet(red)
-            label.setText(f"⚠ 「{name}」という別のパックが出力先にもうあるので、この名前では作れません"
-                          "（「出力設定」タブで名前を変えてください）")
+            label.setText(tr("⚠ 「{0}」という別のパックが出力先にもうあるので、この名前では作れません（「出力設定」タブで名前を変えてください）", name))
             return
         label.setStyleSheet(green)
         if easy.pack_mode == EASY_PACK_EDIT and kind == "self":
-            label.setText(f"📦 今あるパック「{name}」を直しています（作ると、このパックを作り直します）")
+            label.setText(tr("📦 今あるパック「{0}」を直しています（作ると、このパックを作り直します）", name))
         elif easy.pack_mode == EASY_PACK_EDIT:
-            label.setText(f"📦 「{easy._opened_name()}」を開いています → 作ると、新しいパック「{name}」として入れます")
+            label.setText(tr("📦 「{0}」を開いています → 作ると、新しいパック「{1}」として入れます", easy._opened_name(), name))
         else:
-            label.setText(f"🆕 新しいパック「{name}」を作っています")
+            label.setText(tr("🆕 新しいパック「{0}」を作っています", name))
 
     def on_new_pack_clicked(self):
         if self.easy_page.start_new_pack(ask=True):
-            self.block_tab.set_status("新しいパックを作り始めました。")
+            self.block_tab.set_status(tr("新しいパックを作り始めました。"))
 
     def build_edit_pack_menu(self):
         """「今あるパックを直す」のメニュー: 選んだマイクラのパック＋ほかの場所のパック＋バックアップ。"""
@@ -1000,24 +1101,24 @@ class OreHighlighterWindow(QMainWindow):
         packs = easy.list_packs()
         dest_name = self.block_tab.output_destination_name()
         if packs:
-            head = menu.addAction(f"「{dest_name}」のパック" if dest_name else "出力先のパック")
+            head = menu.addAction(tr("「{0}」のパック", dest_name) if dest_name else tr("出力先のパック"))
             head.setEnabled(False)
             for name, path in packs:
                 act = menu.addAction(f"　{name}")
                 act.triggered.connect(lambda _checked=False, p=path: self._open_pack_for_edit(p))
         else:
             empty = menu.addAction(
-                "（「読み込み」タブで使うマイクラを選ぶと、そのマイクラのパックがここに出ます）"
+                tr("（「読み込み」タブで使うマイクラを選ぶと、そのマイクラのパックがここに出ます）")
                 if self.block_tab.mc_target_combo.currentIndex() < 0
-                else "（このマイクラには、まだこのツールで作ったパックがありません）")
+                else tr("（このマイクラには、まだこのツールで作ったパックがありません）"))
             empty.setEnabled(False)
         menu.addSeparator()
-        zip_act = menu.addAction("ほかの場所のパック（zip）を選ぶ…")
+        zip_act = menu.addAction(tr("ほかの場所のパック（zip）を選ぶ…"))
         zip_act.triggered.connect(self.block_tab.on_import_project_zip)
-        folder_act = menu.addAction("ほかの場所のパック（フォルダ）を選ぶ…")
+        folder_act = menu.addAction(tr("ほかの場所のパック（フォルダ）を選ぶ…"))
         folder_act.triggered.connect(self.block_tab.on_import_project_folder)
         menu.addSeparator()
-        easy.build_backup_menu(menu.addMenu("バックアップから戻す"))
+        easy.build_backup_menu(menu.addMenu(tr("バックアップから戻す")))
         return menu
 
     def _open_pack_for_edit(self, path):
@@ -1086,7 +1187,7 @@ class OreHighlighterWindow(QMainWindow):
         if os.path.exists(AUTO_CONFIG_PATH):
             try:
                 self._load_config_from_path(AUTO_CONFIG_PATH)
-                self.block_tab.set_status("前回の設定（使うマイクラ・出力先など）を読み込みました。新しいパックから始めます")
+                self.block_tab.set_status(tr("前回の設定（使うマイクラ・出力先など）を読み込みました。新しいパックから始めます"))
                 with open(AUTO_CONFIG_PATH, "r", encoding="utf-8") as f:
                     saved = json.load(f)
                 self.set_font_choice(saved.get("font_scale", ui_scale.DEFAULT))
@@ -1101,10 +1202,10 @@ class OreHighlighterWindow(QMainWindow):
         if self.easy_page.has_unsaved_content():
             # 次の起動は空の新しいパックから始まるので、パックにしていない内容は使えなくなる
             ret = QMessageBox.question(
-                self, "終了",
-                "まだパックにしていない内容があります。\n"
+                self, tr("終了"),
+                tr("まだパックにしていない内容があります。\n"
                 "次に起動したときは新しいパックから始まるので、この内容は使えなくなります"
-                "（残したいときは、先に「リソースパックを生成」でパックにしてください）。\n\n終了しますか？",
+                "（残したいときは、先に「リソースパックを生成」でパックにしてください）。\n\n終了しますか？"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
@@ -1117,18 +1218,20 @@ class OreHighlighterWindow(QMainWindow):
         except Exception:
             pass
         event.accept()
+        if getattr(self, "_restart_after_close", False):
+            self._start_again()
 
     def on_save_config(self):
-        path, _ = QFileDialog.getSaveFileName(self, "設定を保存", CONFIG_DEFAULT_NAME, "JSON (*.json)")
+        path, _ = QFileDialog.getSaveFileName(self, tr("設定を保存"), CONFIG_DEFAULT_NAME, "JSON (*.json)")
         if not path:
             return
         self.easy_page.flush_choices()
         self._save_config_to_path(path)
         self.easy_page.note_settings_saved()  # 保存した内容は、終了しても失われない
-        self.block_tab.set_status(f"設定を保存しました: {path}")
+        self.block_tab.set_status(tr("設定を保存しました: {0}", path))
 
     def on_load_config(self):
-        path, _ = QFileDialog.getOpenFileName(self, "設定を読み込み", "", "JSON (*.json)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("設定を読み込み"), "", "JSON (*.json)")
         if not path:
             return
         self.load_settings_file(path)
@@ -1136,15 +1239,15 @@ class OreHighlighterWindow(QMainWindow):
     def load_settings_file(self, path):
         """設定ファイルを読み込む。中身が入れ替わるので、まだパックにしていない内容があれば先に確かめる。
         読み込んだ中身は、どのパックとも結びつかない「新しいパック」として扱う（v2.1.15〜）。"""
-        if not self.easy_page.confirm_leave_current("設定ファイルを読み込む"):
+        if not self.easy_page.confirm_leave_current(tr("設定ファイルを読み込む")):
             return False
         try:
             self._load_config_from_path(path)
         except Exception as e:
-            QMessageBox.warning(self, "エラー", f"読み込みに失敗しました: {e}")
+            QMessageBox.warning(self, tr("エラー"), tr("読み込みに失敗しました: {0}", e))
             return False
         self.easy_page.note_settings_loaded()
-        self.block_tab.set_status(f"設定を読み込みました: {path}（新しいパックとして作ります）")
+        self.block_tab.set_status(tr("設定を読み込みました: {0}（新しいパックとして作ります）", path))
         return True
 
 

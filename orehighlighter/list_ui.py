@@ -20,6 +20,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 from PyQt6.QtWidgets import QWidget, QHBoxLayout, QCheckBox, QMessageBox
 from PyQt6.QtCore import pyqtSignal
 
@@ -62,8 +63,8 @@ class EditedFilterBox(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        self.edited_only_checkbox = QCheckBox("編集済みのみ表示")
-        self.unedited_only_checkbox = QCheckBox("未編集のみ表示")
+        self.edited_only_checkbox = QCheckBox(tr("編集済みのみ表示"))
+        self.unedited_only_checkbox = QCheckBox(tr("未編集のみ表示"))
         for cb in (self.edited_only_checkbox, self.unedited_only_checkbox):
             cb.stateChanged.connect(self._on_changed)
             layout.addWidget(cb)
@@ -106,10 +107,7 @@ def confirm_removal(parent, title, count, detail):
     """
     ret = QMessageBox.question(
         parent, title,
-        f"選択した{count}件を削除します。\n\n"
-        f"{detail}\n"
-        "（このすぐ後であれば「削除を元に戻す」ボタンで復元できます）\n\n"
-        "削除しますか？",
+        tr("選択した{0}件を削除します。\n\n{1}\n（このすぐ後であれば「削除を元に戻す」ボタンで復元できます）\n\n削除しますか？", count, detail),
         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         QMessageBox.StandardButton.No,
     )

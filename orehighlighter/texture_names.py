@@ -10,6 +10,8 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照してください。
 """
 
+import i18n
+
 BLOCK_NAME_JA = {
     # ---- 鉱石（オーバーワールド） ----
     "coal_ore": "石炭鉱石",
@@ -155,4 +157,9 @@ def block_jp_name(filename: str):
     if filename is None:
         return None
     base = filename[:-4] if filename.lower().endswith(".png") else filename
-    return BLOCK_NAME_JA.get(base)
+    ja = BLOCK_NAME_JA.get(base)
+    if ja is None or i18n.is_japanese():
+        return ja
+    # 日本語以外: 言語パックに訳があればそれを、無ければファイル名から作る（例: Diamond Ore）
+    translated = i18n.tr(ja)
+    return translated if translated != ja else base.replace("_", " ").title()

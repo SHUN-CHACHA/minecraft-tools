@@ -23,6 +23,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 import datetime
 import os
 import shutil
@@ -38,12 +39,12 @@ def ask_import_mode(parent, text):
     戻り値: "backup_then_replace" / "merge" / "replace" / None(キャンセル)"""
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Question)
-    box.setWindowTitle("読み込み方法の選択")
+    box.setWindowTitle(tr("読み込み方法の選択"))
     box.setText(text)
-    backup_btn = box.addButton("保存してから読み込む", QMessageBox.ButtonRole.AcceptRole)
-    merge_btn = box.addButton("既存データを残したまま読み込む（マージ）", QMessageBox.ButtonRole.AcceptRole)
-    replace_btn = box.addButton("全部置き換える", QMessageBox.ButtonRole.DestructiveRole)
-    cancel_btn = box.addButton("キャンセル", QMessageBox.ButtonRole.RejectRole)
+    backup_btn = box.addButton(tr("保存してから読み込む"), QMessageBox.ButtonRole.AcceptRole)
+    merge_btn = box.addButton(tr("既存データを残したまま読み込む（マージ）"), QMessageBox.ButtonRole.AcceptRole)
+    replace_btn = box.addButton(tr("全部置き換える"), QMessageBox.ButtonRole.DestructiveRole)
+    cancel_btn = box.addButton(tr("キャンセル"), QMessageBox.ButtonRole.RejectRole)
     box.setDefaultButton(cancel_btn)
     box.exec()
     clicked = box.clickedButton()
@@ -61,11 +62,11 @@ def ask_backup_save_mode(parent, text):
     戻り値: "rename" / "overwrite" / None(キャンセル)"""
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Question)
-    box.setWindowTitle("バックアップの保存方法")
+    box.setWindowTitle(tr("バックアップの保存方法"))
     box.setText(text)
-    rename_btn = box.addButton("別名で保存（日付を付けて両方残す）", QMessageBox.ButtonRole.AcceptRole)
-    overwrite_btn = box.addButton("上書き（同じパック名で既存を置き換え）", QMessageBox.ButtonRole.AcceptRole)
-    cancel_btn = box.addButton("キャンセル", QMessageBox.ButtonRole.RejectRole)
+    rename_btn = box.addButton(tr("別名で保存（日付を付けて両方残す）"), QMessageBox.ButtonRole.AcceptRole)
+    overwrite_btn = box.addButton(tr("上書き（同じパック名で既存を置き換え）"), QMessageBox.ButtonRole.AcceptRole)
+    cancel_btn = box.addButton(tr("キャンセル"), QMessageBox.ButtonRole.RejectRole)
     box.setDefaultButton(cancel_btn)
     box.exec()
     clicked = box.clickedButton()
@@ -138,7 +139,7 @@ def run_backup_export(parent, *, has_content, pack_name, output_dir, write_pack,
         return True
 
     if not output_dir:
-        QMessageBox.warning(parent, "出力先未設定", missing_output_message)
+        QMessageBox.warning(parent, tr("出力先未設定"), missing_output_message)
         return False
 
     save_mode = ask_backup_save_mode(parent, confirm_text)
@@ -149,7 +150,7 @@ def run_backup_export(parent, *, has_content, pack_name, output_dir, write_pack,
     try:
         result = write_pack(pack_root)
     except Exception as e:
-        QMessageBox.critical(parent, "エラー", f"バックアップの保存に失敗しました: {e}{error_hint}")
+        QMessageBox.critical(parent, tr("エラー"), tr("バックアップの保存に失敗しました: {0}{1}", e, error_hint))
         return False
 
     # pack_root フォルダはzip化後に削除されているので、

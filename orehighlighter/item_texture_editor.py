@@ -29,6 +29,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照してください。
 """
 
+from i18n import tr
 import os
 import io
 import base64
@@ -78,13 +79,11 @@ def validate_item_image(img: Image.Image, required_size: int = REQUIRED_ITEM_IMA
     w, h = img.size
     if w != h:
         return False, (
-            f"画像が正方形ではありません（{w}×{h}px）。\n"
-            f"{required_size}×{required_size}pxの正方形画像を用意してください。"
+            tr("画像が正方形ではありません（{0}×{1}px）。\n{2}×{3}pxの正方形画像を用意してください。", w, h, required_size, required_size)
         )
     if w > required_size:
         return False, (
-            f"画像が大きすぎます（{w}×{h}px）。\n"
-            f"{required_size}×{required_size}px以下の正方形画像を用意してください。"
+            tr("画像が大きすぎます（{0}×{1}px）。\n{2}×{3}px以下の正方形画像を用意してください。", w, h, required_size, required_size)
         )
     return True, img
 
@@ -157,8 +156,8 @@ class ItemTextureEditorTab(QWidget):
         # ---- 左: アイテムテクスチャ一覧 ----
         left = QVBoxLayout()
         header_row = QHBoxLayout()
-        header_row.addWidget(HeadingLabel("アイテムテクスチャ一覧"))
-        dnd_badge = QLabel("📥 D&D対応：jar / フォルダ / PNG")
+        header_row.addWidget(HeadingLabel(tr("アイテムテクスチャ一覧")))
+        dnd_badge = QLabel(tr("📥 D&D対応：jar / フォルダ / PNG"))
         dnd_badge.setStyleSheet(
             "background: #2f77d8; color: white; font-size: 12px; font-weight: bold;"
             "border-radius: 8px; padding: 2px 8px;"
@@ -166,14 +165,14 @@ class ItemTextureEditorTab(QWidget):
         header_row.addWidget(dnd_badge)
         header_row.addStretch(1)
         left.addLayout(header_row)
-        left.addWidget(hint_label("※●は編集済み"))
-        self.items_dir_label = QLabel("フォルダ: 未選択（「読み込み」タブでjar/フォルダを読み込んでください）")
+        left.addWidget(hint_label(tr("※●は編集済み")))
+        self.items_dir_label = QLabel(tr("フォルダ: 未選択（「読み込み」タブでjar/フォルダを読み込んでください）"))
         self.items_dir_label.setWordWrap(True)
         self.items_dir_label.setStyleSheet("font-size: 13px; color: #666;")
         left.addWidget(self.items_dir_label)
 
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("アイテム名で絞り込み（例: pickaxe）")
+        self.search_box.setPlaceholderText(tr("アイテム名で絞り込み（例: pickaxe）"))
         self.search_box.textChanged.connect(self._reload_browse_list)
         left.addWidget(self.search_box)
 
@@ -190,7 +189,7 @@ class ItemTextureEditorTab(QWidget):
         left.addWidget(self.browse_list)
 
         browse_preview_row = QHBoxLayout()
-        browse_preview_row.addWidget(QLabel("プレビュー:"))
+        browse_preview_row.addWidget(QLabel(tr("プレビュー:")))
         self.browse_preview = QLabel("―")
         self.browse_preview.setFixedSize(48, 48)
         self.browse_preview.setStyleSheet(
@@ -202,7 +201,7 @@ class ItemTextureEditorTab(QWidget):
         browse_preview_row.addStretch(1)
         left.addLayout(browse_preview_row)
 
-        add_btn = QPushButton("→ 対象アイテムに追加")
+        add_btn = QPushButton(tr("→ 対象アイテムに追加"))
         add_btn.clicked.connect(self._on_add_targets)
         left.addWidget(add_btn)
 
@@ -210,19 +209,19 @@ class ItemTextureEditorTab(QWidget):
 
         # ---- 中央: 対象アイテム一覧 ----
         mid = QVBoxLayout()
-        mid.addWidget(HeadingLabel("対象アイテム（外部PNG画像・エフェクト対象）"))
-        mid.addWidget(hint_label("※●は設定済み"))
+        mid.addWidget(HeadingLabel(tr("対象アイテム（外部PNG画像・エフェクト対象）")))
+        mid.addWidget(hint_label(tr("※●は設定済み")))
         self.target_list = QListWidget()
         self.target_list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.target_list.itemSelectionChanged.connect(self._on_target_selected)
         mid.addWidget(self.target_list, 1)
 
-        remove_btn = QPushButton("選択を削除")
+        remove_btn = QPushButton(tr("選択を削除"))
         remove_btn.clicked.connect(self._on_remove_targets)
         mid.addWidget(remove_btn)
 
-        self.undo_remove_targets_btn = QPushButton("削除を元に戻す")
-        self.undo_remove_targets_btn.setToolTip("直前の「選択を削除」だけを取り消せます（1回分のみ）")
+        self.undo_remove_targets_btn = QPushButton(tr("削除を元に戻す"))
+        self.undo_remove_targets_btn.setToolTip(tr("直前の「選択を削除」だけを取り消せます（1回分のみ）"))
         self.undo_remove_targets_btn.clicked.connect(self._on_undo_remove_targets)
         mid.addWidget(self.undo_remove_targets_btn)
         # 直近1回分の削除を覚えておく共通の入れ物（ボタンの有効/無効も面倒を見る）
@@ -231,7 +230,7 @@ class ItemTextureEditorTab(QWidget):
         # アニメーションプレビューは中央列の下に置く。右列（編集エリア）に置くと
         # エフェクト設定の下までスクロールしないと見えず、設定を変えながら結果を
         # 確かめにくかったため。
-        preview_group = QGroupBox("アニメーションプレビュー")
+        preview_group = QGroupBox(tr("アニメーションプレビュー"))
         preview_layout = QVBoxLayout(preview_group)
         self.effect_preview_label = QLabel(self.PREVIEW_PLACEHOLDER)
         self.effect_preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -255,7 +254,7 @@ class ItemTextureEditorTab(QWidget):
 
         # ---- 右: 編集エリア ----
         right = QVBoxLayout()
-        self.editing_label = QLabel("（左の一覧から対象アイテムを選んでください）")
+        self.editing_label = QLabel(tr("（左の一覧から対象アイテムを選んでください）"))
         self.editing_label.setStyleSheet("font-weight:bold;")
         self.editing_label.setWordWrap(True)
         right.addWidget(self.editing_label)
@@ -263,7 +262,7 @@ class ItemTextureEditorTab(QWidget):
         preview_row = QHBoxLayout()
 
         orig_col = QVBoxLayout()
-        orig_col.addWidget(QLabel("オリジナル"))
+        orig_col.addWidget(QLabel(tr("オリジナル")))
         self.original_preview = QLabel("―")
         self.original_preview.setFixedSize(96, 96)
         self.original_preview.setStyleSheet(
@@ -275,8 +274,8 @@ class ItemTextureEditorTab(QWidget):
         preview_row.addLayout(orig_col)
 
         custom_col = QVBoxLayout()
-        custom_col.addWidget(QLabel("外部PNG画像（任意）"))
-        self.custom_preview = QLabel("未設定\n（オリジナルを使用）")
+        custom_col.addWidget(QLabel(tr("外部PNG画像（任意）")))
+        self.custom_preview = QLabel(tr("未設定\n（オリジナルを使用）"))
         self.custom_preview.setFixedSize(96, 96)
         self.custom_preview.setWordWrap(True)  # 文字を大きくしても、枠からはみ出さないように折り返す
         self.custom_preview.setStyleSheet(
@@ -293,15 +292,15 @@ class ItemTextureEditorTab(QWidget):
         notice_col = QVBoxLayout()
         notice_col.addStretch(1)
         self.notice_btn = NoticeButton(notices=[
-            "外部PNG画像は<b>「正方形・512×512px以下」</b>のみ受け付けます"
-            "（それ以外は取り込めません）。自動クロップ・自動縮小は行いません。",
-            "輪郭の半透明ピクセルは、取り込み時に自動で透明/不透明のどちらかに"
-            "振り分けられます（手に持った際の3D表示の崩れ防止）。",
-            "高解像度の画像は、手に持った際の3D表示が崩れる場合があります。"
-            "気になる場合は<b>64px以下</b>で用意することを推奨します。",
-            "参考：Minecraftのテクスチャは基本的に<b>「2のべき乗」の正方形"
+            tr("外部PNG画像は<b>「正方形・512×512px以下」</b>のみ受け付けます"
+            "（それ以外は取り込めません）。自動クロップ・自動縮小は行いません。"),
+            tr("輪郭の半透明ピクセルは、取り込み時に自動で透明/不透明のどちらかに"
+            "振り分けられます（手に持った際の3D表示の崩れ防止）。"),
+            tr("高解像度の画像は、手に持った際の3D表示が崩れる場合があります。"
+            "気になる場合は<b>64px以下</b>で用意することを推奨します。"),
+            tr("参考：Minecraftのテクスチャは基本的に<b>「2のべき乗」の正方形"
             "（16, 32, 64, 128, 256, 512…）</b>で作られています。"
-            "それ以外のサイズは正しく読み込まれない原因になることがあります。",
+            "それ以外のサイズは正しく読み込まれない原因になることがあります。"),
         ])
         notice_col.addWidget(self.notice_btn)
         notice_col.addStretch(1)
@@ -310,19 +309,19 @@ class ItemTextureEditorTab(QWidget):
         preview_row.addStretch(1)
         right.addLayout(preview_row)
 
-        self.choose_btn = QPushButton("外部PNG画像を選ぶ...")
+        self.choose_btn = QPushButton(tr("外部PNG画像を選ぶ..."))
         self.choose_btn.clicked.connect(self._on_choose_image)
         right.addWidget(self.choose_btn)
 
-        self.pixel_edit_btn = QPushButton("ドット絵エディタで編集する...")
+        self.pixel_edit_btn = QPushButton(tr("ドット絵エディタで編集する..."))
         self.pixel_edit_btn.setToolTip(
-            "ゼロから描く、または取り込んだ外部PNGをそのまま手直しする、\n"
-            "どちらにも使えるドット絵エディタを開きます。"
+            tr("ゼロから描く、または取り込んだ外部PNGをそのまま手直しする、\n"
+            "どちらにも使えるドット絵エディタを開きます。")
         )
         self.pixel_edit_btn.clicked.connect(self._on_open_pixel_editor)
         right.addWidget(self.pixel_edit_btn)
 
-        self.clear_image_btn = QPushButton("外部PNG画像を解除（オリジナルに戻す）")
+        self.clear_image_btn = QPushButton(tr("外部PNG画像を解除（オリジナルに戻す）"))
         self.clear_image_btn.clicked.connect(self._on_clear_image)
         right.addWidget(self.clear_image_btn)
 
@@ -338,7 +337,7 @@ class ItemTextureEditorTab(QWidget):
         # エフェクト設定のフォームは、ブロックエフェクトタブと共通の
         # EffectSettingsPanel に一本化した（以前は両タブで別々に組み立てていた）。
         self.effect_panel = EffectSettingsPanel(
-            "エフェクト設定（任意・ブロックエフェクトと同じ仕組み）",
+            tr("エフェクト設定（任意・ブロックエフェクトと同じ仕組み）"),
             EFFECT_KEYS, DEFAULT_ITEM_SETTINGS,
         )
         self.effect_panel.changed.connect(self._on_effect_param_changed)
@@ -366,9 +365,9 @@ class ItemTextureEditorTab(QWidget):
     def set_items_dir(self, path):
         self.items_dir = path
         if path:
-            self.items_dir_label.setText(f"フォルダ: {path}")
+            self.items_dir_label.setText(tr("フォルダ: {0}", path))
         else:
-            self.items_dir_label.setText("フォルダ: 未選択（「読み込み」タブでjar/フォルダを読み込んでください）")
+            self.items_dir_label.setText(tr("フォルダ: 未選択（「読み込み」タブでjar/フォルダを読み込んでください）"))
         self._reload_browse_list()
 
     def _reload_browse_list(self, *_args):
@@ -443,10 +442,10 @@ class ItemTextureEditorTab(QWidget):
             return
 
         if not list_ui.confirm_removal(
-            self, "対象アイテムの削除", len(selected_rows),
-            "差し替え画像・エフェクト設定もすべて消えます。パックを生成済みで、\n"
+            self, tr("対象アイテムの削除"), len(selected_rows),
+            tr("差し替え画像・エフェクト設定もすべて消えます。パックを生成済みで、\n"
             "そのzipが手元に残っていれば画像を復元できる場合がありますが、\n"
-            "それ以外に復元手段はありません。",
+            "それ以外に復元手段はありません。"),
         ):
             return
 
@@ -540,13 +539,13 @@ class ItemTextureEditorTab(QWidget):
     def _populate_editor_for(self, entry):
         """指定した対象アイテム1件の内容（オリジナル/外部PNGプレビュー・エフェクト設定）を
         編集エリアに反映する。単一選択時、および再選択による状態復元時に呼ぶ。"""
-        self.editing_label.setText(f'編集中: {entry["filename"]}')
+        self.editing_label.setText(tr("編集中: {0}", entry["filename"]))
 
         try:
             orig_img = Image.open(entry["path"]).convert("RGBA")
             self.original_preview.setPixmap(pil_to_qpixmap(orig_img, 96))
         except Exception:
-            self.original_preview.setText("読み込み\n失敗")
+            self.original_preview.setText(tr("読み込み\n失敗"))
             self.original_preview.setPixmap(QPixmap())
 
         cfg = self._get_or_create_config(entry["filename"])
@@ -554,7 +553,7 @@ class ItemTextureEditorTab(QWidget):
         if custom is not None:
             self.custom_preview.setPixmap(pil_to_qpixmap(custom, 96))
         else:
-            self.custom_preview.setText("未設定\n（オリジナルを使用）")
+            self.custom_preview.setText(tr("未設定\n（オリジナルを使用）"))
             self.custom_preview.setPixmap(QPixmap())
 
         self._set_editor_enabled(True)
@@ -576,10 +575,10 @@ class ItemTextureEditorTab(QWidget):
         if not entries:
             self._current_filename = None
             self._effect_target_filenames = []
-            self.editing_label.setText("（左の一覧から対象アイテムを選んでください）")
+            self.editing_label.setText(tr("（左の一覧から対象アイテムを選んでください）"))
             self.original_preview.setText("―")
             self.original_preview.setPixmap(QPixmap())
-            self.custom_preview.setText("未設定\n（オリジナルを使用）")
+            self.custom_preview.setText(tr("未設定\n（オリジナルを使用）"))
             self.custom_preview.setPixmap(QPixmap())
             self._set_editor_enabled(False)
             self._set_single_item_actions_enabled(False)
@@ -597,10 +596,10 @@ class ItemTextureEditorTab(QWidget):
         # ---- 複数選択：エフェクト設定のみ一括で編集できるようにする ----
         self._current_filename = None
         self._effect_target_filenames = [e["filename"] for e in entries]
-        self.editing_label.setText(f"編集中: {len(entries)}件を一括編集（エフェクトのみ）")
-        self.original_preview.setText("（複数選択中）")
+        self.editing_label.setText(tr("編集中: {0}件を一括編集（エフェクトのみ）", len(entries)))
+        self.original_preview.setText(tr("（複数選択中）"))
         self.original_preview.setPixmap(QPixmap())
-        self.custom_preview.setText("（複数選択中）\n個別に設定してください")
+        self.custom_preview.setText(tr("（複数選択中）\n個別に設定してください"))
         self.custom_preview.setPixmap(QPixmap())
         self._set_single_item_actions_enabled(False)
         self._set_editor_enabled(True)
@@ -629,10 +628,10 @@ class ItemTextureEditorTab(QWidget):
 
     def _on_choose_image(self):
         if not self._current_filename:
-            QMessageBox.information(self, "アイテム未選択", "先に対象アイテムを一覧から選んでください。")
+            QMessageBox.information(self, tr("アイテム未選択"), tr("先に対象アイテムを一覧から選んでください。"))
             return
         path, _ = QFileDialog.getOpenFileName(
-            self, "外部PNG画像を選択", "", "画像ファイル (*.png *.jpg *.jpeg *.bmp *.gif)"
+            self, tr("外部PNG画像を選択"), "", tr("画像ファイル (*.png *.jpg *.jpeg *.bmp *.gif)")
         )
         if not path:
             return
@@ -646,12 +645,12 @@ class ItemTextureEditorTab(QWidget):
         try:
             img = Image.open(path)
         except Exception as e:
-            QMessageBox.critical(self, "エラー", f"画像を読み込めませんでした: {e}")
+            QMessageBox.critical(self, tr("エラー"), tr("画像を読み込めませんでした: {0}", e))
             return False
 
         ok, result = validate_item_image(img)
         if not ok:
-            QMessageBox.warning(self, "画像を受け付けられません", result)
+            QMessageBox.warning(self, tr("画像を受け付けられません"), result)
             return False
 
         result = binarize_alpha(result)
@@ -665,12 +664,12 @@ class ItemTextureEditorTab(QWidget):
         self._effect_target_filenames = [filename]
         self._reselect_current()
         self._auto_preview_timer.start()
-        self.status_label.setText(f"「{filename}」に画像を反映しました。")
+        self.status_label.setText(tr("「{0}」に画像を反映しました。", filename))
         return True
 
     def _on_open_pixel_editor(self):
         if not self._current_filename:
-            QMessageBox.information(self, "アイテム未選択", "先に対象アイテムを一覧から選んでください。")
+            QMessageBox.information(self, tr("アイテム未選択"), tr("先に対象アイテムを一覧から選んでください。"))
             return
 
         filename = self._current_filename
@@ -698,8 +697,8 @@ class ItemTextureEditorTab(QWidget):
                 default_size = original_image.width
             default_text = str(default_size) if str(default_size) in options else "64"
             text, ok = QInputDialog.getItem(
-                self, "作業解像度を選択",
-                "ドット絵の作業解像度を選んでください（後から変更はできません）:",
+                self, tr("作業解像度を選択"),
+                tr("ドット絵の作業解像度を選んでください（後から変更はできません）:"),
                 options, options.index(default_text), False
             )
             if not ok:
@@ -721,7 +720,7 @@ class ItemTextureEditorTab(QWidget):
             self._current_filename = filename
             self._reselect_current()
             self._auto_preview_timer.start()
-            self.status_label.setText(f"「{filename}」の絵を反映しました。")
+            self.status_label.setText(tr("「{0}」の絵を反映しました。", filename))
 
     def _on_clear_image(self):
         if not self._current_filename:
@@ -730,13 +729,13 @@ class ItemTextureEditorTab(QWidget):
         cfg = self.item_configs.get(filename)
         if cfg:
             cfg["custom_image"] = None
-        self.custom_preview.setText("未設定\n（オリジナルを使用）")
+        self.custom_preview.setText(tr("未設定\n（オリジナルを使用）"))
         self.custom_preview.setPixmap(QPixmap())
         self._refresh_target_list()
         self._current_filename = filename
         self._reselect_current()
         self._auto_preview_timer.start()
-        self.status_label.setText(f"「{filename}」の外部PNG画像を解除しました（オリジナルに戻しました）。")
+        self.status_label.setText(tr("「{0}」の外部PNG画像を解除しました（オリジナルに戻しました）。", filename))
 
     # ------------------------------------------------------------------
     # エフェクト生成・プレビュー
@@ -761,7 +760,7 @@ class ItemTextureEditorTab(QWidget):
         return None
 
     PREVIEW_BOX_SIZE = 200
-    PREVIEW_PLACEHOLDER = "対象アイテムを選ぶと、ここに見た目が表示されます"
+    PREVIEW_PLACEHOLDER = tr("対象アイテムを選ぶと、ここに見た目が表示されます")
 
     def _preview_filename(self):
         """プレビューするアイテム。複数選択中は、最初に選んだもの（エディタに表示している代表）。"""
@@ -793,7 +792,7 @@ class ItemTextureEditorTab(QWidget):
         filename = self._preview_filename()
         if not filename:
             if not quiet:
-                QMessageBox.information(self, "プレビュー", "対象アイテムを選択してください")
+                QMessageBox.information(self, tr("プレビュー"), tr("対象アイテムを選択してください"))
             return
 
         cfg = self._get_or_create_config(filename)
@@ -801,9 +800,9 @@ class ItemTextureEditorTab(QWidget):
         if base_img is None:
             if quiet:
                 self._stop_current_movie()
-                self.effect_preview_label.setText("元になる画像を読み込めませんでした")
+                self.effect_preview_label.setText(tr("元になる画像を読み込めませんでした"))
             else:
-                QMessageBox.warning(self, "エラー", "元になる画像を読み込めませんでした。")
+                QMessageBox.warning(self, tr("エラー"), tr("元になる画像を読み込めませんでした。"))
             return
 
         frames = self._generate_frames_for(base_img, cfg)

@@ -13,6 +13,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 from PyQt6.QtWidgets import (
     QGroupBox, QFormLayout, QComboBox, QSpinBox, QDoubleSpinBox,
     QPushButton, QColorDialog
@@ -59,81 +60,81 @@ class EffectSettingsPanel(QGroupBox):
                     name = EC.display_name(EC.NONE)
                 self.body_combo.addItem(name, body)
         self.body_combo.currentIndexChanged.connect(self._on_body_changed)
-        form.addRow("中身の光り方" if self._has_border else "エフェクト種類", self.body_combo)
+        form.addRow(tr("中身の光り方") if self._has_border else tr("エフェクト種類"), self.body_combo)
 
         self.border_combo = QComboBox()
         for border in EC.BORDER_KEYS:
             if border in borders:
                 self.border_combo.addItem(EC.BORDER_NAMES[border], border)
         self.border_combo.currentIndexChanged.connect(self._emit_changed)
-        form.addRow("枠線", self.border_combo)
+        form.addRow(tr("枠線"), self.border_combo)
         form.setRowVisible(self.border_combo, self._has_border)
 
         self.frame_count_spin = QSpinBox()
         self.frame_count_spin.setRange(2, 64)
         self.frame_count_spin.setValue(self._defaults["frame_count"])
         self.frame_count_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("フレーム数（レインボー）", self.frame_count_spin)
+        form.addRow(tr("フレーム数（レインボー）"), self.frame_count_spin)
 
         self.frametime_spin = QSpinBox()
         self.frametime_spin.setRange(1, 40)
         self.frametime_spin.setValue(self._defaults["frametime"])
         self.frametime_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("1コマの表示時間 (tick)", self.frametime_spin)
+        form.addRow(tr("1コマの表示時間 (tick)"), self.frametime_spin)
 
         self.thickness_spin = QSpinBox()
         self.thickness_spin.setRange(1, 3)
         self.thickness_spin.setValue(self._defaults["thickness"])
         self.thickness_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("枠線の太さ (px)", self.thickness_spin)
+        form.addRow(tr("枠線の太さ (px)"), self.thickness_spin)
 
         self.border_saturation_spin = QDoubleSpinBox()
         self.border_saturation_spin.setRange(0.0, 1.0)
         self.border_saturation_spin.setSingleStep(0.1)
         self.border_saturation_spin.setValue(self._defaults["border_saturation"])
         self.border_saturation_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("枠線の彩度", self.border_saturation_spin)
+        form.addRow(tr("枠線の彩度"), self.border_saturation_spin)
 
         self.border_brightness_spin = QDoubleSpinBox()
         self.border_brightness_spin.setRange(0.0, 1.0)
         self.border_brightness_spin.setSingleStep(0.1)
         self.border_brightness_spin.setValue(self._defaults["border_brightness"])
         self.border_brightness_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("枠線の明るさ", self.border_brightness_spin)
+        form.addRow(tr("枠線の明るさ"), self.border_brightness_spin)
 
         # 「枠線」（固定色）で使う色。「レインボー＋枠線」「枠線（レインボー）」は
         # 上の彩度・明るさから毎フレーム自動で色を決めるので、こちらは使わない。
         self.border_color_btn = QPushButton()
         self.border_color_btn.clicked.connect(self.on_choose_border_color)
         self._update_border_color_button()
-        form.addRow("枠線の色（固定色）", self.border_color_btn)
+        form.addRow(tr("枠線の色（固定色）"), self.border_color_btn)
 
         self.gradient_band_count_spin = QSpinBox()
         self.gradient_band_count_spin.setRange(1, 12)
         self.gradient_band_count_spin.setValue(self._defaults["gradient_band_count"])
         self.gradient_band_count_spin.setToolTip(
-            "絵の対角線の中に、虹色の帯を何本並べるか。多いほど帯が細かくなります。"
+            tr("絵の対角線の中に、虹色の帯を何本並べるか。多いほど帯が細かくなります。")
         )
         self.gradient_band_count_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("帯の本数（斜めグラデ）", self.gradient_band_count_spin)
+        form.addRow(tr("帯の本数（斜めグラデ）"), self.gradient_band_count_spin)
 
         self.gradient_transparency_spin = QDoubleSpinBox()
         self.gradient_transparency_spin.setRange(0.0, 1.0)
         self.gradient_transparency_spin.setSingleStep(0.1)
         self.gradient_transparency_spin.setValue(self._defaults["gradient_transparency"])
         self.gradient_transparency_spin.setToolTip(
-            "値を上げるほど、元の絵の模様（陰影）が透けて見えるようになります"
-            "（虹色の主張はその分弱まります）。0なら虹色で完全に上書きします。"
+            tr("値を上げるほど、元の絵の模様（陰影）が透けて見えるようになります"
+            "（虹色の主張はその分弱まります）。0なら虹色で完全に上書きします。")
         )
         self.gradient_transparency_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("透過度（斜めグラデ）", self.gradient_transparency_spin)
+        form.addRow(tr("透過度（斜めグラデ）"), self.gradient_transparency_spin)
 
         self.dark_factor_spin = QDoubleSpinBox()
         self.dark_factor_spin.setRange(0.0, 1.0)
         self.dark_factor_spin.setSingleStep(0.05)
         self.dark_factor_spin.setValue(self._defaults["dark_factor"])
         self.dark_factor_spin.valueChanged.connect(self._emit_changed)
-        form.addRow("点滅時の暗さ", self.dark_factor_spin)
+        form.addRow(tr("点滅時の暗さ"), self.dark_factor_spin)
 
         self._all_widgets = (
             self.body_combo, self.border_combo, self.frame_count_spin, self.frametime_spin,
@@ -298,7 +299,7 @@ class EffectSettingsPanel(QGroupBox):
         )
 
     def on_choose_border_color(self):
-        chosen = QColorDialog.getColor(QColor(self._border_color), self, "枠線の色を選択")
+        chosen = QColorDialog.getColor(QColor(self._border_color), self, tr("枠線の色を選択"))
         if not chosen.isValid():
             return
         self._border_color = EC.rgb_to_hex(chosen.red(), chosen.green(), chosen.blue())

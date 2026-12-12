@@ -15,6 +15,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 import json
 import os
 import zipfile
@@ -36,33 +37,33 @@ from effect_catalog import DEFAULT_BLOCK_SETTINGS
 # 鉱石の選択肢（表示名, その鉱石のテクスチャ名, 最初からチェックを入れるか）。
 # 深層岩版などはまとめて1つのチェックにする。
 ORE_GROUPS = [
-    ("ダイヤモンド", ["diamond_ore", "deepslate_diamond_ore"], True),
-    ("古代の残骸", ["ancient_debris_side", "ancient_debris_top"], True),
-    ("エメラルド", ["emerald_ore", "deepslate_emerald_ore"], True),
-    ("金", ["gold_ore", "deepslate_gold_ore"], True),
-    ("鉄", ["iron_ore", "deepslate_iron_ore"], True),
-    ("レッドストーン", ["redstone_ore", "deepslate_redstone_ore"], False),
-    ("ラピスラズリ", ["lapis_ore", "deepslate_lapis_ore"], False),
-    ("銅", ["copper_ore", "deepslate_copper_ore"], False),
-    ("石炭", ["coal_ore", "deepslate_coal_ore"], False),
-    ("ネザー金・クォーツ", ["nether_gold_ore", "nether_quartz_ore"], False),
+    (tr("ダイヤモンド"), ["diamond_ore", "deepslate_diamond_ore"], True),
+    (tr("古代の残骸"), ["ancient_debris_side", "ancient_debris_top"], True),
+    (tr("エメラルド"), ["emerald_ore", "deepslate_emerald_ore"], True),
+    (tr("金"), ["gold_ore", "deepslate_gold_ore"], True),
+    (tr("鉄"), ["iron_ore", "deepslate_iron_ore"], True),
+    (tr("レッドストーン"), ["redstone_ore", "deepslate_redstone_ore"], False),
+    (tr("ラピスラズリ"), ["lapis_ore", "deepslate_lapis_ore"], False),
+    (tr("銅"), ["copper_ore", "deepslate_copper_ore"], False),
+    (tr("石炭"), ["coal_ore", "deepslate_coal_ore"], False),
+    (tr("ネザー金・クォーツ"), ["nether_gold_ore", "nether_quartz_ore"], False),
 ]
 ALL_ORE_FILES = {f"{n}.png" for _label, names, _on in ORE_GROUPS for n in names}
 
 # 光り方の選択肢（エフェクト, 表示名, ひとこと説明）
 EFFECT_CHOICES = [
-    (EC.RAINBOW_OUTLINE, "虹色＋枠線", "おすすめ。いちばん見つけやすい"),
-    (EC.OUTLINE_RAINBOW, "枠線だけ", "元の見た目に、色の変わる枠"),
-    (EC.BLINK, "点滅", "暗くなったり明るくなったり"),
+    (EC.RAINBOW_OUTLINE, tr("虹色＋枠線"), tr("おすすめ。いちばん見つけやすい")),
+    (EC.OUTLINE_RAINBOW, tr("枠線だけ"), tr("元の見た目に、色の変わる枠")),
+    (EC.BLINK, tr("点滅"), tr("暗くなったり明るくなったり")),
 ]
 CHOICE_KEYS = {key for key, _name, _desc in EFFECT_CHOICES}
 
 # かんたんモードでは選べないが、見本だけ見せる光り方（v2.1.12〜）。
 # 似た見た目のものが並ぶと迷うので選択肢は3つのままにし、残りは「くわしく設定」で選んでもらう。
 OTHER_EFFECTS = [
-    (EC.RAINBOW, "レインボー"),
-    (EC.RAINBOW_GRADIENT, "斜めグラデ"),
-    (EC.OUTLINE, "枠線（好きな色）"),
+    (EC.RAINBOW, tr("レインボー")),
+    (EC.RAINBOW_GRADIENT, tr("斜めグラデ")),
+    (EC.OUTLINE, tr("枠線（好きな色）")),
 ]
 OTHER_PREVIEW_PX = 40
 
@@ -207,7 +208,7 @@ class EasyModeTab(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         outer.addWidget(scroll)
 
-        lead = QLabel("上から順に選んで、緑のボタンを押すだけで、鉱石が光って見えるリソースパックができます。")
+        lead = QLabel(tr("上から順に選んで、緑のボタンを押すだけで、鉱石が光って見えるリソースパックができます。"))
         lead.setWordWrap(True)
         lead.setStyleSheet("font-size: 14px; color: #444;")
         layout.addWidget(lead)
@@ -217,7 +218,7 @@ class EasyModeTab(QWidget):
         layout.addWidget(self._build_ore_card())
         layout.addWidget(self._build_effect_card())
 
-        self.generate_btn = QPushButton("⛏ パックを作ってマイクラに入れる")
+        self.generate_btn = QPushButton(tr("⛏ パックを作ってマイクラに入れる"))
         self.generate_btn.setObjectName("easyGenerateButton")
         self.generate_btn.setStyleSheet(GENERATE_STYLE)
         self.generate_btn.clicked.connect(self.on_generate_clicked)
@@ -229,8 +230,8 @@ class EasyModeTab(QWidget):
         layout.addWidget(self.status_label)
 
         more = QLabel(
-            "ブロックを細かく選ぶ・光り方の細かい調整・ハートや照準などのアイコンやアイテムの絵を描く、"
-            "といったことは、右上の「くわしく設定」でできます。ここで選んだ内容は、くわしく設定にも引き継がれます。"
+            tr("ブロックを細かく選ぶ・光り方の細かい調整・ハートや照準などのアイコンやアイテムの絵を描く、"
+            "といったことは、右上の「くわしく設定」でできます。ここで選んだ内容は、くわしく設定にも引き継がれます。")
         )
         more.setWordWrap(True)
         more.setStyleSheet(HINT_STYLE)
@@ -265,14 +266,14 @@ class EasyModeTab(QWidget):
         return card, lay
 
     def _build_minecraft_card(self):
-        card, lay = self._card("1. 使うマイクラを選ぶ", "このPCで見つかったマイクラから選んでください。")
+        card, lay = self._card(tr("1. 使うマイクラを選ぶ"), tr("このPCで見つかったマイクラから選んでください。"))
         row = QHBoxLayout()
         self.mc_combo = QComboBox()
         self.mc_combo.setMinimumHeight(30)
         self.mc_combo.setStyleSheet("font-size: 14px;")
         self.mc_combo.activated.connect(self.on_mc_chosen)
         row.addWidget(self.mc_combo, 1)
-        self.rescan_btn = QPushButton("探し直す")
+        self.rescan_btn = QPushButton(tr("探し直す"))
         self.rescan_btn.clicked.connect(self.on_rescan)
         row.addWidget(self.rescan_btn)
         lay.addLayout(row)
@@ -283,7 +284,7 @@ class EasyModeTab(QWidget):
         return card
 
     def _build_ore_card(self):
-        card, lay = self._card("3. 光らせたい鉱石を選ぶ", "深層岩の鉱石も、いっしょに光ります。")
+        card, lay = self._card(tr("3. 光らせたい鉱石を選ぶ"), tr("深層岩の鉱石も、いっしょに光ります。"))
         # くわしく設定で編集した、かんたんモードでは表せない中身のときの案内（v2.1.15〜）
         self.lock_label = QLabel("")
         self.lock_label.setWordWrap(True)
@@ -309,9 +310,9 @@ class EasyModeTab(QWidget):
             grid.addWidget(cb, i // 5, i % 5)
         lay.addLayout(grid)
         btn_row = QHBoxLayout()
-        all_btn = self.all_ores_btn = QPushButton("全部選ぶ")
+        all_btn = self.all_ores_btn = QPushButton(tr("全部選ぶ"))
         all_btn.clicked.connect(lambda: (self._set_all_ores(True), self._mark_choices_dirty()))
-        none_btn = self.no_ores_btn = QPushButton("全部はずす")
+        none_btn = self.no_ores_btn = QPushButton(tr("全部はずす"))
         none_btn.clicked.connect(lambda: (self._set_all_ores(False), self._mark_choices_dirty()))
         btn_row.addWidget(all_btn)
         btn_row.addWidget(none_btn)
@@ -320,7 +321,7 @@ class EasyModeTab(QWidget):
         return card
 
     def _build_effect_card(self):
-        card, lay = self._card("4. 光り方を選ぶ")
+        card, lay = self._card(tr("4. 光り方を選ぶ"))
         row = QHBoxLayout()
         row.setSpacing(10)
         self.effect_group = QButtonGroup(self)
@@ -355,7 +356,7 @@ class EasyModeTab(QWidget):
         lay.addLayout(row)
 
         # ほかの光り方の見本（選べない。くわしく設定へ案内する）
-        other_title = QLabel("ほかの光り方（「くわしく設定」で選べます）")
+        other_title = QLabel(tr("ほかの光り方（「くわしく設定」で選べます）"))
         other_title.setStyleSheet(HINT_STYLE)
         lay.addWidget(other_title)
         other_row = QHBoxLayout()
@@ -364,13 +365,13 @@ class EasyModeTab(QWidget):
         for key, name in OTHER_EFFECTS:
             pic = QLabel()
             pic.setFixedSize(OTHER_PREVIEW_PX, OTHER_PREVIEW_PX)
-            pic.setToolTip(f"「{name}」はくわしく設定のブロックエフェクトで選べます")
+            pic.setToolTip(tr("「{0}」はくわしく設定のブロックエフェクトで選べます", name))
             text = QLabel(name)
             text.setStyleSheet("font-size: 13px; color: #555; background: transparent;")
             other_row.addWidget(pic)
             other_row.addWidget(text)
             self.other_effect_labels[key] = pic
-        self.open_detail_effects_btn = QPushButton("くわしく設定で選ぶ →")
+        self.open_detail_effects_btn = QPushButton(tr("くわしく設定で選ぶ →"))
         self.open_detail_effects_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.open_detail_effects_btn.setStyleSheet(
             "QPushButton { border: none; background: transparent; color: #2f77d8;"
@@ -384,11 +385,11 @@ class EasyModeTab(QWidget):
         return card
 
     def _build_pack_card(self):
-        card, lay = self._card("2. 新しく作る？ 今あるパックを直す？")
+        card, lay = self._card(tr("2. 新しく作る？ 今あるパックを直す？"))
         row = QHBoxLayout()
         row.setSpacing(24)
-        self.new_radio = QRadioButton("新しいパックを作る")
-        self.edit_radio = QRadioButton("今あるパックを直す（鉱石を足す・光り方を変える）")
+        self.new_radio = QRadioButton(tr("新しいパックを作る"))
+        self.edit_radio = QRadioButton(tr("今あるパックを直す（鉱石を足す・光り方を変える）"))
         self.pack_mode_group = QButtonGroup(self)
         for rb in (self.new_radio, self.edit_radio):
             font = rb.font()
@@ -412,7 +413,7 @@ class EasyModeTab(QWidget):
         nl = QVBoxLayout(self.new_panel)
         nl.setContentsMargins(0, 0, 0, 0)
         nl.setSpacing(4)
-        name_hint = QLabel("パックの名前（マイクラの「リソースパック」画面に、この名前で出ます）")
+        name_hint = QLabel(tr("パックの名前（マイクラの「リソースパック」画面に、この名前で出ます）"))
         name_hint.setStyleSheet(HINT_STYLE)
         nl.addWidget(name_hint)
         # くわしく設定の「出力設定」タブのパック名と同じ値（どちらで変えても、もう一方に写す）
@@ -435,7 +436,7 @@ class EasyModeTab(QWidget):
         el.setContentsMargins(0, 0, 0, 0)
         el.setSpacing(4)
         prow = QHBoxLayout()
-        pl = QLabel("直すパック:")
+        pl = QLabel(tr("直すパック:"))
         pl.setStyleSheet("font-size: 14px; background: transparent;")
         prow.addWidget(pl)
         self.pack_combo = QComboBox()
@@ -444,8 +445,8 @@ class EasyModeTab(QWidget):
         self.pack_combo.activated.connect(self.on_pack_chosen)
         prow.addWidget(self.pack_combo, 1)
         # 「直す」で作り直す前の元のパックは、自動でバックアップしている（v2.1.15〜）。そこから戻す
-        self.backup_btn = QPushButton("バックアップから戻す…")
-        self.backup_btn.setToolTip("「直す」で作り直す前のパックに戻します（パックごとに直近5個まで残っています）。")
+        self.backup_btn = QPushButton(tr("バックアップから戻す…"))
+        self.backup_btn.setToolTip(tr("「直す」で作り直す前のパックに戻します（パックごとに直近5個まで残っています）。"))
         self.backup_btn.clicked.connect(self.on_backup_clicked)
         prow.addWidget(self.backup_btn)
         el.addLayout(prow)
@@ -454,15 +455,15 @@ class EasyModeTab(QWidget):
         # 画面のほかの場所に落としても何もしない。
         self.drop_zone = PackDropZone(self.open_pack_path)
         self.drop_zone.setToolTip(
-            "このツールで作ったパックの zip やフォルダを、ここにドラッグ＆ドロップすると開けます。" + chr(10) +
-            "直したパックは 1. で選んだマイクラに入れます（元の場所のパックはそのまま残ります）。")
+            tr("このツールで作ったパックの zip やフォルダを、ここにドラッグ＆ドロップすると開けます。") + chr(10) +
+            tr("直したパックは 1. で選んだマイクラに入れます（元の場所のパックはそのまま残ります）。"))
         dz = QHBoxLayout(self.drop_zone)
         dz.setContentsMargins(14, 6, 10, 6)
         dz.setSpacing(8)
-        drop_text = QLabel("📦 ほかの場所のパックは、" + chr(10) + "　 ここにドラッグ＆ドロップ")
+        drop_text = QLabel(tr("📦 ほかの場所のパックは、") + chr(10) + tr("　 ここにドラッグ＆ドロップ"))
         drop_text.setStyleSheet("font-size: 14px; color: #34495e; background: transparent; border: none;")
         dz.addWidget(drop_text, 1)
-        self.browse_pack_btn = QPushButton("選ぶ…")
+        self.browse_pack_btn = QPushButton(tr("選ぶ…"))
         self.browse_pack_btn.clicked.connect(self.on_browse_pack)
         dz.addWidget(self.browse_pack_btn)
         top.addWidget(self.drop_zone, 1)
@@ -515,25 +516,23 @@ class EasyModeTab(QWidget):
         parts = []
         others = [b for b in bt.target_blocks if b.get("filename") not in ALL_ORE_FILES]
         if others:
-            parts.append(f"鉱石以外のブロック{len(others)}件")
+            parts.append(tr("鉱石以外のブロック{0}件", len(others)))
         n = bt.gui_icon_tab.get_filled_count()
         if n:
-            parts.append(f"アイコン{n}件")
+            parts.append(tr("アイコン{0}件", n))
         n = bt.item_tab.get_filled_count()
         if n:
-            parts.append(f"アイテムの絵{n}件")
+            parts.append(tr("アイテムの絵{0}件", n))
         if not parts:
             return ""
-        return ("\nこのパックには、" + "・".join(parts)
-                + "も入っています（くわしく設定で見られます。作り直しても、そのまま入ります）。")
+        return (tr("\nこのパックには、") + tr("・").join(parts)
+                + tr("も入っています（くわしく設定で見られます。作り直しても、そのまま入ります）。"))
 
     def taken_message(self):
         name = self.block_tab.get_pack_name()
         dest = self.block_tab.output_destination_name()
-        where = f"「{dest}」" if dest else "出力先"
-        return (f"{where}には「{name}」という別のパックがもうあります。"
-                "同じ名前で作るとそのパックを上書きしてしまうので、パックの名前を変えてください。\n"
-                "そのパックを直したいときは、「今あるパックを直す」から開いてください。")
+        where = f"「{dest}」" if dest else tr("出力先")
+        return (tr("{0}には「{1}」という別のパックがもうあります。同じ名前で作るとそのパックを上書きしてしまうので、パックの名前を変えてください。\nそのパックを直したいときは、「今あるパックを直す」から開いてください。", where, name))
 
     def update_name_state(self):
         """作るとどうなるか（新しく作る・作り直す・同じ名前があって作れない）を、名前の下と
@@ -549,31 +548,28 @@ class EasyModeTab(QWidget):
         if kind == "taken":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #c0392b; font-weight: bold; background: transparent;")
             self.name_state_label.setText(
-                f"⚠ 「{name}」という別のパックが入れ先にもうあるので、この名前では作れません。名前を変えてください。")
+                tr("⚠ 「{0}」という別のパックが入れ先にもうあるので、この名前では作れません。名前を変えてください。", name))
         elif kind == "new":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #2e7d4f; background: transparent;")
-            self.name_state_label.setText(f"「{name}」という新しいパックとして作ります。")
+            self.name_state_label.setText(tr("「{0}」という新しいパックとして作ります。", name))
         else:
             self.name_state_label.setText("")
 
         if self._choosing_edit:
             if self.pack_combo.count():
-                text = ("直すパックを、上の一覧から選んでください（ほかの場所のパックは、右の点線の枠に"
-                        "ドラッグ＆ドロップ）。選ぶまでは、新しいパックのままです。")
+                text = (tr("直すパックを、上の一覧から選んでください（ほかの場所のパックは、右の点線の枠に"
+                        "ドラッグ＆ドロップ）。選ぶまでは、新しいパックのままです。"))
             else:
-                text = ("このマイクラには、まだこのツールで作ったパックがありません。ほかの場所のパックは、"
-                        "右の点線の枠にドラッグ＆ドロップして開けます。開くまでは、新しいパックのままです。")
+                text = (tr("このマイクラには、まだこのツールで作ったパックがありません。ほかの場所のパックは、"
+                        "右の点線の枠にドラッグ＆ドロップして開けます。開くまでは、新しいパックのままです。"))
         elif self.pack_mode == PACK_EDIT:
             opened = self._opened_pack_path
             if kind == "self":
-                text = (f"「{name}」を開いています。鉱石や光り方を変えて緑のボタンを押すと、このパックを作り直します"
-                        "（作り直す前の元のパックは、自動でバックアップします）。")
+                text = (tr("「{0}」を開いています。鉱石や光り方を変えて緑のボタンを押すと、このパックを作り直します（作り直す前の元のパックは、自動でバックアップします）。", name))
             elif opened and not os.path.exists(opened):
-                text = (f"開いていたパック「{self._opened_name()}」が見つかりません（消したか、名前を変えたようです）。"
-                        "緑のボタンを押すと、新しいパックとして作ります。")
+                text = (tr("開いていたパック「{0}」が見つかりません（消したか、名前を変えたようです）。緑のボタンを押すと、新しいパックとして作ります。", self._opened_name()))
             else:
-                text = (f"ほかの場所の「{self._opened_name()}」を開いています。緑のボタンを押すと、"
-                        "1. で選んだマイクラに新しいパックとして入れます（元の場所のパックはそのままです）。")
+                text = (tr("ほかの場所の「{0}」を開いています。緑のボタンを押すと、1. で選んだマイクラに新しいパックとして入れます（元の場所のパックはそのままです）。", self._opened_name()))
             text += self._extras_note()
         else:
             text = ""
@@ -622,9 +618,8 @@ class EasyModeTab(QWidget):
         if not self.has_unsaved_content():
             return True
         ret = QMessageBox.question(
-            self, "今の内容が消えます",
-            f"まだパックにしていない内容があります。{doing}と、この内容は消えます。\n"
-            "（これまでに作ったパックは、マイクラの中にそのまま残ります。）\n\nよろしいですか？",
+            self, tr("今の内容が消えます"),
+            tr("まだパックにしていない内容があります。{0}と、この内容は消えます。\n（これまでに作ったパックは、マイクラの中にそのまま残ります。）\n\nよろしいですか？", doing),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -633,7 +628,7 @@ class EasyModeTab(QWidget):
     def start_new_pack(self, ask=True):
         """今の設定を空にして、おすすめの初期状態から新しいパックを作り始める。"""
         bt = self.block_tab
-        if ask and not self.confirm_leave_current("新しいパックを作り始める"):
+        if ask and not self.confirm_leave_current(tr("新しいパックを作り始める")):
             self._show_pack_mode(self.pack_mode or PACK_NEW)
             return False
         bt.clear_all_content()
@@ -644,7 +639,7 @@ class EasyModeTab(QWidget):
         self._choices_dirty = False
         bt.pack_name_edit.setText(self.unique_pack_name())
         self._show_pack_mode(PACK_NEW)
-        self.status_label.setText("新しいパックを作る準備ができました。鉱石と光り方を選んで、緑のボタンを押してください。")
+        self.status_label.setText(tr("新しいパックを作る準備ができました。鉱石と光り方を選んで、緑のボタンを押してください。"))
         return True
 
     def unique_pack_name(self, base="OreHighlighter"):
@@ -712,7 +707,7 @@ class EasyModeTab(QWidget):
         for n, pth in packs:
             self.pack_combo.addItem(n, pth)
         self.pack_combo.setPlaceholderText(
-            f"ほかの場所から開いたパック「{name}」" if self._opened_pack_path else "直すパックを選んでください")
+            tr("ほかの場所から開いたパック「{0}」", name) if self._opened_pack_path else tr("直すパックを選んでください"))
         self.pack_combo.setCurrentIndex(next((i for i, (n, _p) in enumerate(packs) if n == name), -1))
         self.pack_combo.blockSignals(False)
         return packs
@@ -724,7 +719,7 @@ class EasyModeTab(QWidget):
 
     def on_browse_pack(self):
         start = self._destination_dir() or os.path.expanduser("~")
-        path, _ = QFileDialog.getOpenFileName(self, "直すパック（zip）を選ぶ", start, "Zip files (*.zip)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("直すパック（zip）を選ぶ"), start, "Zip files (*.zip)")
         if path:
             self.open_pack_path(path)
 
@@ -734,7 +729,7 @@ class EasyModeTab(QWidget):
         bt = self.block_tab
         dest = self._destination_dir()
         if not bt.textures_dir or not dest:
-            QMessageBox.information(self, "パックを開く", "先に「1. 使うマイクラを選ぶ」で、マイクラを選んでください。")
+            QMessageBox.information(self, tr("パックを開く"), tr("先に「1. 使うマイクラを選ぶ」で、マイクラを選んでください。"))
             self.refresh_pack_list()
             return False
         if not bt.open_pack(path, output_dir=dest):
@@ -743,7 +738,7 @@ class EasyModeTab(QWidget):
         if bt.on_pack_opened is None:
             self.note_pack_opened(path)
         self.status_label.setText(
-            f"「{bt.get_pack_name()}」を開きました。鉱石や光り方を変えて、緑のボタンで作り直せます。")
+            tr("「{0}」を開きました。鉱石や光り方を変えて、緑のボタンで作り直せます。", bt.get_pack_name()))
         return True
 
     def restore_backup(self, backup_path, pack_path):
@@ -751,14 +746,14 @@ class EasyModeTab(QWidget):
         （作ると、元のパックがこの内容に戻る）。"""
         bt = self.block_tab
         if not bt.textures_dir:
-            QMessageBox.information(self, "バックアップから戻す", "先に使うマイクラを選んでください。")
+            QMessageBox.information(self, tr("バックアップから戻す"), tr("先に使うマイクラを選んでください。"))
             return False
         out = os.path.dirname(pack_path)
         if not os.path.isdir(out):
             # 元のパックの場所ごと無い（マイクラを消した など）: 今選んでいるマイクラに入れる
             out = self._destination_dir()
             if not out:
-                QMessageBox.information(self, "バックアップから戻す", "先に使うマイクラを選んでください。")
+                QMessageBox.information(self, tr("バックアップから戻す"), tr("先に使うマイクラを選んでください。"))
                 return False
         if not bt.open_pack(backup_path, output_dir=out):
             return False
@@ -770,10 +765,10 @@ class EasyModeTab(QWidget):
         self._saved_signature = None
         if self._opened_pack_path is None:
             self._show_pack_mode(PACK_NEW)  # 元の場所が無いので、新しいパックとして作る
-            msg = f"「{bt.get_pack_name()}」のバックアップを開きました。元の場所が無いので、新しいパックとして作ります。"
+            msg = tr("「{0}」のバックアップを開きました。元の場所が無いので、新しいパックとして作ります。", bt.get_pack_name())
         else:
             self._show_pack_mode(PACK_EDIT)
-            msg = f"「{bt.get_pack_name()}」のバックアップを開きました。作ると、元のパックがこの内容に戻ります。"
+            msg = tr("「{0}」のバックアップを開きました。作ると、元のパックがこの内容に戻ります。", bt.get_pack_name())
         self.status_label.setText(msg)
         bt.set_status(msg)
         return True
@@ -782,11 +777,11 @@ class EasyModeTab(QWidget):
         """「バックアップから戻す」のメニューを menu に作る（かんたん・くわしく設定 共通）。"""
         backups = pack_history.list_backups()
         if not backups:
-            act = menu.addAction("（まだバックアップはありません。「直す」で作り直すと、作り直す前のパックが残ります）")
+            act = menu.addAction(tr("（まだバックアップはありません。「直す」で作り直すと、作り直す前のパックが残ります）"))
             act.setEnabled(False)
             return
         for name, pack_path, when, path in backups:
-            gone = "" if os.path.exists(pack_path) else "　（元のパックは消えています）"
+            gone = "" if os.path.exists(pack_path) else tr("　（元のパックは消えています）")
             act = menu.addAction(f"{name}　{when.strftime('%m/%d %H:%M')}{gone}")
             act.setToolTip(pack_path)
             act.triggered.connect(lambda _c=False, b=path, p=pack_path: self.restore_backup(b, p))
@@ -830,8 +825,8 @@ class EasyModeTab(QWidget):
         for t in bt._mc_targets:
             self.mc_combo.addItem(t.label)
         self.mc_combo.setPlaceholderText(
-            "使うマイクラを選んでください" if bt._mc_targets
-            else "マイクラが見つかりませんでした（くわしく設定の「読み込み」タブで手動で読み込めます）"
+            tr("使うマイクラを選んでください") if bt._mc_targets
+            else tr("マイクラが見つかりませんでした（くわしく設定の「読み込み」タブで手動で読み込めます）")
         )
         self.mc_combo.setCurrentIndex(bt.mc_target_combo.currentIndex())
         self.mc_combo.blockSignals(False)
@@ -949,7 +944,7 @@ class EasyModeTab(QWidget):
         if not (self.pack_mode == PACK_EDIT or self.has_content()):
             self.update_name_state()
             return
-        if not self.confirm_leave_current("マイクラを替えて新しいパックにする"):
+        if not self.confirm_leave_current(tr("マイクラを替えて新しいパックにする")):
             # 消さないと答えた: 今の内容のまま、このマイクラに新しいパックとして作る
             self._opened_pack_path = None
             self._pack_content_signature = None
@@ -957,8 +952,8 @@ class EasyModeTab(QWidget):
             return
         self.start_new_pack(ask=False)
         self.status_label.setText(
-            "マイクラを替えたので、新しいパックとして始めます。"
-            "このマイクラのパックを直すときは「今あるパックを直す」から選んでください。")
+            tr("マイクラを替えたので、新しいパックとして始めます。"
+            "このマイクラのパックを直すときは「今あるパックを直す」から選んでください。"))
 
     def run_generate(self):
         """パックを作る（かんたん・くわしく設定 共通。v2.1.15〜）。作れたら True。
@@ -967,22 +962,22 @@ class EasyModeTab(QWidget):
         bt = self.block_tab
         if self._choosing_edit:
             QMessageBox.information(
-                self, "パックを作る",
-                "直すパックを、まだ選んでいません。「2.」の一覧から選んでください。\n"
-                "新しく作るときは「新しいパックを作る」を選んでください。")
+                self, tr("パックを作る"),
+                tr("直すパックを、まだ選んでいません。「2.」の一覧から選んでください。\n"
+                "新しく作るときは「新しいパックを作る」を選んでください。"))
             return False
         kind, _zip = self.generation_target()
         if kind == "taken":
-            QMessageBox.warning(self, "この名前では作れません", self.taken_message())
+            QMessageBox.warning(self, tr("この名前では作れません"), self.taken_message())
             return False
         backup = None
         if kind == "self":
             backup = pack_history.make_backup(self._opened_pack_path)
             if backup is None:
                 ret = QMessageBox.question(
-                    self, "バックアップできませんでした",
-                    "作り直す前の元のパックを、バックアップに写せませんでした。\n"
-                    "このまま作り直しますか？（元のパックは、今の内容で上書きされます）",
+                    self, tr("バックアップできませんでした"),
+                    tr("作り直す前の元のパックを、バックアップに写せませんでした。\n"
+                    "このまま作り直しますか？（元のパックは、今の内容で上書きされます）"),
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                     QMessageBox.StandardButton.No,
                 )
@@ -994,7 +989,7 @@ class EasyModeTab(QWidget):
             return False
         pack_history.commit_backup(backup)
         if backup:
-            bt.set_status(bt.status_label.text() + "　（作り直す前のパックはバックアップしました）")
+            bt.set_status(bt.status_label.text() + tr("　（作り直す前のパックはバックアップしました）"))
         self.note_pack_generated()
         return True
 
@@ -1006,7 +1001,7 @@ class EasyModeTab(QWidget):
         reasons = []
         if not ores:
             if self.has_content():
-                reasons.append("鉱石が入っていない")
+                reasons.append(tr("鉱石が入っていない"))
             return reasons
         # そのバージョンに絵が無い鉱石（古いマイクラの深層岩など）は、かんたんモードでも入らないので数えない
         try:
@@ -1020,19 +1015,23 @@ class EasyModeTab(QWidget):
                 files = [f for f in files if f in available or f in ores]
             if 0 < sum(f in ores for f in files) < len(files):
                 half.append(label)
+        self._half_labels = half
         if half:
-            reasons.append("「" + "」「".join(half) + "」の片方だけが入っている")
+            reasons.append(tr("「{0}」の片方だけが入っている", tr("」「").join(half)))
         effects = {b.get("effect") for b in ores.values()}
         if len(effects) > 1:
-            reasons.append("鉱石ごとに光り方がちがう")
+            reasons.append(tr("鉱石ごとに光り方がちがう"))
         elif next(iter(effects)) not in CHOICE_KEYS:
-            reasons.append(f"光り方が「{EC.display_name(next(iter(effects)))}」")
+            reasons.append(tr("光り方が「{0}」", EC.display_name(next(iter(effects)))))
         if any(self._tuned(b) for b in ores.values()):
-            reasons.append("光り方の細かい設定（速さ・色など）を変えている")
+            reasons.append(tr("光り方の細かい設定（速さ・色など）を変えている"))
         return reasons
 
     def _locked_half_labels(self):
-        return [r for r in self.easy_unrepresentable_reasons() if "片方だけ" in r]
+        """片方だけ入っている鉱石のグループ名（かんたんモードの鉱石の名前）。"""
+        self._half_labels = []
+        self.easy_unrepresentable_reasons()
+        return list(self._half_labels)
 
     @staticmethod
     def _tuned(block):
@@ -1052,9 +1051,9 @@ class EasyModeTab(QWidget):
         self.lock_label.setVisible(locked)
         if locked:
             self.lock_label.setText(
-                "🔒 くわしく設定で編集した内容です（" + "・".join(reasons) + "）。\n"
+                tr("🔒 くわしく設定で編集した内容です（") + tr("・").join(reasons) + tr("）。\n"
                 "鉱石や光り方を変えるときは、くわしく設定で変えてください。"
-                "緑のボタンを押すと、この内容のまま作ります。")
+                "緑のボタンを押すと、この内容のまま作ります。"))
 
     def is_choice_locked(self):
         return bool(self._locked_reasons)
@@ -1077,10 +1076,10 @@ class EasyModeTab(QWidget):
             self._apply_choice_lock()
             return
         present = {b["filename"][:-4] for b in ore_entries}
-        half_labels = " ".join(self._locked_half_labels())
+        half_labels = self._locked_half_labels()
         for cb in self.ore_checks:
             n_in = sum(n in present for n in cb.ore_names)
-            if n_in and f"「{cb.text()}」" in half_labels:
+            if n_in and cb.text() in half_labels:
                 cb.setTristate(True)
                 cb.setCheckState(Qt.CheckState.PartiallyChecked)  # 片方だけ（■）
             else:
@@ -1110,10 +1109,10 @@ class EasyModeTab(QWidget):
         # 新しく足した鉱石には、いちばん多い光り方（とその細かい設定）を写す
         self._keep_template = next(b for b in ore_entries if b.get("effect") == top)
         if len(counts) == 1:
-            label = f"（{EC.display_name(top)}）"
+            label = tr("（{0}）", EC.display_name(top))
         else:
-            label = "（鉱石ごとにちがう）"
-        keep.setText(f"今の光り方のまま\n{label}")
+            label = tr("（鉱石ごとにちがう）")
+        keep.setText(tr("今の光り方のまま\n{0}", label))
         keep.setVisible(True)
         self._keep_frames_key = top
         self._make_frames_for(top)
@@ -1125,12 +1124,12 @@ class EasyModeTab(QWidget):
         bt = self.block_tab
         if not bt.textures_dir or not os.path.isdir(bt.textures_dir):
             if not quiet:
-                QMessageBox.information(self, "かんたんモード", "先に「1. 使うマイクラを選ぶ」で、マイクラを選んでください。")
+                QMessageBox.information(self, tr("かんたんモード"), tr("先に「1. 使うマイクラを選ぶ」で、マイクラを選んでください。"))
             return False
         names = self.chosen_ore_names()
         if not names:
             if not quiet:
-                QMessageBox.information(self, "かんたんモード", "「3. 光らせたい鉱石を選ぶ」で、1つ以上チェックを入れてください。")
+                QMessageBox.information(self, tr("かんたんモード"), tr("「3. 光らせたい鉱石を選ぶ」で、1つ以上チェックを入れてください。"))
             return False
         try:
             available = set(os.listdir(bt.textures_dir))
@@ -1156,7 +1155,7 @@ class EasyModeTab(QWidget):
             new_ores.append(entry)
         if not new_ores:
             if not quiet:
-                QMessageBox.information(self, "かんたんモード", "選んだ鉱石の絵が、このマイクラの中に見つかりませんでした。")
+                QMessageBox.information(self, tr("かんたんモード"), tr("選んだ鉱石の絵が、このマイクラの中に見つかりませんでした。"))
             return False
         others = [b for b in bt.target_blocks if b.get("filename") not in ALL_ORE_FILES]
         bt.target_blocks = new_ores + others
@@ -1176,8 +1175,8 @@ class EasyModeTab(QWidget):
         self.block_tab.refresh_minecraft_targets(announce=True)
         self.sync_minecraft()
         n = len(self.block_tab._mc_targets)
-        self.status_label.setText(f"このPCで{n}件のマイクラが見つかりました。" if n else
-                                  "マイクラが見つかりませんでした。")
+        self.status_label.setText(tr("このPCで{0}件のマイクラが見つかりました。", n) if n else
+                                  tr("マイクラが見つかりませんでした。"))
 
     def on_open_detail_effects(self):
         """「くわしく設定で選ぶ →」。選んだ鉱石をくわしく設定に書き込んでから、ブロックエフェクトのタブを開く
@@ -1194,21 +1193,20 @@ class EasyModeTab(QWidget):
             return
         if self.is_choice_locked():
             # くわしく設定で編集した中身: 選び直しは止めているので、中身をそのまま作る
-            self.status_label.setText("パックを作っています…")
+            self.status_label.setText(tr("パックを作っています…"))
         else:
             if not self.apply_to_block_tab():
                 return
             n = len(self.chosen_ore_names())
-            self.status_label.setText(f"鉱石{n}種類のパックを作っています…")
+            self.status_label.setText(tr("鉱石{0}種類のパックを作っています…", n))
         done = self.run_generate()
         self.status_label.setText(self.block_tab.status_label.text())
         if done:
             # 保存場所（ユーザー名を含むフォルダ）は出さず、どのマイクラに入れたかだけを伝える
             dest_name = self.block_tab.output_destination_name()
-            where = f"「{dest_name}」" if dest_name else "出力先フォルダ"
+            where = f"「{dest_name}」" if dest_name else tr("出力先フォルダ")
             self.status_label.setText(
-                f"✔ 「{self.block_tab.get_pack_name()}」を作り、{where}に入れました。"
-                "マイクラの「設定 → リソースパック」で有効にしてください。")
+                tr("✔ 「{0}」を作り、{1}に入れました。マイクラの「設定 → リソースパック」で有効にしてください。", self.block_tab.get_pack_name(), where))
 
     # ------------------------------------------------------------------
     # 絵（鉱石の小さな絵・光り方の見本）

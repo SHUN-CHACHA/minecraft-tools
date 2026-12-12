@@ -19,6 +19,8 @@ import zipfile
 
 # --- PyQt6 より前に実行する必要がある設定 ---
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# 画面の文は日本語で確かめる（使う人が英語を選んでいても。言語パックのテストは個別に切り替える）
+os.environ.setdefault("OREHIGHLIGHTER_LANG", "ja_jp")
 
 # tests/ の親（ソースルート）を import パスに追加する
 SOURCE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +39,12 @@ from texture_effects import create_placeholder_ore_texture  # noqa: E402
 # （test_update_check.py）は、そのテスト内で明示的にTrueへ戻してから使う。
 M.ENABLE_UPDATE_CHECK = False
 M.AUTO_FIND_MINECRAFT = False  # 手元のPCのマイクラを探しに行かない
+
+# 言語の設定と自分で足す言語パックの置き場所は、手元のPCのものを使わない（書き込みもしない）
+import i18n  # noqa: E402
+_LANG_TMP = tempfile.mkdtemp(prefix="ore_test_lang_")
+i18n.USER_DIR = os.path.join(_LANG_TMP, "lang")
+i18n.SETTING_PATH = os.path.join(_LANG_TMP, "language.json")
 
 _app = None
 

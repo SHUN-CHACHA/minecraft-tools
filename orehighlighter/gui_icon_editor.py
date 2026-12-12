@@ -16,6 +16,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照してください。
 """
 
+from i18n import tr
 import ui_scale
 import os
 import json
@@ -84,19 +85,19 @@ CROSSHAIR_VARIANTS = ["crosshair"]
 VARIANT_SIZES = {"crosshair": 15}
 
 CROSSHAIR_NOTE = (
-    "⚠ 照準はゲームの中で「後ろの景色の色を反転して」描かれます。塗った色はそのままは出ません"
+    tr("⚠ 照準はゲームの中で「後ろの景色の色を反転して」描かれます。塗った色はそのままは出ません"
     "（白＝反転してよく見える、黒＝見えない、色付き＝色が混ざって変わる）。"
-    "色より、形や太さ・大きさを変えるのに向いています。"
+    "色より、形や太さ・大きさを変えるのに向いています。")
 )
 
 # 一覧の見出し・中身・置き場所（hud からの相対フォルダ。"" は hud 直下）。
 # 一覧の表示、件数、既存パックからの読み込み、書き出しは、すべてこの表を見る。
 VARIANT_GROUPS = [
-    ("体力（heart）", HEART_VARIANTS, HEART_SUBDIR),
-    ("満腹度（food）", FOOD_VARIANTS, FOOD_SUBDIR),
-    ("防具（armor）", ARMOR_VARIANTS, ""),
-    ("酸素・水中の泡（air）", AIR_VARIANTS, ""),
-    ("照準（crosshair）", CROSSHAIR_VARIANTS, ""),
+    (tr("体力（heart）"), HEART_VARIANTS, HEART_SUBDIR),
+    (tr("満腹度（food）"), FOOD_VARIANTS, FOOD_SUBDIR),
+    (tr("防具（armor）"), ARMOR_VARIANTS, ""),
+    (tr("酸素・水中の泡（air）"), AIR_VARIANTS, ""),
+    (tr("照準（crosshair）"), CROSSHAIR_VARIANTS, ""),
 ]
 ALL_VARIANTS = [name for _title, names, _subdir in VARIANT_GROUPS for name in names]
 _VARIANT_SUBDIR = {name: subdir for _title, names, subdir in VARIANT_GROUPS for name in names}
@@ -114,70 +115,70 @@ def variant_subdir(name):
 # バリアント名 -> 日本語見出し（一覧・編集中ラベルに表示するための説明）
 VARIANT_LABELS_JA = {
     # 体力（heart）
-    "full": "満タン",
-    "full_blinking": "満タン（点滅）",
-    "half": "半分",
-    "half_blinking": "半分（点滅）",
-    "hardcore_full": "ハードコア・満タン",
-    "hardcore_full_blinking": "ハードコア・満タン（点滅）",
-    "hardcore_half": "ハードコア・半分",
-    "hardcore_half_blinking": "ハードコア・半分（点滅）",
-    "poisoned_full": "毒状態・満タン",
-    "poisoned_full_blinking": "毒状態・満タン（点滅）",
-    "poisoned_half": "毒状態・半分",
-    "poisoned_half_blinking": "毒状態・半分（点滅）",
-    "poisoned_hardcore_full": "毒状態×ハードコア・満タン",
-    "poisoned_hardcore_full_blinking": "毒状態×ハードコア・満タン（点滅）",
-    "poisoned_hardcore_half": "毒状態×ハードコア・半分",
-    "poisoned_hardcore_half_blinking": "毒状態×ハードコア・半分（点滅）",
-    "withered_full": "衰弱状態・満タン",
-    "withered_full_blinking": "衰弱状態・満タン（点滅）",
-    "withered_half": "衰弱状態・半分",
-    "withered_half_blinking": "衰弱状態・半分（点滅）",
-    "withered_hardcore_full": "衰弱状態×ハードコア・満タン",
-    "withered_hardcore_full_blinking": "衰弱状態×ハードコア・満タン（点滅）",
-    "withered_hardcore_half": "衰弱状態×ハードコア・半分",
-    "withered_hardcore_half_blinking": "衰弱状態×ハードコア・半分（点滅）",
-    "frozen_full": "凍結状態・満タン",
-    "frozen_full_blinking": "凍結状態・満タン（点滅）",
-    "frozen_half": "凍結状態・半分",
-    "frozen_half_blinking": "凍結状態・半分（点滅）",
-    "frozen_hardcore_full": "凍結状態×ハードコア・満タン",
-    "frozen_hardcore_full_blinking": "凍結状態×ハードコア・満タン（点滅）",
-    "frozen_hardcore_half": "凍結状態×ハードコア・半分",
-    "frozen_hardcore_half_blinking": "凍結状態×ハードコア・半分（点滅）",
-    "absorbing_full": "吸収ハート・満タン",
-    "absorbing_full_blinking": "吸収ハート・満タン（点滅）",
-    "absorbing_half": "吸収ハート・半分",
-    "absorbing_half_blinking": "吸収ハート・半分（点滅）",
-    "absorbing_hardcore_full": "吸収ハート×ハードコア・満タン",
-    "absorbing_hardcore_full_blinking": "吸収ハート×ハードコア・満タン（点滅）",
-    "absorbing_hardcore_half": "吸収ハート×ハードコア・半分",
-    "absorbing_hardcore_half_blinking": "吸収ハート×ハードコア・半分（点滅）",
-    "container": "空枠（背景）",
-    "container_blinking": "空枠（背景・点滅）",
-    "container_hardcore": "ハードコア空枠（背景）",
-    "container_hardcore_blinking": "ハードコア空枠（背景・点滅）",
-    "vehicle_container": "乗り物用・空枠",
-    "vehicle_full": "乗り物用・満タン",
-    "vehicle_half": "乗り物用・半分",
+    "full": tr("満タン"),
+    "full_blinking": tr("満タン（点滅）"),
+    "half": tr("半分"),
+    "half_blinking": tr("半分（点滅）"),
+    "hardcore_full": tr("ハードコア・満タン"),
+    "hardcore_full_blinking": tr("ハードコア・満タン（点滅）"),
+    "hardcore_half": tr("ハードコア・半分"),
+    "hardcore_half_blinking": tr("ハードコア・半分（点滅）"),
+    "poisoned_full": tr("毒状態・満タン"),
+    "poisoned_full_blinking": tr("毒状態・満タン（点滅）"),
+    "poisoned_half": tr("毒状態・半分"),
+    "poisoned_half_blinking": tr("毒状態・半分（点滅）"),
+    "poisoned_hardcore_full": tr("毒状態×ハードコア・満タン"),
+    "poisoned_hardcore_full_blinking": tr("毒状態×ハードコア・満タン（点滅）"),
+    "poisoned_hardcore_half": tr("毒状態×ハードコア・半分"),
+    "poisoned_hardcore_half_blinking": tr("毒状態×ハードコア・半分（点滅）"),
+    "withered_full": tr("衰弱状態・満タン"),
+    "withered_full_blinking": tr("衰弱状態・満タン（点滅）"),
+    "withered_half": tr("衰弱状態・半分"),
+    "withered_half_blinking": tr("衰弱状態・半分（点滅）"),
+    "withered_hardcore_full": tr("衰弱状態×ハードコア・満タン"),
+    "withered_hardcore_full_blinking": tr("衰弱状態×ハードコア・満タン（点滅）"),
+    "withered_hardcore_half": tr("衰弱状態×ハードコア・半分"),
+    "withered_hardcore_half_blinking": tr("衰弱状態×ハードコア・半分（点滅）"),
+    "frozen_full": tr("凍結状態・満タン"),
+    "frozen_full_blinking": tr("凍結状態・満タン（点滅）"),
+    "frozen_half": tr("凍結状態・半分"),
+    "frozen_half_blinking": tr("凍結状態・半分（点滅）"),
+    "frozen_hardcore_full": tr("凍結状態×ハードコア・満タン"),
+    "frozen_hardcore_full_blinking": tr("凍結状態×ハードコア・満タン（点滅）"),
+    "frozen_hardcore_half": tr("凍結状態×ハードコア・半分"),
+    "frozen_hardcore_half_blinking": tr("凍結状態×ハードコア・半分（点滅）"),
+    "absorbing_full": tr("吸収ハート・満タン"),
+    "absorbing_full_blinking": tr("吸収ハート・満タン（点滅）"),
+    "absorbing_half": tr("吸収ハート・半分"),
+    "absorbing_half_blinking": tr("吸収ハート・半分（点滅）"),
+    "absorbing_hardcore_full": tr("吸収ハート×ハードコア・満タン"),
+    "absorbing_hardcore_full_blinking": tr("吸収ハート×ハードコア・満タン（点滅）"),
+    "absorbing_hardcore_half": tr("吸収ハート×ハードコア・半分"),
+    "absorbing_hardcore_half_blinking": tr("吸収ハート×ハードコア・半分（点滅）"),
+    "container": tr("空枠（背景）"),
+    "container_blinking": tr("空枠（背景・点滅）"),
+    "container_hardcore": tr("ハードコア空枠（背景）"),
+    "container_hardcore_blinking": tr("ハードコア空枠（背景・点滅）"),
+    "vehicle_container": tr("乗り物用・空枠"),
+    "vehicle_full": tr("乗り物用・満タン"),
+    "vehicle_half": tr("乗り物用・半分"),
     # 満腹度（food）
-    "food_empty": "満腹度・空",
-    "food_half": "満腹度・半分",
-    "food_full": "満腹度・満タン",
-    "food_empty_hunger": "満腹度・空（空腹エフェクト時）",
-    "food_half_hunger": "満腹度・半分（空腹エフェクト時）",
-    "food_full_hunger": "満腹度・満タン（空腹エフェクト時）",
+    "food_empty": tr("満腹度・空"),
+    "food_half": tr("満腹度・半分"),
+    "food_full": tr("満腹度・満タン"),
+    "food_empty_hunger": tr("満腹度・空（空腹エフェクト時）"),
+    "food_half_hunger": tr("満腹度・半分（空腹エフェクト時）"),
+    "food_full_hunger": tr("満腹度・満タン（空腹エフェクト時）"),
     # 防具（armor）
-    "armor_empty": "防具・空",
-    "armor_half": "防具・半分",
-    "armor_full": "防具・満タン",
+    "armor_empty": tr("防具・空"),
+    "armor_half": tr("防具・半分"),
+    "armor_full": tr("防具・満タン"),
     # 酸素（air）
-    "air": "酸素（泡）",
-    "air_bursting": "酸素（泡が割れる瞬間）",
-    "air_empty": "酸素・空",
+    "air": tr("酸素（泡）"),
+    "air_bursting": tr("酸素（泡が割れる瞬間）"),
+    "air_empty": tr("酸素・空"),
     # 照準（crosshair）
-    "crosshair": "照準（画面中央の十字）",
+    "crosshair": tr("照準（画面中央の十字）"),
 }
 
 
@@ -281,27 +282,27 @@ class GuiIconEditorTab(QWidget):
         レイアウトに追加されるまでは親なしウィジェットなので、SourceImportTab を
         作らずに GuiIconEditorTab 単体を生成しても壊れない（テスト等）。
         """
-        self.ref_dir_btn = QPushButton("参照元フォルダを開く...")
+        self.ref_dir_btn = QPushButton(tr("参照元フォルダを開く..."))
         self.ref_dir_btn.setToolTip(
-            "jarを使わずフォルダを直接開いた場合、hud フォルダ（heart/food の親）を指定してください"
+            tr("jarを使わずフォルダを直接開いた場合、hud フォルダ（heart/food の親）を指定してください")
         )
         self.ref_dir_btn.clicked.connect(self._on_choose_reference_dir)
 
-        self.import_pack_label = QLabel("既存のリソースパックから体力・満腹度・防具・酸素・照準アイコンを読み込む")
+        self.import_pack_label = QLabel(tr("既存のリソースパックから体力・満腹度・防具・酸素・照準アイコンを読み込む"))
         self.import_pack_label.setStyleSheet("font-size: 13px; color: #666;")
         self.import_pack_label.setWordWrap(True)
 
-        self.import_pack_folder_btn = QPushButton("フォルダから読み込む...")
+        self.import_pack_folder_btn = QPushButton(tr("フォルダから読み込む..."))
         self.import_pack_folder_btn.setToolTip(
-            "展開済みのリソースパック（pack.mcmetaがあるフォルダ）を選んでください"
+            tr("展開済みのリソースパック（pack.mcmetaがあるフォルダ）を選んでください")
         )
         self.import_pack_folder_btn.clicked.connect(self._on_import_pack_folder)
 
-        self.import_pack_zip_btn = QPushButton("zipから読み込む...")
-        self.import_pack_zip_btn.setToolTip("zip化されたリソースパックファイルを選んでください")
+        self.import_pack_zip_btn = QPushButton(tr("zipから読み込む..."))
+        self.import_pack_zip_btn.setToolTip(tr("zip化されたリソースパックファイルを選んでください"))
         self.import_pack_zip_btn.clicked.connect(self._on_import_pack_zip)
 
-        self.open_backup_folder_btn = QPushButton("保存先フォルダを開く")
+        self.open_backup_folder_btn = QPushButton(tr("保存先フォルダを開く"))
         self.open_backup_folder_btn.setVisible(False)
         self.open_backup_folder_btn.clicked.connect(self._on_open_backup_folder)
 
@@ -328,10 +329,10 @@ class GuiIconEditorTab(QWidget):
 
         # ---- 左: バリアント一覧 ----
         left = QVBoxLayout()
-        left.addWidget(HeadingLabel("状態（バリアント）一覧", max_width=270))
-        left.addWidget(hint_label("※編集済みには●が付く／右クリックで複製メニュー"))
+        left.addWidget(HeadingLabel(tr("状態（バリアント）一覧"), max_width=270))
+        left.addWidget(hint_label(tr("※編集済みには●が付く／右クリックで複製メニュー")))
 
-        dnd_badge = QLabel("📥 D&D対応：PNG / フォルダ / zip")
+        dnd_badge = QLabel(tr("📥 D&D対応：PNG / フォルダ / zip"))
         dnd_badge.setStyleSheet(
             "background: #2f77d8; color: white; font-size: 12px; font-weight: bold;"
             "border-radius: 8px; padding: 2px 8px;"
@@ -341,12 +342,12 @@ class GuiIconEditorTab(QWidget):
         dnd_row.addStretch(1)
         left.addLayout(dnd_row)
 
-        self.variant_progress_label = QLabel(f"編集済み: 0/{len(ALL_VARIANTS)}")
+        self.variant_progress_label = QLabel(tr("編集済み: 0/{0}", len(ALL_VARIANTS)))
         self.variant_progress_label.setStyleSheet("font-size: 13px; color: #2f77d8; font-weight: bold;")
         left.addWidget(self.variant_progress_label)
 
         self.variant_search_box = QLineEdit()
-        self.variant_search_box.setPlaceholderText("状態名で絞り込み（例: 満タン、full）")
+        self.variant_search_box.setPlaceholderText(tr("状態名で絞り込み（例: 満タン、full）"))
         self.variant_search_box.textChanged.connect(self._reload_variant_list)
         left.addWidget(self.variant_search_box)
 
@@ -364,19 +365,19 @@ class GuiIconEditorTab(QWidget):
         self.variant_list.customContextMenuRequested.connect(self._on_variant_list_context_menu)
         left.addWidget(self.variant_list)
 
-        self.duplicate_status_label = QLabel("複製元: 未設定")
+        self.duplicate_status_label = QLabel(tr("複製元: 未設定"))
         self.duplicate_status_label.setStyleSheet("font-size: 13px; color: #666;")
         left.addWidget(self.duplicate_status_label)
 
         dup_row = QHBoxLayout()
-        clear_btn = QPushButton("選択を削除")
-        clear_btn.setToolTip("選択した状態（複数可）の保存済みの絵を消去します")
+        clear_btn = QPushButton(tr("選択を削除"))
+        clear_btn.setToolTip(tr("選択した状態（複数可）の保存済みの絵を消去します"))
         clear_btn.clicked.connect(self._on_remove_selected_variants)
         dup_row.addWidget(clear_btn)
         left.addLayout(dup_row)
 
-        self.undo_remove_variants_btn = QPushButton("削除を元に戻す")
-        self.undo_remove_variants_btn.setToolTip("直前の「選択を削除」だけを取り消せます（1回分のみ）")
+        self.undo_remove_variants_btn = QPushButton(tr("削除を元に戻す"))
+        self.undo_remove_variants_btn.setToolTip(tr("直前の「選択を削除」だけを取り消せます（1回分のみ）"))
         self.undo_remove_variants_btn.clicked.connect(self._on_undo_remove_variants)
         left.addWidget(self.undo_remove_variants_btn)
         # 直近1回分の削除を覚えておく共通の入れ物（ボタンの有効/無効も面倒を見る）
@@ -386,7 +387,7 @@ class GuiIconEditorTab(QWidget):
 
         # ---- 中央: キャンバス ----
         center = QVBoxLayout()
-        self.variant_label = QLabel("（左の一覧からバリアントを選んでください）")
+        self.variant_label = QLabel(tr("（左の一覧からバリアントを選んでください）"))
         self.variant_label.setStyleSheet("font-weight:bold;")
         center.addWidget(self.variant_label)
 
@@ -400,14 +401,14 @@ class GuiIconEditorTab(QWidget):
         center.addWidget(self.crosshair_note)
 
         save_row = QHBoxLayout()
-        self.save_btn = QPushButton("保存する")
-        self.save_btn.setToolTip("編集内容をこのバリアントとして確定します")
+        self.save_btn = QPushButton(tr("保存する"))
+        self.save_btn.setToolTip(tr("編集内容をこのバリアントとして確定します"))
         self.save_btn.clicked.connect(self._on_save_variant)
-        self.revert_btn = QPushButton("元に戻す")
-        self.revert_btn.setToolTip("保存されていない編集を破棄し、最後に保存した状態に戻します")
+        self.revert_btn = QPushButton(tr("元に戻す"))
+        self.revert_btn.setToolTip(tr("保存されていない編集を破棄し、最後に保存した状態に戻します"))
         self.revert_btn.clicked.connect(self._on_revert_variant)
-        self.undo_btn = QPushButton("取り消し（Ctrl+Z）")
-        self.undo_btn.setToolTip("直前の一手だけ取り消します（保存前の下書き段階でのやり直し用）")
+        self.undo_btn = QPushButton(tr("取り消し（Ctrl+Z）"))
+        self.undo_btn.setToolTip(tr("直前の一手だけ取り消します（保存前の下書き段階でのやり直し用）"))
         self.undo_btn.clicked.connect(self._on_undo)
         undo_shortcut = QShortcut(QKeySequence("Ctrl+Z"), self)
         undo_shortcut.activated.connect(self._on_undo)
@@ -417,11 +418,11 @@ class GuiIconEditorTab(QWidget):
         center.addLayout(save_row)
 
         copy_paste_row = QHBoxLayout()
-        self.copy_btn = QPushButton("コピー")
-        self.copy_btn.setToolTip("今表示している絵（保存前の下書きでもOK）を複製元としてコピーします")
+        self.copy_btn = QPushButton(tr("コピー"))
+        self.copy_btn.setToolTip(tr("今表示している絵（保存前の下書きでもOK）を複製元としてコピーします"))
         self.copy_btn.clicked.connect(self._on_copy_current)
-        self.paste_btn = QPushButton("ペースト")
-        self.paste_btn.setToolTip("コピーした絵を、今開いているバリアントに貼り付けます（下書き扱い、保存するまで確定しません）")
+        self.paste_btn = QPushButton(tr("ペースト"))
+        self.paste_btn.setToolTip(tr("コピーした絵を、今開いているバリアントに貼り付けます（下書き扱い、保存するまで確定しません）"))
         self.paste_btn.clicked.connect(self._on_paste_current)
         self.paste_btn.setEnabled(False)
         copy_paste_row.addWidget(self.copy_btn)
@@ -431,10 +432,9 @@ class GuiIconEditorTab(QWidget):
         # 編集中のキャンバスを外部PNGで置き換える操作。保存・コピー等の
         # 上部ボタン群のすぐ下に置いて、「今描いているものに効く」ことを
         # 分かりやすくする。
-        self.import_png_btn = QPushButton("外部PNGをインポート...")
+        self.import_png_btn = QPushButton(tr("外部PNGをインポート..."))
         self.import_png_btn.setToolTip(
-            "選んだ画像を、今選択中のバリアントの大きさ"
-            f"（体力などは{CANVAS_SIZE}x{CANVAS_SIZE}、照準は15x15）に自動リサイズして読み込みます"
+            tr("選んだ画像を、今選択中のバリアントの大きさ（体力などは{0}x{1}、照準は15x15）に自動リサイズして読み込みます", CANVAS_SIZE, CANVAS_SIZE)
         )
         self.import_png_btn.clicked.connect(self._on_import_png)
         center.addWidget(self.import_png_btn)
@@ -442,10 +442,10 @@ class GuiIconEditorTab(QWidget):
         self.dirty_indicator = QLabel("")
         center.addWidget(self.dirty_indicator)
 
-        self.onion_skin_checkbox = QCheckBox("オニオンスキン表示（透明な部分に、下敷きの絵を薄く重ねて表示）")
+        self.onion_skin_checkbox = QCheckBox(tr("オニオンスキン表示（透明な部分に、下敷きの絵を薄く重ねて表示）"))
         self.onion_skin_checkbox.setToolTip(
-            "コピーした絵があればそれを、無ければオリジナル（本物）の絵を薄く下敷き表示します。\n"
-            "自分で描いた部分はそのまま見え、まだ描いていない透明な部分だけになぞる目安が出ます。"
+            tr("コピーした絵があればそれを、無ければオリジナル（本物）の絵を薄く下敷き表示します。\n"
+            "自分で描いた部分はそのまま見え、まだ描いていない透明な部分だけになぞる目安が出ます。")
         )
         self.onion_skin_checkbox.stateChanged.connect(lambda _s: self._update_onion_skin())
         center.addWidget(self.onion_skin_checkbox)
@@ -456,7 +456,7 @@ class GuiIconEditorTab(QWidget):
         self.canvas.color_picked.connect(self._on_color_picked)
         canvas_row.addWidget(self.canvas)
 
-        dpad_group = QGroupBox("1ドット移動")
+        dpad_group = QGroupBox(tr("1ドット移動"))
         dpad_grid = QGridLayout(dpad_group)
         self.move_up_btn = QPushButton("▲")
         self.move_down_btn = QPushButton("▼")
@@ -464,10 +464,10 @@ class GuiIconEditorTab(QWidget):
         self.move_right_btn = QPushButton("▶")
         for btn in (self.move_up_btn, self.move_down_btn, self.move_left_btn, self.move_right_btn):
             btn.setFixedSize(36, 36)
-        self.move_up_btn.setToolTip("絵を上に1ドット移動")
-        self.move_down_btn.setToolTip("絵を下に1ドット移動")
-        self.move_left_btn.setToolTip("絵を左に1ドット移動")
-        self.move_right_btn.setToolTip("絵を右に1ドット移動")
+        self.move_up_btn.setToolTip(tr("絵を上に1ドット移動"))
+        self.move_down_btn.setToolTip(tr("絵を下に1ドット移動"))
+        self.move_left_btn.setToolTip(tr("絵を左に1ドット移動"))
+        self.move_right_btn.setToolTip(tr("絵を右に1ドット移動"))
         self.move_up_btn.clicked.connect(lambda: self._shift_canvas(0, -1))
         self.move_down_btn.clicked.connect(lambda: self._shift_canvas(0, 1))
         self.move_left_btn.clicked.connect(lambda: self._shift_canvas(-1, 0))
@@ -485,11 +485,11 @@ class GuiIconEditorTab(QWidget):
         preview_row = QHBoxLayout()
 
         original_col = QVBoxLayout()
-        original_label = QLabel("オリジナル（本物のアイコン・参照用）")
+        original_label = QLabel(tr("オリジナル（本物のアイコン・参照用）"))
         original_label.setWordWrap(True)
         original_label.setFixedWidth(108)
         original_col.addWidget(original_label)
-        self.original_preview = QLabel("参照元なし")
+        self.original_preview = QLabel(tr("参照元なし"))
         self.original_preview.setFixedSize(108, 108)
         self.original_preview.setStyleSheet(
             "background: repeating-conic-gradient(#ccc 0% 25%, #999 0% 50%) 50% / 12px 12px;"
@@ -500,11 +500,11 @@ class GuiIconEditorTab(QWidget):
         preview_row.addLayout(original_col)
 
         edit_col = QVBoxLayout()
-        edit_label = QLabel("編集中プレビュー（実寸に近いサイズ）")
+        edit_label = QLabel(tr("編集中プレビュー（実寸に近いサイズ）"))
         edit_label.setWordWrap(True)
         edit_label.setFixedWidth(108)
         edit_col.addWidget(edit_label)
-        self.edit_preview = QLabel("（未選択）")
+        self.edit_preview = QLabel(tr("（未選択）"))
         self.edit_preview.setFixedSize(108, 108)
         self.edit_preview.setStyleSheet(
             "background: repeating-conic-gradient(#ccc 0% 25%, #999 0% 50%) 50% / 12px 12px;"
@@ -532,7 +532,7 @@ class GuiIconEditorTab(QWidget):
         # ---- 右: ツール ----
         right = QVBoxLayout()
 
-        tool_group = QGroupBox("ツール（左クリック=描画／右クリック=消去）")
+        tool_group = QGroupBox(tr("ツール（左クリック=描画／右クリック=消去）"))
         tool_layout = QVBoxLayout(tool_group)
         self.tool_selector = ToolSelector(horizontal=False)
         self.tool_selector.tool_changed.connect(self._select_tool)
@@ -540,25 +540,25 @@ class GuiIconEditorTab(QWidget):
         tool_layout.addWidget(self.tool_selector)
         right.addWidget(tool_group)
 
-        color_group = QGroupBox("色")
+        color_group = QGroupBox(tr("色"))
         color_layout = QVBoxLayout(color_group)
         self.color_picker = CompactColorPicker(QColor(220, 40, 40, 255))
         self.color_picker.currentColorChanged.connect(self._on_color_changed)
         color_layout.addWidget(self.color_picker)
         right.addWidget(color_group)
 
-        saturation_group = QGroupBox("絵全体の彩度調整")
+        saturation_group = QGroupBox(tr("絵全体の彩度調整"))
         saturation_layout = QVBoxLayout(saturation_group)
         saturation_hint = _WrappedHintLabel(
-            "1件選択時：今表示している絵（下書き含む）に、ドラッグ中はプレビュー、離すと確定します（Ctrl+Zで取り消せます）\n"
-            "複数選択時：選択した中の保存済みの絵すべてに、離した時点でまとめて適用します",
+            tr("1件選択時：今表示している絵（下書き含む）に、ドラッグ中はプレビュー、離すと確定します（Ctrl+Zで取り消せます）\n"
+            "複数選択時：選択した中の保存済みの絵すべてに、離した時点でまとめて適用します"),
             300,
         )
         saturation_hint.setStyleSheet("font-size: 13px; color: #666;")
         saturation_layout.addWidget(saturation_hint)
 
         slider_row = QHBoxLayout()
-        slider_row.addWidget(QLabel("薄く"))
+        slider_row.addWidget(QLabel(tr("薄く")))
         self.saturation_slider = QSlider(Qt.Orientation.Horizontal)
         self.saturation_slider.setRange(-100, 100)
         self.saturation_slider.setValue(0)
@@ -566,12 +566,12 @@ class GuiIconEditorTab(QWidget):
         self.saturation_slider.valueChanged.connect(self._on_saturation_slider_changed)
         self.saturation_slider.sliderReleased.connect(self._on_saturation_slider_released)
         slider_row.addWidget(self.saturation_slider)
-        slider_row.addWidget(QLabel("鮮やか"))
+        slider_row.addWidget(QLabel(tr("鮮やか")))
         saturation_layout.addLayout(slider_row)
 
-        self.undo_batch_tint_btn = QPushButton("一括適用を元に戻す")
+        self.undo_batch_tint_btn = QPushButton(tr("一括適用を元に戻す"))
         self.undo_batch_tint_btn.setEnabled(False)
-        self.undo_batch_tint_btn.setToolTip("直前の複数選択への一括適用だけを取り消せます（1回分のみ）")
+        self.undo_batch_tint_btn.setToolTip(tr("直前の複数選択への一括適用だけを取り消せます（1回分のみ）"))
         self.undo_batch_tint_btn.clicked.connect(self._on_undo_batch_tint)
         saturation_layout.addWidget(self.undo_batch_tint_btn)
 
@@ -611,7 +611,7 @@ class GuiIconEditorTab(QWidget):
     def _update_variant_progress(self):
         total = len(ALL_VARIANTS)
         done = len(self.icons)
-        self.variant_progress_label.setText(f"編集済み: {done}/{total}")
+        self.variant_progress_label.setText(tr("編集済み: {0}/{1}", done, total))
         # 保存・削除・元に戻す・読み込み・一括の彩度調整は、どれも最後に
         # この「編集済み: n/件数」の更新を通るので、ここで1回知らせれば漏れが無い。
         self.contentChanged.emit()
@@ -692,7 +692,7 @@ class GuiIconEditorTab(QWidget):
 
         self._current_variant = name
         label = VARIANT_LABELS_JA.get(name, "")
-        self.variant_label.setText(f"編集中: {label}（{name}.png）" if label else f"編集中: {name}.png")
+        self.variant_label.setText(tr("編集中: {0}（{1}.png）", label, name) if label else tr("編集中: {0}.png", name))
         is_crosshair = name in CROSSHAIR_VARIANTS
         self.crosshair_note.setVisible(is_crosshair)
         self._set_dark_previews(is_crosshair)
@@ -733,9 +733,8 @@ class GuiIconEditorTab(QWidget):
 
     def _warn_size_mismatch(self, name):
         QMessageBox.information(
-            self, "貼り付け",
-            f"複製元の絵（{self._duplicate_source.width}x{self._duplicate_source.height}）と、"
-            f"貼り付け先（{variant_size(name)}x{variant_size(name)}）の大きさが違うため、貼り付けできません。",
+            self, tr("貼り付け"),
+            tr("複製元の絵（{0}x{1}）と、貼り付け先（{2}x{3}）の大きさが違うため、貼り付けできません。", self._duplicate_source.width, self._duplicate_source.height, variant_size(name), variant_size(name)),
         )
 
     def has_unsaved_changes(self) -> bool:
@@ -750,10 +749,10 @@ class GuiIconEditorTab(QWidget):
             return True
         box = QMessageBox(parent or self)
         box.setIcon(QMessageBox.Icon.Warning)
-        box.setWindowTitle("保存されていない変更")
+        box.setWindowTitle(tr("保存されていない変更"))
         label = VARIANT_LABELS_JA.get(self._current_variant, "")
-        target = f"{label}（{self._current_variant}.png）" if label else f"{self._current_variant}.png"
-        box.setText(f"「{target}」に保存されていない変更があります。\nどうしますか？")
+        target = tr("{0}（{1}.png）", label, self._current_variant) if label else f"{self._current_variant}.png"
+        box.setText(tr("「{0}」に保存されていない変更があります。\nどうしますか？", target))
         box.setStandardButtons(
             QMessageBox.StandardButton.Save
             | QMessageBox.StandardButton.Discard
@@ -794,7 +793,7 @@ class GuiIconEditorTab(QWidget):
 
     def _update_dirty_indicator(self):
         if self._dirty:
-            self.dirty_indicator.setText("● 保存されていない変更があります（「保存する」を押してください）")
+            self.dirty_indicator.setText(tr("● 保存されていない変更があります（「保存する」を押してください）"))
             self.dirty_indicator.setStyleSheet("color: #cc6600; font-weight: bold;")
         else:
             self.dirty_indicator.setText("")
@@ -814,9 +813,9 @@ class GuiIconEditorTab(QWidget):
             return
         self._duplicate_source = self.canvas.to_image().copy()
         label = VARIANT_LABELS_JA.get(self._current_variant, "")
-        display = f"{label}（{self._current_variant}.png）" if label else f"{self._current_variant}.png"
+        display = tr("{0}（{1}.png）", label, self._current_variant) if label else f"{self._current_variant}.png"
         self._duplicate_source_name = display
-        self.duplicate_status_label.setText(f"複製元: {display}（コピー済み）")
+        self.duplicate_status_label.setText(tr("複製元: {0}（コピー済み）", display))
         self._update_dirty_indicator()
         self._update_onion_skin()
 
@@ -921,7 +920,7 @@ class GuiIconEditorTab(QWidget):
                 self.undo_batch_tint_btn.setEnabled(True)
                 self._reload_variant_list()
                 self.import_status_label.setText(
-                    f"選択した{len(self._saturation_batch_snapshot)}件に彩度調整を一括適用しました"
+                    tr("選択した{0}件に彩度調整を一括適用しました", len(self._saturation_batch_snapshot))
                 )
             self._saturation_batch_snapshot = None
         elif self._saturation_snapshot is not None and value != 0:
@@ -946,7 +945,7 @@ class GuiIconEditorTab(QWidget):
         self._reload_variant_list()
         if self._current_variant is not None:
             self._update_edit_preview()
-        self.import_status_label.setText(f"一括適用した彩度調整（{count}件）を元に戻しました")
+        self.import_status_label.setText(tr("一括適用した彩度調整（{0}件）を元に戻しました", count))
 
     def _shift_canvas(self, dx, dy):
         if self._current_variant is None:
@@ -994,9 +993,9 @@ class GuiIconEditorTab(QWidget):
             return  # 保存済みの絵が無いものだけ選ばれていた場合は何もしない
 
         if not list_ui.confirm_removal(
-            self, "選択の削除", len(names_with_content),
-            "保存済みの絵が消えます。パックを生成済みで、そのzipが手元に残っていれば\n"
-            "「既存パックから読み込む」で絵を復元できますが、それ以外に復元手段はありません。",
+            self, tr("選択の削除"), len(names_with_content),
+            tr("保存済みの絵が消えます。パックを生成済みで、そのzipが手元に残っていれば\n"
+            "「既存パックから読み込む」で絵を復元できますが、それ以外に復元手段はありません。"),
         ):
             return
 
@@ -1026,7 +1025,7 @@ class GuiIconEditorTab(QWidget):
         self._reload_variant_list()
         if self._current_variant is not None:
             self._update_edit_preview()
-        self.import_status_label.setText(f"削除した{count}件を元に戻しました")
+        self.import_status_label.setText(tr("削除した{0}件を元に戻しました", count))
 
     def _on_variant_list_context_menu(self, pos):
         item = self.variant_list.itemAt(pos)
@@ -1037,25 +1036,25 @@ class GuiIconEditorTab(QWidget):
             return  # セクション見出し行
 
         label = VARIANT_LABELS_JA.get(name, "")
-        display = f"{label}（{name}.png）" if label else f"{name}.png"
+        display = tr("{0}（{1}.png）", label, name) if label else f"{name}.png"
 
         # 右クリックした行が複数選択の中にあれば、選択中の全部が「まとめて貼り付け」の対象
         selected = self._selected_variant_names()
         bulk_targets = selected if (name in selected and len(selected) > 1) else []
 
         menu = QMenu(self)
-        copy_action = menu.addAction(f"「{display}」を複製元にする")
+        copy_action = menu.addAction(tr("「{0}」を複製元にする", display))
         copy_action.setEnabled(name in self.icons)
-        paste_action = menu.addAction(f"複製元を「{display}」に貼り付け")
+        paste_action = menu.addAction(tr("複製元を「{0}」に貼り付け", display))
         paste_action.setEnabled(self._duplicate_source is not None)
         bulk_action = None
         if bulk_targets:
-            bulk_action = menu.addAction(f"複製元を選択中の{len(bulk_targets)}件にまとめて貼り付けて保存")
+            bulk_action = menu.addAction(tr("複製元を選択中の{0}件にまとめて貼り付けて保存", len(bulk_targets)))
             bulk_action.setEnabled(self._duplicate_source is not None)
         undo_bulk_action = None
         if self._last_bulk_paste_snapshot is not None:
             menu.addSeparator()
-            undo_bulk_action = menu.addAction("直前のまとめて貼り付けを元に戻す")
+            undo_bulk_action = menu.addAction(tr("直前のまとめて貼り付けを元に戻す"))
 
         chosen = menu.exec(self.variant_list.mapToGlobal(pos))
         if chosen is None:
@@ -1063,7 +1062,7 @@ class GuiIconEditorTab(QWidget):
         if chosen == copy_action:
             self._duplicate_source = self.icons[name].copy()
             self._duplicate_source_name = display
-            self.duplicate_status_label.setText(f"複製元: {display}")
+            self.duplicate_status_label.setText(tr("複製元: {0}", display))
         elif chosen == paste_action:
             self._paste_duplicate_to(name)
         elif bulk_action is not None and chosen == bulk_action:
@@ -1089,7 +1088,7 @@ class GuiIconEditorTab(QWidget):
         skipped = [n for n in names if not self._source_fits(n)]
         names = [n for n in names if self._source_fits(n)]
         if not names:
-            self.import_status_label.setText("複製元と同じ大きさの状態が選ばれていないため、貼り付けませんでした")
+            self.import_status_label.setText(tr("複製元と同じ大きさの状態が選ばれていないため、貼り付けませんでした"))
             return 0
         if not self.confirm_discard_if_dirty(self):
             return 0  # 編集中の下書きを捨てたくない場合は何もしない
@@ -1098,10 +1097,9 @@ class GuiIconEditorTab(QWidget):
             self.icons[n] = self._duplicate_source.copy()
         self._reload_variant_list()
         self._refresh_canvas_for_current_variant()
-        note = f"。大きさが違う{len(skipped)}件は飛ばしました" if skipped else ""
+        note = tr("。大きさが違う{0}件は飛ばしました", len(skipped)) if skipped else ""
         self.import_status_label.setText(
-            f"複製元を{len(names)}件にまとめて貼り付けました{note}"
-            "（右クリック →「直前のまとめて貼り付けを元に戻す」で戻せます）"
+            tr("複製元を{0}件にまとめて貼り付けました{1}（右クリック →「直前のまとめて貼り付けを元に戻す」で戻せます）", len(names), note)
         )
         return len(names)
 
@@ -1117,7 +1115,7 @@ class GuiIconEditorTab(QWidget):
         self._last_bulk_paste_snapshot = None
         self._reload_variant_list()
         self._refresh_canvas_for_current_variant()
-        self.import_status_label.setText(f"まとめて貼り付けた{len(snapshot)}件を元に戻しました")
+        self.import_status_label.setText(tr("まとめて貼り付けた{0}件を元に戻しました", len(snapshot)))
 
     def _paste_duplicate_to(self, name):
         if self._duplicate_source is None:
@@ -1139,9 +1137,9 @@ class GuiIconEditorTab(QWidget):
 
     def _on_import_png(self):
         if self._current_variant is None:
-            QMessageBox.information(self, "インポート", "先に左の一覧からバリアントを選んでください")
+            QMessageBox.information(self, tr("インポート"), tr("先に左の一覧からバリアントを選んでください"))
             return
-        path, _ = QFileDialog.getOpenFileName(self, "PNGをインポート", "", "PNG (*.png)")
+        path, _ = QFileDialog.getOpenFileName(self, tr("PNGをインポート"), "", "PNG (*.png)")
         if not path:
             return
         self.import_png_path(path)
@@ -1154,7 +1152,7 @@ class GuiIconEditorTab(QWidget):
         try:
             img = Image.open(path)
         except Exception as e:
-            QMessageBox.warning(self, "エラー", f"画像を読み込めませんでした: {e}")
+            QMessageBox.warning(self, tr("エラー"), tr("画像を読み込めませんでした: {0}", e))
             return False
         self.canvas.load_image(img)
         return True
@@ -1171,7 +1169,7 @@ class GuiIconEditorTab(QWidget):
 
     def _on_choose_reference_dir(self):
         folder = QFileDialog.getExistingDirectory(
-            self, "参照元フォルダを選択（.../gui/sprites/hud）"
+            self, tr("参照元フォルダを選択（.../gui/sprites/hud）")
         )
         if not folder:
             return
@@ -1202,7 +1200,7 @@ class GuiIconEditorTab(QWidget):
 
     def _on_import_pack_folder(self):
         start_dir = self._get_start_dir_hint()
-        folder = QFileDialog.getExistingDirectory(self, "既存のリソースパックフォルダを選択", start_dir)
+        folder = QFileDialog.getExistingDirectory(self, tr("既存のリソースパックフォルダを選択"), start_dir)
         if not folder:
             return
         self._start_pack_import(folder)
@@ -1210,7 +1208,7 @@ class GuiIconEditorTab(QWidget):
     def _on_import_pack_zip(self):
         start_dir = self._get_start_dir_hint()
         zip_path, _ = QFileDialog.getOpenFileName(
-            self, "既存のリソースパックzipを選択", start_dir, "Zip files (*.zip)"
+            self, tr("既存のリソースパックzipを選択"), start_dir, "Zip files (*.zip)"
         )
         if not zip_path:
             return
@@ -1219,10 +1217,10 @@ class GuiIconEditorTab(QWidget):
             with zipfile.ZipFile(zip_path, "r") as z:
                 z.extractall(extract_dir)
         except zipfile.BadZipFile:
-            QMessageBox.critical(self, "エラー", "zipファイルとして読み込めませんでした。")
+            QMessageBox.critical(self, tr("エラー"), tr("zipファイルとして読み込めませんでした。"))
             return
         except Exception as e:
-            QMessageBox.critical(self, "エラー", f"読み込みに失敗しました: {e}")
+            QMessageBox.critical(self, tr("エラー"), tr("読み込みに失敗しました: {0}", e))
             return
         self._start_pack_import(extract_dir)
 
@@ -1281,8 +1279,8 @@ class GuiIconEditorTab(QWidget):
         （ダイアログ本体はブロックエフェクトタブと共通の pack_backup 側にある）"""
         return pack_backup.ask_import_mode(
             self,
-            "すでに保存済みのバリアントがあります。\n"
-            "既存パックを読み込む前にどうしますか？",
+            tr("すでに保存済みのバリアントがあります。\n"
+            "既存パックを読み込む前にどうしますか？"),
         )
 
     def _do_backup_export(self):
@@ -1304,10 +1302,10 @@ class GuiIconEditorTab(QWidget):
             pack_name=pack_name,
             output_dir=output_dir,
             write_pack=self._write_icon_backup_pack,
-            confirm_text="今の保存済み内容を、どう書き出しますか？",
+            confirm_text=tr("今の保存済み内容を、どう書き出しますか？"),
             missing_output_message=(
-                "バックアップの保存先が設定されていません。\n"
-                "「出力設定」タブで出力先フォルダを指定してください。"
+                tr("バックアップの保存先が設定されていません。\n"
+                "「出力設定」タブで出力先フォルダを指定してください。")
             ),
             on_success=self._on_backup_saved,
         )
@@ -1318,7 +1316,7 @@ class GuiIconEditorTab(QWidget):
         os.makedirs(pack_root, exist_ok=True)
         assets_root = os.path.join(pack_root, "assets", "minecraft")
 
-        pack_mcmeta = {"pack": pack_section(f"{self._backup_pack_name}（GUIアイコン バックアップ）")}
+        pack_mcmeta = {"pack": pack_section(tr("{0}（GUIアイコン バックアップ）", self._backup_pack_name))}
         with open(os.path.join(pack_root, "pack.mcmeta"), "w", encoding="utf-8") as f:
             json.dump(pack_mcmeta, f, indent=2, ensure_ascii=False)
 
@@ -1329,7 +1327,7 @@ class GuiIconEditorTab(QWidget):
     def _on_backup_saved(self, zip_path, written):
         self._last_backup_dir = self._backup_output_dir
         self.open_backup_folder_btn.setVisible(True)
-        self._set_import_status(f"バックアップを保存しました: {zip_path}（{written}件）")
+        self._set_import_status(tr("バックアップを保存しました: {0}（{1}件）", zip_path, written))
 
     def _on_open_backup_folder(self):
         pack_backup.open_backup_folder(self, getattr(self, "_last_backup_dir", None))
@@ -1342,16 +1340,16 @@ class GuiIconEditorTab(QWidget):
         hud_dir = self._find_hud_dir(root_path)
         if not hud_dir:
             QMessageBox.warning(
-                self, "見つかりません",
-                "選択した場所から体力・満腹度・防具・酸素・照準アイコン（gui/sprites/hud）が見つかりませんでした。"
+                self, tr("見つかりません"),
+                tr("選択した場所から体力・満腹度・防具・酸素・照準アイコン（gui/sprites/hud）が見つかりませんでした。")
             )
             return
 
         found_images = self._scan_pack_variant_images(hud_dir)
         if not found_images:
             QMessageBox.information(
-                self, "見つかりません",
-                "体力・満腹度・防具・酸素・照準アイコンのファイルが1つも見つかりませんでした。"
+                self, tr("見つかりません"),
+                tr("体力・満腹度・防具・酸素・照準アイコンのファイルが1つも見つかりませんでした。")
             )
             return
 
@@ -1367,12 +1365,12 @@ class GuiIconEditorTab(QWidget):
 
         count = len(found_images)
         scope_note = (
-            "既存の保存済みバリアントは全て消えます" if mode == "replace"
-            else "同じ名前のバリアントだけが上書きされます（他は残ります）"
+            tr("既存の保存済みバリアントは全て消えます") if mode == "replace"
+            else tr("同じ名前のバリアントだけが上書きされます（他は残ります）")
         )
         ret = QMessageBox.question(
-            self, "読み込みの確認",
-            f"{count}件のバリアントが見つかりました。読み込んで保存しますか？\n（{scope_note}）",
+            self, tr("読み込みの確認"),
+            tr("{0}件のバリアントが見つかりました。読み込んで保存しますか？\n（{1}）", count, scope_note),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
@@ -1386,7 +1384,7 @@ class GuiIconEditorTab(QWidget):
         self._reload_variant_list()
         self._refresh_canvas_for_current_variant()
 
-        self._set_import_status(f"{count}件のバリアントを読み込みました。")
+        self._set_import_status(tr("{0}件のバリアントを読み込みました。", count))
 
     def _refresh_canvas_for_current_variant(self):
         """
@@ -1408,10 +1406,10 @@ class GuiIconEditorTab(QWidget):
 
     def _update_edit_preview(self):
         if self._current_variant is None:
-            self.edit_preview.setText("（未選択）")
+            self.edit_preview.setText(tr("（未選択）"))
             return
         if self.canvas.is_empty():
-            self.edit_preview.setText("（空）")
+            self.edit_preview.setText(tr("（空）"))
             return
         img = self.canvas.to_image()
         qimg = QImage(img.tobytes("raw", "RGBA"), img.width, img.height, QImage.Format.Format_RGBA8888)
@@ -1435,12 +1433,12 @@ class GuiIconEditorTab(QWidget):
 
     def _load_original_preview(self, name):
         if not self.reference_dir:
-            self.original_preview.setText("参照元なし\n（jarから読み込むか\n下のボタンで指定）")
+            self.original_preview.setText(tr("参照元なし\n（jarから読み込むか\n下のボタンで指定）"))
             return
 
         img = self._get_original_reference_image(name)
         if img is None:
-            self.original_preview.setText("このバリアントの\n元画像が\n見つかりません")
+            self.original_preview.setText(tr("このバリアントの\n元画像が\n見つかりません"))
             return
 
         qimg = QImage(img.tobytes("raw", "RGBA"), img.width, img.height, QImage.Format.Format_RGBA8888)

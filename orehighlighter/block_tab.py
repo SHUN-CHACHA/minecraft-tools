@@ -21,6 +21,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 import os
 import sys
 import io
@@ -80,7 +81,7 @@ class BlockEffectTab(QWidget):
         # --- ホストから bind_host() で差し替えられるフック（既定は無害なダミー） ---
         self.gui_icon_tab = None
         self.item_tab = None
-        self.show_busy_dialog = lambda message="反映中...": None
+        self.show_busy_dialog = lambda message=tr("反映中..."): None
         self.close_busy_dialog = lambda dlg: None
         self.notify_summary_changed = lambda: None
         # 「読み込み」タブ（source_tab.SourceImportTab）へ状態表示をミラーするフック。
@@ -208,7 +209,7 @@ class BlockEffectTab(QWidget):
     def load_textures_folder(self, path):
         """ドラッグ&ドロップ等で、展開済みのblockフォルダを直接読み込む。"""
         self.textures_dir = path
-        self.folder_label.setText(f"フォルダ/jar: {path}")
+        self.folder_label.setText(tr("フォルダ/jar: {0}", path))
         self._reload_browse_list()
         self._update_item_dir()
         self._update_source_hints(path)
@@ -238,7 +239,7 @@ class BlockEffectTab(QWidget):
         （キーはv1.2.3以前と同じ位置＝トップレベルのまま。設定ファイルの互換性を保つため）"""
         self.textures_dir = cfg.get("textures_dir")
         if self.textures_dir and os.path.isdir(self.textures_dir):
-            self.folder_label.setText(f"フォルダ/jar: {self.textures_dir}")
+            self.folder_label.setText(tr("フォルダ/jar: {0}", self.textures_dir))
             self._reload_browse_list()
         self._update_item_dir()
 
@@ -271,18 +272,18 @@ class BlockEffectTab(QWidget):
         panel = QWidget()
         layout = QVBoxLayout(panel)
 
-        layout.addWidget(HeadingLabel("テクスチャ一覧"))
+        layout.addWidget(HeadingLabel(tr("テクスチャ一覧")))
 
         # テクスチャの読み込み元（jar / フォルダ / ランチャー自動検出）の指定は、
         # 独立した「読み込み」タブ（source_tab.SourceImportTab）に集約した。
         # このパネルには「読み込み済みテクスチャの絞り込み」と「対象への追加」だけを残す。
-        self.browse_source_hint = QLabel("読み込み元の指定は「読み込み」タブで行います")
+        self.browse_source_hint = QLabel(tr("読み込み元の指定は「読み込み」タブで行います"))
         self.browse_source_hint.setStyleSheet("font-size: 13px; color: #666;")
         self.browse_source_hint.setWordWrap(True)
         layout.addWidget(self.browse_source_hint)
 
         self.search_box = QLineEdit()
-        self.search_box.setPlaceholderText("ブロック名で絞り込み（例: diamond）")
+        self.search_box.setPlaceholderText(tr("ブロック名で絞り込み（例: diamond）"))
         self.search_box.textChanged.connect(self.on_search_changed)
         layout.addWidget(self.search_box)
 
@@ -310,15 +311,15 @@ class BlockEffectTab(QWidget):
         # ダブルクリックでも1件ずつ追加できる（選んでから「追加」を押す2段階を省ける）
         self.browse_list.itemDoubleClicked.connect(self.on_browse_item_double_clicked)
 
-        add_btn = QPushButton("→ 対象ブロックに追加（ダブルクリックでも追加）")
+        add_btn = QPushButton(tr("→ 対象ブロックに追加（ダブルクリックでも追加）"))
         add_btn.clicked.connect(self.on_add_to_targets)
         layout.addWidget(add_btn)
 
         # よく使う「鉱石を全部光らせる」を1回で済ませるボタン
-        self.add_ores_btn = QPushButton("⛏ 鉱石をまとめて追加")
+        self.add_ores_btn = QPushButton(tr("⛏ 鉱石をまとめて追加"))
         self.add_ores_btn.setToolTip(
-            "ダイヤ・古代の残骸・エメラルド・金・鉄・レッドストーン・ラピスラズリ・銅・石炭・ネザークォーツの\n"
-            "鉱石（深層岩版も含む）を、まとめて対象ブロックに追加します。追加済みのものは飛ばします。"
+            tr("ダイヤ・古代の残骸・エメラルド・金・鉄・レッドストーン・ラピスラズリ・銅・石炭・ネザークォーツの\n"
+            "鉱石（深層岩版も含む）を、まとめて対象ブロックに追加します。追加済みのものは飛ばします。")
         )
         self.add_ores_btn.setStyleSheet("font-weight: bold;")
         self.add_ores_btn.clicked.connect(self.on_add_all_ores)
@@ -343,13 +344,13 @@ class BlockEffectTab(QWidget):
         BlockEffectTab 単体を生成しても壊れない（テスト等）。
         """
         # ---- テクスチャの読み込み元 ----
-        self.dnd_badge = QLabel("📥 D&D対応：jar / フォルダ / zip")
+        self.dnd_badge = QLabel(tr("📥 D&D対応：jar / フォルダ / zip"))
         self.dnd_badge.setStyleSheet(
             "background: #2f77d8; color: white; font-size: 12px; font-weight: bold;"
             "border-radius: 8px; padding: 2px 8px;"
         )
 
-        self.folder_label = QLabel("フォルダ/jar: 未選択")
+        self.folder_label = QLabel(tr("フォルダ/jar: 未選択"))
         self.folder_label.setWordWrap(True)
 
         # ---- 使うマイクラを選ぶ（v2.1.7〜）----
@@ -358,36 +359,36 @@ class BlockEffectTab(QWidget):
         # という2度手間だった。今はこのPCのマイクラを起動時に自動で一覧にし、
         # 1つ選ぶだけで「読み込み元のjar」と「出力先」の両方を決める。
         self.mc_target_combo = QComboBox()
-        self.mc_target_combo.setPlaceholderText("このPCのマイクラを探しています…")
+        self.mc_target_combo.setPlaceholderText(tr("このPCのマイクラを探しています…"))
         self.mc_target_combo.setMinimumContentsLength(30)
         self.mc_target_combo.setToolTip(
-            "Prism Launcher のインスタンスと、公式ランチャーの各バージョンが並びます。\n"
+            tr("Prism Launcher のインスタンスと、公式ランチャーの各バージョンが並びます。\n"
             "選ぶと、そのバージョンのテクスチャを読み込み、出力先もそのマイクラの\n"
-            "リソースパックフォルダに設定します。"
+            "リソースパックフォルダに設定します。")
         )
         # activated はユーザーが選んだ時だけ出る（設定の復元などで選択を変えても読み込まない）
         self.mc_target_combo.activated.connect(self.on_mc_target_chosen)
 
-        self.mc_rescan_btn = QPushButton("探し直す")
-        self.mc_rescan_btn.setToolTip("マイクラを新しく入れた・Prismでインスタンスを起動した後などに押してください")
+        self.mc_rescan_btn = QPushButton(tr("探し直す"))
+        self.mc_rescan_btn.setToolTip(tr("マイクラを新しく入れた・Prismでインスタンスを起動した後などに押してください"))
         self.mc_rescan_btn.clicked.connect(lambda: self.refresh_minecraft_targets(announce=True))
 
         self.mc_target_info_label = QLabel("")
         self.mc_target_info_label.setWordWrap(True)
         self.mc_target_info_label.setStyleSheet("font-size: 13px; color: #444;")
 
-        self.launcher_scan_btn = QPushButton("その他の場所から探す...")
+        self.launcher_scan_btn = QPushButton(tr("その他の場所から探す..."))
         self.launcher_scan_btn.setToolTip(
-            "公式ランチャーやPrism Launcherを標準以外の場所にインストールしている場合、\n"
+            tr("公式ランチャーやPrism Launcherを標準以外の場所にインストールしている場合、\n"
             "またはPrismの特定インスタンスのminecraftフォルダを直接指定したい場合に使ってください。\n"
-            "選んだフォルダの中からバージョンjarを自動で探して、下の一覧に表示します。"
+            "選んだフォルダの中からバージョンjarを自動で探して、下の一覧に表示します。")
         )
         self.launcher_scan_btn.clicked.connect(self.on_scan_launcher_root)
 
-        self.launcher_jar_list_label = QLabel("見つかったバージョン（jar）")
+        self.launcher_jar_list_label = QLabel(tr("見つかったバージョン（jar）"))
 
         self.launcher_jar_list = QListWidget()
-        self.launcher_jar_list.setToolTip("クリックしたバージョンを読み込みます")
+        self.launcher_jar_list.setToolTip(tr("クリックしたバージョンを読み込みます"))
         # 5行分くらいの高さに固定し、それ以上はスクロールで見る
         row_h = self.launcher_jar_list.fontMetrics().height() + 10
         self.launcher_jar_list.setFixedHeight(row_h * 5 + 6)
@@ -402,29 +403,29 @@ class BlockEffectTab(QWidget):
         self.launcher_jar_list.setVisible(False)
 
         self.manual_source_label = QLabel(
-            "jar・展開済みフォルダを直接指定する（リソースパックやMODの絵を使う場合など）"
+            tr("jar・展開済みフォルダを直接指定する（リソースパックやMODの絵を使う場合など）")
         )
         self.manual_source_label.setStyleSheet("font-size: 13px; color: #666;")
         self.manual_source_label.setWordWrap(True)
 
-        self.open_folder_btn = QPushButton("フォルダを開く...")
+        self.open_folder_btn = QPushButton(tr("フォルダを開く..."))
         self.open_folder_btn.clicked.connect(self.on_open_folder)
 
-        self.open_jar_btn = QPushButton("jarから読み込む...")
+        self.open_jar_btn = QPushButton(tr("jarから読み込む..."))
         self.open_jar_btn.clicked.connect(self.on_open_jar)
 
         # ---- 既存のOreHighlighterプロジェクトを開く ----
         self.project_label = QLabel(
-            "もらったパックや別PCで作ったパックの設定を丸ごと復元して、"
-            "ブロック・GUIアイコン・アイテムの追加や削除を続けられます。"
+            tr("もらったパックや別PCで作ったパックの設定を丸ごと復元して、"
+            "ブロック・GUIアイコン・アイテムの追加や削除を続けられます。")
         )
         self.project_label.setStyleSheet("font-size: 13px; color: #666;")
         self.project_label.setWordWrap(True)
 
-        self.project_folder_btn = QPushButton("フォルダから開く...")
+        self.project_folder_btn = QPushButton(tr("フォルダから開く..."))
         self.project_folder_btn.clicked.connect(self.on_import_project_folder)
 
-        self.project_zip_btn = QPushButton("zipから開く...")
+        self.project_zip_btn = QPushButton(tr("zipから開く..."))
         self.project_zip_btn.clicked.connect(self.on_import_project_zip)
 
 
@@ -433,9 +434,9 @@ class BlockEffectTab(QWidget):
         panel = QWidget()
         layout = QVBoxLayout(panel)
 
-        layout.addWidget(HeadingLabel("対象ブロック（パックに含める）"))
+        layout.addWidget(HeadingLabel(tr("対象ブロック（パックに含める）")))
 
-        self.target_count_label = QLabel("対象ブロック: 0件")
+        self.target_count_label = QLabel(tr("対象ブロック: 0件"))
         self.target_count_label.setStyleSheet("font-size: 13px; color: #2f77d8; font-weight: bold;")
         layout.addWidget(self.target_count_label)
 
@@ -444,12 +445,12 @@ class BlockEffectTab(QWidget):
         self.target_list.itemSelectionChanged.connect(self.on_target_selection_changed)
         layout.addWidget(self.target_list)
 
-        remove_btn = QPushButton("選択を削除")
+        remove_btn = QPushButton(tr("選択を削除"))
         remove_btn.clicked.connect(self.on_remove_targets)
         layout.addWidget(remove_btn)
 
-        self.undo_remove_blocks_btn = QPushButton("削除を元に戻す")
-        self.undo_remove_blocks_btn.setToolTip("直前の「選択を削除」だけを取り消せます（1回分のみ）")
+        self.undo_remove_blocks_btn = QPushButton(tr("削除を元に戻す"))
+        self.undo_remove_blocks_btn.setToolTip(tr("直前の「選択を削除」だけを取り消せます（1回分のみ）"))
         self.undo_remove_blocks_btn.clicked.connect(self.on_undo_remove_blocks)
         layout.addWidget(self.undo_remove_blocks_btn)
         # 直近1回分の削除を覚えておく共通の入れ物（ボタンの有効/無効も面倒を見る）
@@ -463,14 +464,14 @@ class BlockEffectTab(QWidget):
         panel = QWidget()
         layout = QVBoxLayout(panel)
 
-        self.editor_title = QLabel("（対象ブロックを選択してください）")
+        self.editor_title = QLabel(tr("（対象ブロックを選択してください）"))
         self.editor_title.setStyleSheet("font-weight: bold;")
         layout.addWidget(self.editor_title)
 
         # エフェクト設定のフォームは、アイテムテクスチャ編集タブと共通の
         # EffectSettingsPanel に一本化した（以前は両タブで別々に組み立てていた）。
         self.effect_panel = EffectSettingsPanel(
-            "このブロックのエフェクト設定", EFFECT_KEYS, DEFAULT_BLOCK_SETTINGS
+            tr("このブロックのエフェクト設定"), EFFECT_KEYS, DEFAULT_BLOCK_SETTINGS
         )
         self.effect_panel.changed.connect(self.on_editor_changed)
 
@@ -491,9 +492,9 @@ class BlockEffectTab(QWidget):
         layout.addWidget(self.effect_panel)
         self._set_editor_enabled(False)
 
-        preview_group = QGroupBox("プレビュー")
+        preview_group = QGroupBox(tr("プレビュー"))
         preview_layout = QVBoxLayout(preview_group)
-        self.preview_label = QLabel("対象ブロックを選ぶと、ここに見た目が表示されます")
+        self.preview_label = QLabel(tr("対象ブロックを選ぶと、ここに見た目が表示されます"))
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumHeight(140)
         preview_layout.addWidget(self.preview_label)
@@ -522,14 +523,14 @@ class BlockEffectTab(QWidget):
         panel = QWidget()
         layout = QVBoxLayout(panel)
 
-        output_group = QGroupBox("出力設定")
+        output_group = QGroupBox(tr("出力設定"))
         output_form = QFormLayout(output_group)
 
         self.pack_name_edit = QLineEdit("OreHighlighter")
-        output_form.addRow("パック名", self.pack_name_edit)
+        output_form.addRow(tr("パック名"), self.pack_name_edit)
 
         self.pack_desc_edit = QLineEdit("Ore Highlighter Resource Pack")
-        output_form.addRow("説明文", self.pack_desc_edit)
+        output_form.addRow(tr("説明文"), self.pack_desc_edit)
 
         icon_row = QHBoxLayout()
         self.pack_icon_preview = QLabel()
@@ -539,25 +540,25 @@ class BlockEffectTab(QWidget):
             "border: 1px solid #555;"
         )
         self.pack_icon_preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        pack_icon_btn = QPushButton("パックアイコンを選ぶ...")
+        pack_icon_btn = QPushButton(tr("パックアイコンを選ぶ..."))
         pack_icon_btn.clicked.connect(self.on_choose_pack_icon)
-        pack_icon_reset_btn = QPushButton("デフォルトに戻す")
-        pack_icon_reset_btn.setToolTip("未指定の場合、OreHighlighterのアプリアイコンがそのままパックのアイコンとして使われます")
+        pack_icon_reset_btn = QPushButton(tr("デフォルトに戻す"))
+        pack_icon_reset_btn.setToolTip(tr("未指定の場合、OreHighlighterのアプリアイコンがそのままパックのアイコンとして使われます"))
         pack_icon_reset_btn.clicked.connect(self.on_reset_pack_icon)
         icon_row.addWidget(self.pack_icon_preview)
         icon_row.addWidget(pack_icon_btn)
         icon_row.addWidget(pack_icon_reset_btn)
-        output_form.addRow("パックアイコン", icon_row)
+        output_form.addRow(tr("パックアイコン"), icon_row)
 
         # 入れ先は「どのマイクラか」を名前で選ぶ。読み込みタブで「使うマイクラ」を
         # 選んでいれば、ここも自動で同じマイクラになっている。
         # （以前は「参照...」と「Prism Launcherのインスタンスを検出」の2通りで、
         #   公式ランチャーは参照...でフォルダを探すしかなかった）
         self.output_target_combo = QComboBox()
-        self.output_target_combo.setPlaceholderText("パックを入れるマイクラを選んでください")
+        self.output_target_combo.setPlaceholderText(tr("パックを入れるマイクラを選んでください"))
         self.output_target_combo.setMinimumContentsLength(30)
         self.output_target_combo.activated.connect(self.on_output_target_chosen)
-        output_form.addRow("入れ先のマイクラ", self.output_target_combo)
+        output_form.addRow(tr("入れ先のマイクラ"), self.output_target_combo)
 
         self.output_dest_label = QLabel("")
         self.output_dest_label.setWordWrap(True)
@@ -567,12 +568,12 @@ class BlockEffectTab(QWidget):
         out_dir_row = QHBoxLayout()
         self.output_dir_label = QLineEdit()
         self.output_dir_label.setReadOnly(True)
-        out_dir_btn = QPushButton("フォルダを指定...")
-        out_dir_btn.setToolTip("一覧に無い場所に出力したい場合だけ使ってください")
+        out_dir_btn = QPushButton(tr("フォルダを指定..."))
+        out_dir_btn.setToolTip(tr("一覧に無い場所に出力したい場合だけ使ってください"))
         out_dir_btn.clicked.connect(self.on_choose_output_dir)
         out_dir_row.addWidget(self.output_dir_label)
         out_dir_row.addWidget(out_dir_btn)
-        output_form.addRow("出力先フォルダ", out_dir_row)
+        output_form.addRow(tr("出力先フォルダ"), out_dir_row)
 
         layout.addWidget(output_group)
         layout.addStretch(1)
@@ -604,11 +605,11 @@ class BlockEffectTab(QWidget):
         # 最終フォルダに引きずられないよう、明示的に開始位置を指定する。
         # 前回選んだテクスチャフォルダがあればその場所、無ければホームフォルダから。
         start_dir = os.path.dirname(self.textures_dir) if self.textures_dir else os.path.expanduser("~")
-        folder = QFileDialog.getExistingDirectory(self, "テクスチャフォルダを選択", start_dir)
+        folder = QFileDialog.getExistingDirectory(self, tr("テクスチャフォルダを選択"), start_dir)
         if not folder:
             return
         self.textures_dir = folder
-        self.folder_label.setText(f"フォルダ/jar: {folder}")
+        self.folder_label.setText(tr("フォルダ/jar: {0}", folder))
         self._reload_browse_list()
         self._update_item_dir()
         self._update_source_hints(folder)
@@ -634,7 +635,7 @@ class BlockEffectTab(QWidget):
         # フォルダ選択ダイアログとは独立して、前回jarを選んだ場所を覚えておく。
         start_dir = getattr(self, "_last_jar_dir", None) or os.path.expanduser("~")
         jar_path, _ = QFileDialog.getOpenFileName(
-            self, "Minecraftのjarファイルを選択（例: 26.2.jar / client.jar）", start_dir, "Jar files (*.jar)"
+            self, tr("Minecraftのjarファイルを選択（例: 26.2.jar / client.jar）"), start_dir, "Jar files (*.jar)"
         )
         if not jar_path:
             return
@@ -650,7 +651,7 @@ class BlockEffectTab(QWidget):
         start_dir = self._appdata_dir() or ""
         root = QFileDialog.getExistingDirectory(
             self,
-            "公式ランチャー（.minecraft）または Prism Launcher のルートフォルダを選択",
+            tr("公式ランチャー（.minecraft）または Prism Launcher のルートフォルダを選択"),
             start_dir,
         )
         if not root:
@@ -669,11 +670,11 @@ class BlockEffectTab(QWidget):
             for label, _path in jars:
                 self.launcher_jar_list.addItem(label)
             self._set_status(
-                f"「{root}」から{len(jars)}件のバージョン(jar)が見つかりました。下の一覧から選んでください。"
+                tr("「{0}」から{1}件のバージョン(jar)が見つかりました。下の一覧から選んでください。", root, len(jars))
             )
         else:
             self._set_status(
-                "バージョン(jar)が見つかりませんでした。「jarから読み込む...」で直接指定してください。"
+                tr("バージョン(jar)が見つかりませんでした。「jarから読み込む...」で直接指定してください。")
             )
         self.launcher_jar_list.blockSignals(False)
 
@@ -691,7 +692,7 @@ class BlockEffectTab(QWidget):
         prefix = "assets/minecraft/textures/block/"
         hud_prefix = "assets/minecraft/textures/gui/sprites/hud/"
         item_prefix = "assets/minecraft/textures/item/"
-        busy = self.show_busy_dialog("テクスチャを読み込んでいます…\nしばらくお待ちください")
+        busy = self.show_busy_dialog(tr("テクスチャを読み込んでいます…\nしばらくお待ちください"))
         try:
             with zipfile.ZipFile(jar_path, "r") as z:
                 all_names = z.namelist()
@@ -699,7 +700,7 @@ class BlockEffectTab(QWidget):
                 hud_members = [m for m in all_names if m.startswith(hud_prefix) and m.lower().endswith(".png")]
                 item_members = [m for m in all_names if m.startswith(item_prefix) and m.lower().endswith(".png")]
                 if not members:
-                    QMessageBox.warning(self, "エラー", "このjarの中にブロックテクスチャが見つかりませんでした。")
+                    QMessageBox.warning(self, tr("エラー"), tr("このjarの中にブロックテクスチャが見つかりませんでした。"))
                     return
 
                 extract_dir = tempfile.mkdtemp(prefix="ore_highlighter_")
@@ -711,7 +712,7 @@ class BlockEffectTab(QWidget):
                     z.extract(m, extract_dir)
 
             self.textures_dir = os.path.join(extract_dir, "assets", "minecraft", "textures", "block")
-            self.folder_label.setText(f"フォルダ/jar: {jar_path}（jarから{len(members)}件展開）")
+            self.folder_label.setText(tr("フォルダ/jar: {0}（jarから{1}件展開）", jar_path, len(members)))
             self._reload_browse_list()
             self._update_item_dir()
 
@@ -719,12 +720,12 @@ class BlockEffectTab(QWidget):
                 hud_dir = os.path.join(extract_dir, "assets", "minecraft", "textures", "gui", "sprites", "hud")
                 self.gui_icon_tab.set_reference_dir(hud_dir)
 
-            self._set_status(f"jarを読み込みました: {jar_path}")
+            self._set_status(tr("jarを読み込みました: {0}", jar_path))
 
         except zipfile.BadZipFile:
-            QMessageBox.critical(self, "エラー", "このファイルはjar（zip形式）として読み込めませんでした。")
+            QMessageBox.critical(self, tr("エラー"), tr("このファイルはjar（zip形式）として読み込めませんでした。"))
         except Exception as e:
-            QMessageBox.critical(self, "エラー", f"jarの読み込みに失敗しました: {e}")
+            QMessageBox.critical(self, tr("エラー"), tr("jarの読み込みに失敗しました: {0}", e))
         finally:
             self.close_busy_dialog(busy)
 
@@ -764,7 +765,7 @@ class BlockEffectTab(QWidget):
         try:
             files = sorted(f for f in os.listdir(self.textures_dir) if f.lower().endswith(".png"))
         except OSError as e:
-            QMessageBox.warning(self, "エラー", f"フォルダを読み込めませんでした: {e}")
+            QMessageBox.warning(self, tr("エラー"), tr("フォルダを読み込めませんでした: {0}", e))
             return
 
         query = self.search_box.text().strip().lower()
@@ -784,7 +785,7 @@ class BlockEffectTab(QWidget):
                 shown_named = True
             elif shown_named and not divider_added:
                 # 日本語名のあるものと無いものの境目に、選べない区切り行を入れる
-                divider = QListWidgetItem("―― その他のブロック ――")
+                divider = QListWidgetItem(tr("―― その他のブロック ――"))
                 divider.setFlags(Qt.ItemFlag.NoItemFlags)
                 divider.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 self.browse_list.addItem(divider)
@@ -805,12 +806,12 @@ class BlockEffectTab(QWidget):
             return
         selected = self.browse_list.selectedItems()
         if not selected:
-            QMessageBox.information(self, "追加", "テクスチャ一覧からブロックを選択してください")
+            QMessageBox.information(self, tr("追加"), tr("テクスチャ一覧からブロックを選択してください"))
             return
 
         filenames = [item.data(Qt.ItemDataRole.UserRole) for item in selected]
         added = self._add_targets([fn for fn in filenames if fn])
-        self.status_label.setText(f"{added}件を対象ブロックに追加しました")
+        self.status_label.setText(tr("{0}件を対象ブロックに追加しました", added))
 
     def _add_targets(self, filenames):
         """テクスチャのファイル名の一覧を対象ブロックに追加し、追加した件数を返す。
@@ -841,15 +842,15 @@ class BlockEffectTab(QWidget):
             return  # 区切り行など
         added = self._add_targets([fn])
         if added:
-            self.status_label.setText(f"{block_jp_name(fn) or fn} を対象ブロックに追加しました")
+            self.status_label.setText(tr("{0} を対象ブロックに追加しました", block_jp_name(fn) or fn))
         else:
-            self.status_label.setText(f"{block_jp_name(fn) or fn} はすでに対象ブロックにあります")
+            self.status_label.setText(tr("{0} はすでに対象ブロックにあります", block_jp_name(fn) or fn))
 
     def on_add_all_ores(self):
         if not self.textures_dir:
             QMessageBox.information(
-                self, "鉱石をまとめて追加",
-                "先に「読み込み」タブで、Minecraft本体（jar）を読み込んでください"
+                self, tr("鉱石をまとめて追加"),
+                tr("先に「読み込み」タブで、Minecraft本体（jar）を読み込んでください")
             )
             return
         try:
@@ -859,15 +860,15 @@ class BlockEffectTab(QWidget):
         filenames = [f"{name}.png" for name in ORE_TEXTURES if f"{name}.png" in available]
         if not filenames:
             QMessageBox.information(
-                self, "鉱石をまとめて追加",
-                "読み込んだテクスチャの中に、鉱石が見つかりませんでした"
+                self, tr("鉱石をまとめて追加"),
+                tr("読み込んだテクスチャの中に、鉱石が見つかりませんでした")
             )
             return
         added = self._add_targets(filenames)
         if added:
-            self.status_label.setText(f"鉱石{added}件を対象ブロックに追加しました")
+            self.status_label.setText(tr("鉱石{0}件を対象ブロックに追加しました", added))
         else:
-            self.status_label.setText("鉱石はすべて追加済みです")
+            self.status_label.setText(tr("鉱石はすべて追加済みです"))
 
     def on_remove_targets(self):
         selected_rows = sorted((self.target_list.row(i) for i in self.target_list.selectedItems()), reverse=True)
@@ -875,10 +876,10 @@ class BlockEffectTab(QWidget):
             return
 
         if not list_ui.confirm_removal(
-            self, "対象ブロックの削除", len(selected_rows),
-            "エフェクト設定（フレーム数・枠の太さなど）もすべて消え、再度追加しても\n"
+            self, tr("対象ブロックの削除"), len(selected_rows),
+            tr("エフェクト設定（フレーム数・枠の太さなど）もすべて消え、再度追加しても\n"
             "初期設定からやり直しになります。パックを生成済みの場合でも、削除した\n"
-            "設定を元のパラメータに戻す手段はありません。",
+            "設定を元のパラメータに戻す手段はありません。"),
         ):
             return
 
@@ -889,7 +890,7 @@ class BlockEffectTab(QWidget):
         removed.reverse()
         self.undo_remove_blocks.store(removed)
         self._refresh_target_list()
-        self.status_label.setText(f"{len(removed)}件を対象ブロックから削除しました")
+        self.status_label.setText(tr("{0}件を対象ブロックから削除しました", len(removed)))
 
     def on_undo_remove_blocks(self):
         removed = self.undo_remove_blocks.take()
@@ -899,14 +900,14 @@ class BlockEffectTab(QWidget):
             insert_at = min(row, len(self.target_blocks))
             self.target_blocks.insert(insert_at, block)
         self._refresh_target_list()
-        self.status_label.setText(f"削除した{len(removed)}件を元に戻しました")
+        self.status_label.setText(tr("削除した{0}件を元に戻しました", len(removed)))
 
     # ---------------------------------------------------------------
     # 既存のOreHighlighterプロジェクト（もらったパック）を読み込む
     # ---------------------------------------------------------------
     def on_import_project_folder(self):
         start_dir = self._last_source_dir_hint or os.path.expanduser("~")
-        folder = QFileDialog.getExistingDirectory(self, "既存のリソースパックフォルダを選択", start_dir)
+        folder = QFileDialog.getExistingDirectory(self, tr("既存のリソースパックフォルダを選択"), start_dir)
         if not folder:
             return
         # 開いたフォルダをそのまま次回生成時の出力先として引き継ぐ
@@ -918,7 +919,7 @@ class BlockEffectTab(QWidget):
     def on_import_project_zip(self):
         start_dir = self._last_source_dir_hint or os.path.expanduser("~")
         zip_path, _ = QFileDialog.getOpenFileName(
-            self, "既存のリソースパックzipを選択", start_dir, "Zip files (*.zip)"
+            self, tr("既存のリソースパックzipを選択"), start_dir, "Zip files (*.zip)"
         )
         if not zip_path:
             return
@@ -927,10 +928,10 @@ class BlockEffectTab(QWidget):
             with zipfile.ZipFile(zip_path, "r") as z:
                 z.extractall(extract_dir)
         except zipfile.BadZipFile:
-            QMessageBox.critical(self, "エラー", "zipファイルとして読み込めませんでした。")
+            QMessageBox.critical(self, tr("エラー"), tr("zipファイルとして読み込めませんでした。"))
             return
         except Exception as e:
-            QMessageBox.critical(self, "エラー", f"読み込みに失敗しました: {e}")
+            QMessageBox.critical(self, tr("エラー"), tr("読み込みに失敗しました: {0}", e))
             return
         # 展開先は一時フォルダなので出力先の手がかりにはならない。
         # 元のzip自体の場所・ファイル名を出力先・パック名の引き継ぎに使う。
@@ -954,14 +955,14 @@ class BlockEffectTab(QWidget):
                 with zipfile.ZipFile(path, "r") as z:
                     z.extractall(extract_dir)
             except Exception:
-                QMessageBox.critical(self, "エラー", "zipファイルとして読み込めませんでした。")
+                QMessageBox.critical(self, tr("エラー"), tr("zipファイルとして読み込めませんでした。"))
                 return False
             return self._start_project_import(extract_dir, origin_kind="zip", origin_path=path,
                                               quiet=True, output_dir=output_dir)
         if os.path.isdir(path):
             return self._start_project_import(path, origin_kind="folder", origin_path=path,
                                               quiet=True, output_dir=output_dir)
-        QMessageBox.information(self, "パックを開く", "リソースパックの zip かフォルダを選んでください。")
+        QMessageBox.information(self, tr("パックを開く"), tr("リソースパックの zip かフォルダを選んでください。"))
         return False
 
     def _find_project_file(self, root):
@@ -997,10 +998,10 @@ class BlockEffectTab(QWidget):
         project_path = self._find_project_file(root_path)
         if not project_path:
             QMessageBox.warning(
-                self, "見つかりません",
-                "選択した場所に「oreHighlighterProject.json」が見つかりませんでした。\n"
+                self, tr("見つかりません"),
+                tr("選択した場所に「oreHighlighterProject.json」が見つかりませんでした。\n"
                 "OreHighlighter以外で作られたパック、または古いバージョンのOreHighlighterで\n"
-                "作られたパックには、この設定ファイルは含まれていません。"
+                "作られたパックには、この設定ファイルは含まれていません。")
             )
             return
 
@@ -1012,18 +1013,18 @@ class BlockEffectTab(QWidget):
             loaded_item_data = project_data.get("item_textures", {})
             loaded_item_configs = loaded_item_data.get("item_configs", {})
         except Exception as e:
-            QMessageBox.critical(self, "エラー", f"プロジェクトファイルの読み込みに失敗しました: {e}")
+            QMessageBox.critical(self, tr("エラー"), tr("プロジェクトファイルの読み込みに失敗しました: {0}", e))
             return
 
         if not loaded_blocks and not loaded_gui_icons and not loaded_item_configs:
-            QMessageBox.information(self, "情報", "このプロジェクトには復元できる内容がありませんでした。")
+            QMessageBox.information(self, tr("情報"), tr("このプロジェクトには復元できる内容がありませんでした。"))
             return
 
         if not self.textures_dir:
             QMessageBox.warning(
-                self, "テクスチャ未読み込み",
-                "先にブロックテクスチャ（jarまたはフォルダ）を読み込んでください。\n"
-                "このプロジェクトの設定は、読み込んだテクスチャ・アイテム画像に対して適用されます。"
+                self, tr("テクスチャ未読み込み"),
+                tr("先にブロックテクスチャ（jarまたはフォルダ）を読み込んでください。\n"
+                "このプロジェクトの設定は、読み込んだテクスチャ・アイテム画像に対して適用されます。")
             )
             return
 
@@ -1069,9 +1070,9 @@ class BlockEffectTab(QWidget):
         # （GUIアイコンやアイテムの情報もあるなら、ブロックが0件でも続行する）
         if loaded_blocks and not resolved_blocks and not loaded_gui_icons and not loaded_item_configs:
             QMessageBox.warning(
-                self, "一致するブロックがありません",
-                "今読み込んでいるテクスチャの中に、このプロジェクトが使っているブロックが\n"
-                "1つも見つかりませんでした。バージョン違いの可能性があります。"
+                self, tr("一致するブロックがありません"),
+                tr("今読み込んでいるテクスチャの中に、このプロジェクトが使っているブロックが\n"
+                "1つも見つかりませんでした。バージョン違いの可能性があります。")
             )
             return
 
@@ -1084,25 +1085,25 @@ class BlockEffectTab(QWidget):
         # ---- 読み込み前の確認（3種の件数と、見つからなかったものをまとめて表示） ----
         summary_parts = []
         if resolved_blocks:
-            summary_parts.append(f"ブロック{len(resolved_blocks)}件")
+            summary_parts.append(tr("ブロック{0}件", len(resolved_blocks)))
         if loaded_gui_icons:
-            summary_parts.append(f"GUIアイコン{len(loaded_gui_icons)}件")
+            summary_parts.append(tr("GUIアイコン{0}件", len(loaded_gui_icons)))
         if resolved_item_count:
-            summary_parts.append(f"アイテムテクスチャ{resolved_item_count}件")
-        summary_text = "・".join(summary_parts) if summary_parts else "0件"
+            summary_parts.append(tr("アイテムテクスチャ{0}件", resolved_item_count))
+        summary_text = tr("・").join(summary_parts) if summary_parts else tr("0件")
 
         skip_notes = []
         if skipped_blocks:
-            skip_notes.append(f"ブロック{len(skipped_blocks)}件は今のテクスチャに見つかりませんでした")
+            skip_notes.append(tr("ブロック{0}件は今のテクスチャに見つかりませんでした", len(skipped_blocks)))
         if skipped_items_preview:
-            skip_notes.append(f"アイテム{len(skipped_items_preview)}件は今読み込んでいるアイテム画像に見つかりませんでした")
-        scope_note = "今のブロック・GUIアイコン・アイテムは、このパックの内容に入れ替わります"
+            skip_notes.append(tr("アイテム{0}件は今読み込んでいるアイテム画像に見つかりませんでした", len(skipped_items_preview)))
+        scope_note = tr("今のブロック・GUIアイコン・アイテムは、このパックの内容に入れ替わります")
         skip_note_text = (
-            "\n（" + "、".join(skip_notes) + "。見つからなかった分は、作り直すとパックから消えます）"
+            tr("\n（") + "、".join(skip_notes) + tr("。見つからなかった分は、作り直すとパックから消えます）")
             if skip_notes else "")
         ret = QMessageBox.StandardButton.Yes if quiet else QMessageBox.question(
-            self, "読み込みの確認",
-            f"{summary_text}の設定が見つかりました。読み込みますか？\n（{scope_note}）{skip_note_text}",
+            self, tr("読み込みの確認"),
+            tr("{0}の設定が見つかりました。読み込みますか？\n（{1}）{2}", summary_text, scope_note, skip_note_text),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
@@ -1111,11 +1112,11 @@ class BlockEffectTab(QWidget):
         if quiet and skip_notes:
             # かんたんモード・「直す」メニューから開いたとき: 確認は出さないが、消える分があることは必ず知らせる
             QMessageBox.warning(
-                self, "このマイクラに無いものがあります",
-                "このパックの中に、今のマイクラ（バージョン）には無いものがありました。\n"
-                + "\n".join("・" + n for n in skip_notes)
-                + "\n\n見つからなかった分は、このまま作り直すとパックから消えます"
-                "（「直す」で作り直す前のパックは、自動でバックアップされます）。")
+                self, tr("このマイクラに無いものがあります"),
+                tr("このパックの中に、今のマイクラ（バージョン）には無いものがありました。\n")
+                + "\n".join(tr("・") + n for n in skip_notes)
+                + tr("\n\n見つからなかった分は、このまま作り直すとパックから消えます"
+                "（「直す」で作り直す前のパックは、自動でバックアップされます）。"))
 
         # ---- ブロックの反映 ----
         if mode == "replace":
@@ -1159,7 +1160,7 @@ class BlockEffectTab(QWidget):
             self._update_output_dest()
             self.pack_name_edit.setText(new_pack_name)
             self._last_project_dir_hint = pack_folder
-            output_note = f"\n出力先を「{new_output_dir}」（パック名: {new_pack_name}）に設定しました。"
+            output_note = tr("\n出力先を「{0}」（パック名: {1}）に設定しました。", new_output_dir, new_pack_name)
         elif origin_kind == "zip" and origin_path:
             new_output_dir = os.path.dirname(origin_path)
             new_pack_name = os.path.splitext(os.path.basename(origin_path))[0]
@@ -1168,7 +1169,7 @@ class BlockEffectTab(QWidget):
             self._update_output_dest()
             self.pack_name_edit.setText(new_pack_name)
             self._last_project_dir_hint = new_output_dir
-            output_note = f"\n出力先を「{new_output_dir}」（パック名: {new_pack_name}）に設定しました。"
+            output_note = tr("\n出力先を「{0}」（パック名: {1}）に設定しました。", new_output_dir, new_pack_name)
 
         if not output_dir:
             # くわしく設定から開いたときも、かんたんモードと同じく、ほかの場所のパックは
@@ -1182,10 +1183,10 @@ class BlockEffectTab(QWidget):
             self.output_dir = output_dir
             self.output_dir_label.setText(output_dir)
             self._update_output_dest()
-            output_note = f"\n作ったパックは「{self.output_destination_name() or output_dir}」に入れます。"
+            output_note = tr("\n作ったパックは「{0}」に入れます。", self.output_destination_name() or output_dir)
 
         self._set_status(
-            f"プロジェクトから{summary_text}の設定を読み込みました。" + skip_note_text + output_note
+            tr("プロジェクトから{0}の設定を読み込みました。", summary_text) + skip_note_text + output_note
         )
         if self.on_pack_opened:
             # 以後は「このパックを直している」状態にする（かんたん・くわしく設定で共通。v2.1.15〜）
@@ -1196,14 +1197,14 @@ class BlockEffectTab(QWidget):
         self.target_list.clear()
         for b in self.target_blocks:
             self.target_list.addItem(QListWidgetItem(self._target_label(b)))
-        self.target_count_label.setText(f"対象ブロック: {len(self.target_blocks)}件")
+        self.target_count_label.setText(tr("対象ブロック: {0}件", len(self.target_blocks)))
         self.notify_summary_changed()
         if self.browse_filter.is_filtering():
             self._reload_browse_list()
 
     def _target_label(self, b):
         jp = block_jp_name(b["filename"])
-        prefix = f'{jp}（{b["filename"]}）' if jp else b["filename"]
+        prefix = tr("{0}（{1}）", jp, b["filename"]) if jp else b["filename"]
         return f'{prefix}  [{EC.display_name(b["effect"])}]'
 
     def _selected_target_indices(self):
@@ -1212,7 +1213,7 @@ class BlockEffectTab(QWidget):
     def on_target_selection_changed(self):
         indices = self._selected_target_indices()
         if not indices:
-            self.editor_title.setText("（対象ブロックを選択してください）")
+            self.editor_title.setText(tr("（対象ブロックを選択してください）"))
             self._set_editor_enabled(False)
             self._clear_preview()
             return
@@ -1220,9 +1221,9 @@ class BlockEffectTab(QWidget):
         if len(indices) == 1:
             fn = self.target_blocks[indices[0]]["filename"]
             jp = block_jp_name(fn)
-            self.editor_title.setText(f"編集中: {jp}（{fn}）" if jp else f"編集中: {fn}")
+            self.editor_title.setText(tr("編集中: {0}（{1}）", jp, fn) if jp else tr("編集中: {0}", fn))
         else:
-            self.editor_title.setText(f"編集中: {len(indices)}件を一括編集")
+            self.editor_title.setText(tr("編集中: {0}件を一括編集", len(indices)))
 
         self._set_editor_enabled(True)
         self._load_editor_from_block(self.target_blocks[indices[0]])
@@ -1255,7 +1256,7 @@ class BlockEffectTab(QWidget):
             self._current_movie.stop()
             self._current_movie = None
         self.preview_label.setMovie(None)
-        self.preview_label.setText("対象ブロックを選ぶと、ここに見た目が表示されます")
+        self.preview_label.setText(tr("対象ブロックを選ぶと、ここに見た目が表示されます"))
 
     def _auto_preview(self):
         """ブロックの選択・設定の変更のたびに（少し待ってから）呼ばれる。
@@ -1268,7 +1269,7 @@ class BlockEffectTab(QWidget):
         indices = self._selected_target_indices()
         if not indices:
             if not quiet:
-                QMessageBox.information(self, "プレビュー", "対象ブロックを選択してください")
+                QMessageBox.information(self, tr("プレビュー"), tr("対象ブロックを選択してください"))
             return
 
         block = self.target_blocks[indices[0]]
@@ -1277,9 +1278,9 @@ class BlockEffectTab(QWidget):
         except Exception as e:
             if quiet:
                 self.preview_label.setMovie(None)
-                self.preview_label.setText(f"画像を読み込めませんでした: {e}")
+                self.preview_label.setText(tr("画像を読み込めませんでした: {0}", e))
             else:
-                QMessageBox.warning(self, "エラー", f"画像を読み込めませんでした: {e}")
+                QMessageBox.warning(self, tr("エラー"), tr("画像を読み込めませんでした: {0}", e))
             return
 
         frames = self._generate_frames_for(image, block)
@@ -1305,7 +1306,7 @@ class BlockEffectTab(QWidget):
         self._current_movie = movie
 
     def on_choose_output_dir(self):
-        folder = QFileDialog.getExistingDirectory(self, "出力先フォルダ（resourcepacksフォルダ）を選択")
+        folder = QFileDialog.getExistingDirectory(self, tr("出力先フォルダ（resourcepacksフォルダ）を選択"))
         if not folder:
             return
         self.output_dir = folder
@@ -1314,7 +1315,7 @@ class BlockEffectTab(QWidget):
 
     def on_choose_pack_icon(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "パックアイコンにする画像を選択", "", "画像ファイル (*.png *.jpg *.jpeg *.bmp *.gif)"
+            self, tr("パックアイコンにする画像を選択"), "", tr("画像ファイル (*.png *.jpg *.jpeg *.bmp *.gif)")
         )
         if not path:
             return
@@ -1412,8 +1413,8 @@ class BlockEffectTab(QWidget):
         for t in targets:
             combo.addItem(t.label)
         combo.setPlaceholderText(
-            "使うマイクラを選んでください" if targets
-            else "マイクラが見つかりませんでした（下の「手動で読み込む」を使ってください）"
+            tr("使うマイクラを選んでください") if targets
+            else tr("マイクラが見つかりませんでした（下の「手動で読み込む」を使ってください）")
         )
         combo.setCurrentIndex(next(
             (i for i, t in enumerate(targets) if t.key == self._mc_target_key), -1))
@@ -1436,7 +1437,7 @@ class BlockEffectTab(QWidget):
         self._update_output_dest()
 
         if announce:
-            self._set_status(f"このPCで{len(targets)}件のマイクラが見つかりました。")
+            self._set_status(tr("このPCで{0}件のマイクラが見つかりました。", len(targets)))
 
     def on_mc_target_chosen(self, index):
         if not (0 <= index < len(self._mc_targets)):
@@ -1449,12 +1450,9 @@ class BlockEffectTab(QWidget):
             self.mc_target_combo.blockSignals(False)
         if t.jar_path:
             self._load_jar_path(t.jar_path)
-            info = (f"✔ 「{t.name}」の {t.version} のテクスチャを読み込みました。"
-                    f"できたパックは「{t.name}」に入れます。")
+            info = (tr("✔ 「{0}」の {1} のテクスチャを読み込みました。できたパックは「{2}」に入れます。", t.name, t.version, t.name))
         else:
-            info = (f"「{t.name}」の {t.version or ''} の jar がまだこのPCにありません。"
-                    "Prism Launcher でこのインスタンスを一度起動してから「探し直す」を押してください。"
-                    f"（パックの入れ先は「{t.name}」にしました）")
+            info = (tr("「{0}」の {1} の jar がまだこのPCにありません。Prism Launcher でこのインスタンスを一度起動してから「探し直す」を押してください。（パックの入れ先は「{2}」にしました）", t.name, t.version or '', t.name))
         self.mc_target_info_label.setText(info)
         self._set_output_to_target(t)
         if self.on_minecraft_changed:
@@ -1489,11 +1487,11 @@ class BlockEffectTab(QWidget):
         """出力先の欄（「→ ○○ に入れます」と一覧の選択）を、今の self.output_dir に合わせる。"""
         target = self._output_target_for_dir(self.output_dir)
         if not self.output_dir:
-            text = "まだ決まっていません。上の一覧から、パックを入れるマイクラを選んでください。"
+            text = tr("まだ決まっていません。上の一覧から、パックを入れるマイクラを選んでください。")
         elif target:
-            text = f"→ 「{target.short_label}」のリソースパックフォルダに入れます"
+            text = tr("→ 「{0}」のリソースパックフォルダに入れます", target.short_label)
         else:
-            text = "→ 指定したフォルダに入れます"
+            text = tr("→ 指定したフォルダに入れます")
         self.output_dest_label.setText(text)
         self.output_target_combo.blockSignals(True)
         self.output_target_combo.setCurrentIndex(
@@ -1526,15 +1524,14 @@ class BlockEffectTab(QWidget):
             if os.path.isfile(target_path):
                 size_text = f"{os.path.getsize(target_path) / 1024:.0f} KB"
             else:
-                size_text = "フォルダ"
-            detail = f"\n\n既存のファイル:\n更新日時: {mtime_text}　サイズ: {size_text}"
+                size_text = tr("フォルダ")
+            detail = tr("\n\n既存のファイル:\n更新日時: {0}　サイズ: {1}", mtime_text, size_text)
         except OSError:
             detail = ""
 
         ret = QMessageBox.question(
-            self, "上書きの確認",
-            f"出力先に同じ名前のリソースパック「{pack_name}」が既にあります。\n"
-            f"上書きしますか？{detail}\n\n{target_path}",
+            self, tr("上書きの確認"),
+            tr("出力先に同じ名前のリソースパック「{0}」が既にあります。\n上書きしますか？{1}\n\n{2}", pack_name, detail, target_path),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
@@ -1545,12 +1542,12 @@ class BlockEffectTab(QWidget):
         item_count = self.item_tab.get_filled_count()
         if not self.target_blocks and gui_icon_count == 0 and item_count == 0:
             QMessageBox.information(
-                self, "生成",
-                "対象ブロック、GUIアイコン、アイテムテクスチャのいずれかを1つ以上作成してください"
+                self, tr("生成"),
+                tr("対象ブロック、GUIアイコン、アイテムテクスチャのいずれかを1つ以上作成してください")
             )
             return
         if not self.output_dir:
-            QMessageBox.information(self, "生成", "出力先フォルダを選択してください")
+            QMessageBox.information(self, tr("生成"), tr("出力先フォルダを選択してください"))
             return
 
         pack_name = self.pack_name_edit.text().strip() or "OreHighlighter"
@@ -1563,41 +1560,36 @@ class BlockEffectTab(QWidget):
             gui_written, item_written = self._write_pack(pack_root)
         except Exception as e:
             keep_note = (
-                f"\n\n前回生成した「{pack_name}.zip」はそのまま残っています。"
+                tr("\n\n前回生成した「{0}.zip」はそのまま残っています。", pack_name)
                 if had_previous_zip else ""
             )
-            self.status_label.setText(f"生成に失敗しました: {e}")
+            self.status_label.setText(tr("生成に失敗しました: {0}", e))
             QMessageBox.critical(
-                self, "エラー",
-                f"生成に失敗しました: {e}\n\n"
-                f"作りかけのファイルは出力先に残していません。"
-                f"{keep_note}"
+                self, tr("エラー"),
+                tr("生成に失敗しました: {0}\n\n作りかけのファイルは出力先に残していません。{1}", e, keep_note)
             )
             return
 
         zip_path = pack_root + ".zip"
-        summary = f"ブロック{len(self.target_blocks)}件、GUIアイコン{gui_written}件、アイテムテクスチャ{item_written}件"
-        self.status_label.setText(f"「{pack_name}.zip」を出力しました（{summary}）: {zip_path}")
+        summary = tr("ブロック{0}件、GUIアイコン{1}件、アイテムテクスチャ{2}件", len(self.target_blocks), gui_written, item_written)
+        self.status_label.setText(tr("「{0}.zip」を出力しました（{1}）: {2}", pack_name, summary, zip_path))
         self._show_generate_done(pack_name, zip_path, summary)
         return True
 
     def _show_generate_done(self, pack_name, zip_path, summary):
         """生成完了の案内。次にマイクラ側ですることと、「フォルダを開く」ボタンを出す。"""
         dest = self.output_destination_name()
-        where = f"「{dest}」のリソースパックフォルダ" if dest else "出力先フォルダ"
+        where = tr("「{0}」のリソースパックフォルダ", dest) if dest else tr("出力先フォルダ")
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Information)
-        box.setWindowTitle("完了")
-        box.setText(f"リソースパック「{pack_name}」を作り、{where}に入れました。")
+        box.setWindowTitle(tr("完了"))
+        box.setText(tr("リソースパック「{0}」を作り、{1}に入れました。", pack_name, where))
         box.setInformativeText(
-            f"{summary}\n\n"
-            "【マイクラでの使い方】\n"
-            f"「設定 → リソースパック」を開き、「{pack_name}」を右側（有効）に移して「完了」を押してください。\n"
-            "すでに有効にしている場合は、ゲーム中に F3 + T で読み込み直せます。"
+            tr("{0}\n\n【マイクラでの使い方】\n「設定 → リソースパック」を開き、「{1}」を右側（有効）に移して「完了」を押してください。\nすでに有効にしている場合は、ゲーム中に F3 + T で読み込み直せます。", summary, pack_name)
         )
         # zipの場所は「フォルダを開く」で見られる（詳細欄は Qt の英語ボタン「Show Details...」になるので使わない）
         box.setToolTip(zip_path)
-        open_btn = box.addButton("フォルダを開く", QMessageBox.ButtonRole.ActionRole)
+        open_btn = box.addButton(tr("フォルダを開く"), QMessageBox.ButtonRole.ActionRole)
         box.addButton(QMessageBox.StandardButton.Ok)
         box.exec()
         if box.clickedButton() is open_btn and self.output_dir:
@@ -1708,5 +1700,5 @@ def _norm_path(path):
 
 def _output_target_label(target):
     if target.kind == "official":
-        return "公式ランチャー（全バージョン共通）"
-    return f"{target.name}（Prism Launcher）"
+        return tr("公式ランチャー（全バージョン共通）")
+    return tr("{0}（Prism Launcher）", target.name)

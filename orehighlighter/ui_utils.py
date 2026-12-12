@@ -23,6 +23,7 @@ GUI全体で共通して使う、小さな見た目調整のユーティリテ�
   気づきやすくしている（全タブ共通）。
 """
 
+from i18n import tr
 from PyQt6.QtWidgets import (
     QPushButton, QComboBox, QToolTip, QGroupBox, QLabel,
     QVBoxLayout, QFormLayout, QGridLayout, QAbstractItemView,
@@ -243,7 +244,7 @@ class NoticeButton(QPushButton):
     既定のツールチップは表示までに間があるので、enterEvent で即座に出す。
     """
 
-    def __init__(self, text="⚠ 注意事項", notices=(), parent=None):
+    def __init__(self, text=tr("⚠ 注意事項"), notices=(), parent=None):
         super().__init__(text, parent)
         self._notices = list(notices)
         # 注意書きだと一目で分かるよう、黄色地＋黒の外枠＋黒文字にする。

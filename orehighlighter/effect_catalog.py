@@ -28,6 +28,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 from texture_effects import (
     rainbow_frames, blink_frames, outline_frames, outline_rainbow_frames,
     rainbow_and_outline_frames, rainbow_gradient_frames, combined_frames,
@@ -61,16 +62,16 @@ BORDER_RAINBOW = "rainbow"          # 枠線の色が虹色に変わっていく
 BORDER_KEYS = [BORDER_NONE, BORDER_COLOR, BORDER_COLOR_BLINK, BORDER_RAINBOW]
 
 BODY_NAMES = {
-    BODY_PLAIN: "そのまま",
-    BODY_RAINBOW: "レインボー",
-    BODY_GRADIENT: "レインボー（斜めグラデ）",
-    BODY_BLINK: "点滅",
+    BODY_PLAIN: tr("そのまま"),
+    BODY_RAINBOW: tr("レインボー"),
+    BODY_GRADIENT: tr("レインボー（斜めグラデ）"),
+    BODY_BLINK: tr("点滅"),
 }
 BORDER_NAMES = {
-    BORDER_NONE: "なし",
-    BORDER_COLOR: "好きな色",
-    BORDER_COLOR_BLINK: "好きな色（点滅）",
-    BORDER_RAINBOW: "レインボー",
+    BORDER_NONE: tr("なし"),
+    BORDER_COLOR: tr("好きな色"),
+    BORDER_COLOR_BLINK: tr("好きな色（点滅）"),
+    BORDER_RAINBOW: tr("レインボー"),
 }
 
 # 今までの内部キー ⇔ (中身, 枠線)
@@ -102,26 +103,26 @@ def split_effect(key):
     return None
 
 
-_SHORT_BODY = {BODY_RAINBOW: "レインボー", BODY_GRADIENT: "斜めグラデ", BODY_BLINK: "点滅"}
-_SHORT_BORDER = {BORDER_COLOR: "好きな色", BORDER_COLOR_BLINK: "好きな色・点滅", BORDER_RAINBOW: "レインボー"}
+_SHORT_BODY = {BODY_RAINBOW: tr("レインボー"), BODY_GRADIENT: tr("斜めグラデ"), BODY_BLINK: tr("点滅")}
+_SHORT_BORDER = {BORDER_COLOR: tr("好きな色"), BORDER_COLOR_BLINK: tr("好きな色・点滅"), BORDER_RAINBOW: tr("レインボー")}
 
 
 def _combo_name(body, border):
-    border_part = f"枠線（{_SHORT_BORDER[border]}）"
+    border_part = tr("枠線（{0}）", _SHORT_BORDER[border])
     if body == BODY_PLAIN:
         return border_part
-    return f"{_SHORT_BODY[body]}＋{border_part}"
+    return tr("{0}＋{1}", _SHORT_BODY[body], border_part)
 
 
 # --- 表示名（UIに出る文字列。内部キーと分離してあるので自由に変更してよい） ---
 DISPLAY_NAMES = {
-    NONE: "なし（静止画）",
-    RAINBOW_OUTLINE: "レインボー＋枠線",
-    RAINBOW: "レインボー",
-    RAINBOW_GRADIENT: "レインボー（斜めグラデ）",
-    OUTLINE: "枠線（好きな色・点滅）",
-    OUTLINE_RAINBOW: "枠線（レインボー）",
-    BLINK: "点滅",
+    NONE: tr("なし（静止画）"),
+    RAINBOW_OUTLINE: tr("レインボー＋枠線"),
+    RAINBOW: tr("レインボー"),
+    RAINBOW_GRADIENT: tr("レインボー（斜めグラデ）"),
+    OUTLINE: tr("枠線（好きな色・点滅）"),
+    OUTLINE_RAINBOW: tr("枠線（レインボー）"),
+    BLINK: tr("点滅"),
 }
 
 # ブロックは必ず何らかのエフェクトを付ける前提なので「なし」（そのまま＋枠線なし）を持たない。

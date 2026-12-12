@@ -18,6 +18,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License.
 """
 
+from i18n import tr
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QPushButton, QLabel,
     QDialog, QColorDialog, QGroupBox, QCheckBox
@@ -38,9 +39,9 @@ PIXEL_EDITOR_DISPLAY_TARGET = 420
 
 # ツールの内部キーと表示名。左クリック=描画／右クリック=消去はキャンバス側の共通仕様。
 TOOLS = (
-    ("pen", "ペン"),
-    ("bucket", "バケツ（塗りつぶし）"),
-    ("eyedropper", "スポイト"),
+    ("pen", tr("ペン")),
+    ("bucket", tr("バケツ（塗りつぶし）")),
+    ("eyedropper", tr("スポイト")),
 )
 
 
@@ -131,7 +132,7 @@ class CompactColorPicker(QWidget):
         self.current_swatch = QPushButton()
         self.current_swatch.setFixedSize(40, 26)
         self.current_swatch.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.current_swatch.setToolTip("クリックで他の色を選ぶ（アルファ値・スクリーンからの色拾いも可）")
+        self.current_swatch.setToolTip(tr("クリックで他の色を選ぶ（アルファ値・スクリーンからの色拾いも可）"))
         self.current_swatch.clicked.connect(self._open_full_dialog)
         current_row.addWidget(self.current_swatch)
 
@@ -141,7 +142,7 @@ class CompactColorPicker(QWidget):
         current_row.addStretch(1)
         layout.addLayout(current_row)
 
-        self.other_btn = QPushButton("他の色を選ぶ...")
+        self.other_btn = QPushButton(tr("他の色を選ぶ..."))
         self.other_btn.clicked.connect(self._open_full_dialog)
         layout.addWidget(self.other_btn)
 
@@ -149,7 +150,7 @@ class CompactColorPicker(QWidget):
 
     def _open_full_dialog(self):
         chosen = QColorDialog.getColor(
-            self._color, self, "色を選ぶ",
+            self._color, self, tr("色を選ぶ"),
             QColorDialog.ColorDialogOption.ShowAlphaChannel,
         )
         if chosen.isValid():
@@ -436,7 +437,7 @@ class PixelEditDialog(QDialog):
     def __init__(self, parent, size: int, initial_image=None, original_image=None,
                  title="", post_process=None):
         super().__init__(parent)
-        self.setWindowTitle(f"ドット絵エディタ {title}".strip())
+        self.setWindowTitle(tr("ドット絵エディタ {0}", title).strip())
         self.result_image = None  # 「保存して閉じる」を押した場合にのみセットされる
         self._original_image = original_image
         # 保存時に画像へかける後処理（アイテムでは輪郭の半透明ピクセルの二値化）。
@@ -445,7 +446,7 @@ class PixelEditDialog(QDialog):
 
         layout = QVBoxLayout(self)
 
-        info = QLabel(f"作業解像度: {size}×{size}px（このアイテムの画像サイズに合わせています）")
+        info = QLabel(tr("作業解像度: {0}×{1}px（このアイテムの画像サイズに合わせています）", size, size))
         info.setStyleSheet("font-size: 13px; color: #666;")
         layout.addWidget(info)
 
@@ -455,21 +456,21 @@ class PixelEditDialog(QDialog):
         self.tool_buttons = self.tool_selector.buttons  # 既存コードとの互換
         layout.addWidget(self.tool_selector)
 
-        tip = QLabel("左クリック＝描画／右クリック＝消去（ペン・バケツ共通）")
+        tip = QLabel(tr("左クリック＝描画／右クリック＝消去（ペン・バケツ共通）"))
         tip.setStyleSheet("font-size: 13px; color: #666;")
         layout.addWidget(tip)
 
         # ---- オニオンスキン ----
         # GUIアイコン編集タブと同じ「透明な部分に元の絵を薄く重ねて表示」機能。
         # アイテムでは「元画像」＝original_image（外部PNG差し替え前のオリジナル）を下敷きにする。
-        self.onion_skin_checkbox = QCheckBox("オニオンスキン表示（透明な部分に、下敷きの絵を薄く重ねて表示）")
+        self.onion_skin_checkbox = QCheckBox(tr("オニオンスキン表示（透明な部分に、下敷きの絵を薄く重ねて表示）"))
         self.onion_skin_checkbox.setToolTip(
-            "オリジナルの絵を薄く下敷き表示します。自分で描いた部分はそのまま見え、\n"
-            "まだ描いていない透明な部分だけになぞる目安が出ます。"
+            tr("オリジナルの絵を薄く下敷き表示します。自分で描いた部分はそのまま見え、\n"
+            "まだ描いていない透明な部分だけになぞる目安が出ます。")
         )
         self.onion_skin_checkbox.setEnabled(self._original_image is not None)
         if self._original_image is None:
-            self.onion_skin_checkbox.setToolTip("オリジナルの絵が無いため使用できません。")
+            self.onion_skin_checkbox.setToolTip(tr("オリジナルの絵が無いため使用できません。"))
         self.onion_skin_checkbox.stateChanged.connect(lambda _s: self._update_onion_skin())
         layout.addWidget(self.onion_skin_checkbox)
 
@@ -496,11 +497,11 @@ class PixelEditDialog(QDialog):
         # 実際の見え方に近い縮尺のプレビューを常に確認できるようにする。
         preview_row = QHBoxLayout()
         preview_col = QVBoxLayout()
-        preview_label = QLabel("編集中プレビュー（実寸に近いサイズ）")
+        preview_label = QLabel(tr("編集中プレビュー（実寸に近いサイズ）"))
         preview_label.setWordWrap(True)
         preview_label.setFixedWidth(108)
         preview_col.addWidget(preview_label)
-        self.edit_preview = QLabel("（空）")
+        self.edit_preview = QLabel(tr("（空）"))
         self.edit_preview.setFixedSize(108, 108)
         self.edit_preview.setStyleSheet(
             "background: repeating-conic-gradient(#ccc 0% 25%, #999 0% 50%) 50% / 12px 12px;"
@@ -516,7 +517,7 @@ class PixelEditDialog(QDialog):
         # GUIアイコン編集タブと同じCompactColorPicker（よく使う色のスウォッチ＋
         # 現在の色＋「他の色を選ぶ...」）に統一。以前は「色を選ぶ...」ボタン1つで
         # 毎回モーダルのQColorDialogを開く必要があったが、頻用色はワンクリックで選べる。
-        color_group = QGroupBox("色")
+        color_group = QGroupBox(tr("色"))
         color_layout = QVBoxLayout(color_group)
         self.color_picker = CompactColorPicker(QColor(220, 40, 40, 255))
         self.color_picker.currentColorChanged.connect(self._on_color_changed)
@@ -526,10 +527,10 @@ class PixelEditDialog(QDialog):
         # ---- 元に戻す系ボタン ----
         reset_row = QHBoxLayout()
         if self._original_image is not None:
-            reset_orig_btn = QPushButton("オリジナルの絵から読み込み直す")
+            reset_orig_btn = QPushButton(tr("オリジナルの絵から読み込み直す"))
             reset_orig_btn.clicked.connect(self._on_load_original)
             reset_row.addWidget(reset_orig_btn)
-        clear_btn = QPushButton("全消去")
+        clear_btn = QPushButton(tr("全消去"))
         clear_btn.clicked.connect(self.canvas.clear)
         reset_row.addWidget(clear_btn)
         layout.addLayout(reset_row)
@@ -538,10 +539,10 @@ class PixelEditDialog(QDialog):
 
         # ---- 保存/キャンセル ----
         btn_row = QHBoxLayout()
-        save_btn = QPushButton("保存して閉じる")
+        save_btn = QPushButton(tr("保存して閉じる"))
         save_btn.setStyleSheet("font-weight: bold;")
         save_btn.clicked.connect(self._on_save)
-        cancel_btn = QPushButton("キャンセル")
+        cancel_btn = QPushButton(tr("キャンセル"))
         cancel_btn.clicked.connect(self.reject)
         btn_row.addWidget(save_btn)
         btn_row.addWidget(cancel_btn)
@@ -585,7 +586,7 @@ class PixelEditDialog(QDialog):
             # 消えてしまう（pixmapが設定されている扱いになるため）。
             # 先にpixmapを空にしてから、最後にsetTextすることで文字を確実に出す。
             self.edit_preview.setPixmap(QPixmap())
-            self.edit_preview.setText("（空）")
+            self.edit_preview.setText(tr("（空）"))
             return
         img = self.canvas.to_image()
         qimg = QImage(img.tobytes("raw", "RGBA"), img.width, img.height, QImage.Format.Format_RGBA8888)

@@ -38,7 +38,7 @@ import time
 import zipfile
 
 APP_NAME = "OreHighlighter"
-VERSION = "2.2.0"  # リリースごとに更新してください
+VERSION = "2.3.0"  # リリースごとに更新してください
 EXE_NAME = f"{APP_NAME}_v{VERSION}"  # exeファイル自体の名前にもバージョンを含める
 ICON_FILE = "icon.ico"
 
@@ -60,13 +60,21 @@ SOURCE_FILES = [
     "texture_effects.py",
     "texture_names.py",
     "launcher_scan.py",
+    "minecraft_targets.py",
+    "pack_format.py",
+    "pack_history.py",
+    "ui_scale.py",
+    "i18n.py",
     "icon.ico",
 ]
 
 # source/ の中にフォルダごとコピーするもの（存在するものだけ同梱される）
 SOURCE_DIRS = [
     "tests",
+    "lang",
 ]
+
+LANG_DIR = "lang"  # 言語パック（v2.3.0〜）。exe の中に lang/ として同梱する
 
 # 一緒に同梱するドキュメント類（存在するものだけ同梱される）
 EXTRA_FILES = [
@@ -94,6 +102,13 @@ def run_pyinstaller():
         cmd += ["--add-data", f"{icon_path}{os.pathsep}."]
     else:
         print(f"警告: {ICON_FILE} が見つからないため、アイコン無しでビルドします。")
+
+    lang_path = os.path.join(HERE, LANG_DIR)
+    if os.path.isdir(lang_path):
+        # 言語パック（ja_jp.json / en_us.json）を exe の中の lang/ に入れる
+        cmd += ["--add-data", f"{lang_path}{os.pathsep}{LANG_DIR}"]
+    else:
+        print(f"警告: {LANG_DIR}/ が見つからないため、言語パック無しでビルドします（日本語だけになります）。")
 
     cmd += ["main.py"]
     subprocess.run(cmd, check=True, cwd=HERE)

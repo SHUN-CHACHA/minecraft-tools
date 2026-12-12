@@ -18,6 +18,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照してください。
 """
 
+from i18n import tr
 from PIL import Image, ImageOps
 import colorsys
 import math
@@ -313,7 +314,7 @@ def save_animated_texture(frames, out_png_path: str, frametime: int = 2, interpo
       - .mcmeta で frametime（1コマの表示時間, 単位はtick=1/20秒）を指定
     """
     if not frames:
-        raise ValueError("frames が空です")
+        raise ValueError(tr("frames が空です"))
 
     w, h = frames[0].size
     sheet = Image.new("RGBA", (w, h * len(frames)))
@@ -340,7 +341,7 @@ def make_preview_strip(frames, out_path: str, scale: int = 8, gap: int = 2):
     確認用：フレームを横一列に並べたプレビュー画像を作る（.mcmetaの縦連結とは別、目視確認専用）。
     """
     if not frames:
-        raise ValueError("frames が空です")
+        raise ValueError(tr("frames が空です"))
     w, h = frames[0].size
     sw, sh = w * scale, h * scale
     total_w = sw * len(frames) + gap * (len(frames) - 1)

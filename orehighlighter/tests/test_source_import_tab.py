@@ -58,8 +58,7 @@ class TestWidgetsMovedToSourceTab(unittest.TestCase):
         buttons = self._descendants(QPushButton)
         for name in ("mc_rescan_btn", "launcher_scan_btn",
                      "open_folder_btn", "open_jar_btn",
-                     "project_folder_btn", "project_zip_btn",
-                     "project_open_backup_btn"):
+                     "project_folder_btn", "project_zip_btn"):
             self.assertIn(getattr(self.bt, name), buttons, f"{name} が読み込みタブ配下に無い")
         self.assertIn(self.bt.folder_label, self._descendants(QLabel))
         self.assertIn(self.bt.launcher_jar_list, self._descendants(QListWidget))

@@ -65,7 +65,7 @@ class SourceImportTab(QWidget):
 
         self.status_label = QLabel("")
         self.status_label.setWordWrap(True)
-        self.status_label.setStyleSheet("font-size: 12px; color: #2f77d8; font-weight: bold;")
+        self.status_label.setStyleSheet("font-size: 13px; color: #2f77d8; font-weight: bold;")
 
     # ------------------------------------------------------------------
     def bind_tabs(self, block_tab, gui_icon_tab):
@@ -176,7 +176,6 @@ class SourceImportTab(QWidget):
         row.addWidget(bt.project_zip_btn)
         layout.addLayout(row)
 
-        layout.addWidget(bt.project_open_backup_btn)
         return group
 
     def _build_gui_icon_group(self):

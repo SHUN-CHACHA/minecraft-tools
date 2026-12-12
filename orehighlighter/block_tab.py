@@ -53,6 +53,7 @@ import minecraft_targets as MT
 from pack_format import pack_section
 from ui_utils import fix_button_widths, HeadingLabel, hint_label
 import pack_backup
+import ui_scale
 import list_ui
 
 # エフェクトの一覧・既定値・フレーム生成は effect_catalog.py に集約した。
@@ -104,7 +105,14 @@ class BlockEffectTab(QWidget):
         self._mc_target_key = None  # 最後に選んだマイクラ（設定ファイルに覚える）
         self.output_dir = None
         self.pack_icon_path = None  # Noneならアプリ既定のアイコンをpack.pngとして使う
-        self._synced_output_pack_root = None  # 出力先パック同期の確認を一度した後は聞き直さないための記録
+        # パックを開いた・使うマイクラを替えたときに知らせる先（main がかんたんモードにつなぐ。v2.1.15〜）。
+        # 「新しく作る／直す」の状態は、かんたん・くわしく設定で共通にする。
+        self.on_pack_opened = None
+        # 別のパックを開く前に、今の内容から離れてよいか聞く（main が easy_page の確認につなぐ。v2.1.15〜）
+        self.confirm_switch_pack = None
+        # 出力先が変わったら呼ぶ（「作るとどうなるか」の表示を合わせる）
+        self.on_output_changed = None
+        self.on_minecraft_changed = None
         self._preview_gif_path = os.path.join(tempfile.gettempdir(), "ore_highlighter_preview.gif")
 
         self.target_blocks = []
@@ -259,92 +267,6 @@ class BlockEffectTab(QWidget):
                 self.target_blocks.append(entry)
         self._refresh_target_list()
 
-    def _maybe_sync_output_pack(self):
-        """
-        出力先フォルダ（+ パック名）に既に生成済みのパックがある場合、
-        「編集中のリソースパック」としてGUIアイコン編集・アイテムテクスチャ編集にも
-        内容を反映するか確認する。ブロックエフェクトタブの出力先設定を軸に、
-        3タブが同じパックを編集している状態を作りやすくするための機能。
-        """
-        if not self.output_dir:
-            return
-        pack_name = self.pack_name_edit.text().strip() or "OreHighlighter"
-        pack_root = os.path.join(self.output_dir, pack_name)
-
-        if pack_root == getattr(self, "_synced_output_pack_root", None):
-            return  # 同じパックを既に確認済みなら、毎回は聞かない
-        if not os.path.isfile(os.path.join(pack_root, "pack.mcmeta")):
-            return  # そこにはまだパックが無い（これから生成する側）ので何もしない
-
-        self._synced_output_pack_root = pack_root
-
-        ret = QMessageBox.question(
-            self, "既存パックを検出",
-            f"出力先フォルダに、既に生成済みのパック「{pack_name}」が見つかりました。\n"
-            f"GUIアイコン編集・アイテムテクスチャ編集にも、このパックの内容を反映しますか？",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if ret != QMessageBox.StandardButton.Yes:
-            return
-
-        assets_root = os.path.join(pack_root, "assets", "minecraft")
-        hud_dir = os.path.join(assets_root, "textures", "gui", "sprites", "hud")
-        if os.path.isdir(hud_dir):
-            self.gui_icon_tab._start_pack_import(pack_root)
-
-        item_dir = os.path.join(assets_root, "textures", "item")
-        if os.path.isdir(item_dir):
-            busy = self.show_busy_dialog("アイテムテクスチャを同期しています…\nしばらくお待ちください")
-            try:
-                self._sync_item_images_from_pack(item_dir)
-            finally:
-                self.close_busy_dialog(busy)
-
-    def _sync_item_images_from_pack(self, pack_item_dir):
-        """
-        既存パックの item テクスチャのうち、今読み込んでいるアイテムフォルダにも
-        同名ファイルが存在するものだけを対象に、アイテムテクスチャ編集タブへ取り込む。
-        （無関係なファイルまで対象に増やさないよう、実在するオリジナルとの対応を確認する）
-        """
-        if not self.item_tab.items_dir:
-            self._set_status(
-                "アイテムテクスチャの同期には、先にjar/フォルダの読み込みが必要です。"
-            )
-            return
-
-        from item_texture_editor import validate_item_image, binarize_alpha
-
-        synced = 0
-        try:
-            filenames = sorted(f for f in os.listdir(pack_item_dir) if f.lower().endswith(".png"))
-        except OSError:
-            return
-
-        for fn in filenames:
-            original_path = os.path.join(self.item_tab.items_dir, fn)
-            if not os.path.exists(original_path):
-                continue
-            try:
-                img = Image.open(os.path.join(pack_item_dir, fn))
-            except Exception:
-                continue
-            ok, result = validate_item_image(img)
-            if not ok:
-                continue
-            result = binarize_alpha(result)
-
-            existing = next((t for t in self.item_tab.target_items if t["filename"] == fn), None)
-            if existing is None:
-                self.item_tab.target_items.append({"filename": fn, "path": original_path})
-            cfg = self.item_tab._get_or_create_config(fn)
-            cfg["custom_image"] = result
-            synced += 1
-
-        if synced:
-            self.item_tab._refresh_target_list()
-        self._set_status(f"出力先の既存パックから、アイテムテクスチャ{synced}件を同期しました。")
-
     def _build_browse_panel(self):
         panel = QWidget()
         layout = QVBoxLayout(panel)
@@ -355,7 +277,7 @@ class BlockEffectTab(QWidget):
         # 独立した「読み込み」タブ（source_tab.SourceImportTab）に集約した。
         # このパネルには「読み込み済みテクスチャの絞り込み」と「対象への追加」だけを残す。
         self.browse_source_hint = QLabel("読み込み元の指定は「読み込み」タブで行います")
-        self.browse_source_hint.setStyleSheet("font-size: 11px; color: #666;")
+        self.browse_source_hint.setStyleSheet("font-size: 13px; color: #666;")
         self.browse_source_hint.setWordWrap(True)
         layout.addWidget(self.browse_source_hint)
 
@@ -423,7 +345,7 @@ class BlockEffectTab(QWidget):
         # ---- テクスチャの読み込み元 ----
         self.dnd_badge = QLabel("📥 D&D対応：jar / フォルダ / zip")
         self.dnd_badge.setStyleSheet(
-            "background: #2f77d8; color: white; font-size: 10px; font-weight: bold;"
+            "background: #2f77d8; color: white; font-size: 12px; font-weight: bold;"
             "border-radius: 8px; padding: 2px 8px;"
         )
 
@@ -452,7 +374,7 @@ class BlockEffectTab(QWidget):
 
         self.mc_target_info_label = QLabel("")
         self.mc_target_info_label.setWordWrap(True)
-        self.mc_target_info_label.setStyleSheet("font-size: 12px; color: #444;")
+        self.mc_target_info_label.setStyleSheet("font-size: 13px; color: #444;")
 
         self.launcher_scan_btn = QPushButton("その他の場所から探す...")
         self.launcher_scan_btn.setToolTip(
@@ -482,7 +404,7 @@ class BlockEffectTab(QWidget):
         self.manual_source_label = QLabel(
             "jar・展開済みフォルダを直接指定する（リソースパックやMODの絵を使う場合など）"
         )
-        self.manual_source_label.setStyleSheet("font-size: 11px; color: #666;")
+        self.manual_source_label.setStyleSheet("font-size: 13px; color: #666;")
         self.manual_source_label.setWordWrap(True)
 
         self.open_folder_btn = QPushButton("フォルダを開く...")
@@ -496,7 +418,7 @@ class BlockEffectTab(QWidget):
             "もらったパックや別PCで作ったパックの設定を丸ごと復元して、"
             "ブロック・GUIアイコン・アイテムの追加や削除を続けられます。"
         )
-        self.project_label.setStyleSheet("font-size: 11px; color: #666;")
+        self.project_label.setStyleSheet("font-size: 13px; color: #666;")
         self.project_label.setWordWrap(True)
 
         self.project_folder_btn = QPushButton("フォルダから開く...")
@@ -505,9 +427,6 @@ class BlockEffectTab(QWidget):
         self.project_zip_btn = QPushButton("zipから開く...")
         self.project_zip_btn.clicked.connect(self.on_import_project_zip)
 
-        self.project_open_backup_btn = QPushButton("保存先フォルダを開く")
-        self.project_open_backup_btn.setVisible(False)
-        self.project_open_backup_btn.clicked.connect(self._on_open_project_backup_folder)
 
 
     def _build_target_panel(self):
@@ -517,7 +436,7 @@ class BlockEffectTab(QWidget):
         layout.addWidget(HeadingLabel("対象ブロック（パックに含める）"))
 
         self.target_count_label = QLabel("対象ブロック: 0件")
-        self.target_count_label.setStyleSheet("font-size: 11px; color: #2f77d8; font-weight: bold;")
+        self.target_count_label.setStyleSheet("font-size: 13px; color: #2f77d8; font-weight: bold;")
         layout.addWidget(self.target_count_label)
 
         self.target_list = QListWidget()
@@ -876,6 +795,7 @@ class BlockEffectTab(QWidget):
             self.browse_list.addItem(item)
             item.setSizeHint(row_widget.sizeHint())
             self.browse_list.setItemWidget(item, row_widget)
+        ui_scale.refresh_list_rows(self.browse_list)  # 文字を大きくしているときも、行の下が欠けないように
 
     def on_search_changed(self, _text):
         self._reload_browse_list()
@@ -1016,6 +936,13 @@ class BlockEffectTab(QWidget):
         # 元のzip自体の場所・ファイル名を出力先・パック名の引き継ぎに使う。
         self._start_project_import(extract_dir, origin_kind="zip", origin_path=zip_path)
 
+    def chosen_minecraft_resourcepacks(self):
+        """①で選んだマイクラの resourcepacks フォルダ（選んでいなければ None）。"""
+        idx = self.mc_target_combo.currentIndex()
+        if 0 <= idx < len(self._mc_targets):
+            return self._mc_targets[idx].resourcepacks_dir
+        return None
+
     def open_pack(self, path, output_dir=None):
         """かんたんモード用（v2.1.10〜）: パックの zip かフォルダを開き、その中身の設定に入れ替える。
         今の内容をどうするか・読み込んでよいかは聞かない（かんたんモードで「このパックを直す」と
@@ -1148,16 +1075,11 @@ class BlockEffectTab(QWidget):
             )
             return
 
-        mode = "replace" if quiet else "merge"
-        if not quiet and (self.target_blocks or self.gui_icon_tab.get_filled_count()
-                          or self.item_tab.get_filled_count()):
-            mode = self._ask_project_import_mode()
-            if mode is None:
-                return
-            if mode == "backup_then_replace":
-                if not self._do_project_backup_export():
-                    return
-                mode = "replace"
+        # 開いたパックの中身に入れ替える（足し合わせない。v2.1.15〜）。まだパックにしていない内容が
+        # あるときは、かんたん・くわしく設定のどの入口から開いても、同じ確認を出す
+        mode = "replace"
+        if self.confirm_switch_pack and not self.confirm_switch_pack():
+            return False
 
         # ---- 読み込み前の確認（3種の件数と、見つからなかったものをまとめて表示） ----
         summary_parts = []
@@ -1174,11 +1096,10 @@ class BlockEffectTab(QWidget):
             skip_notes.append(f"ブロック{len(skipped_blocks)}件は今のテクスチャに見つかりませんでした")
         if skipped_items_preview:
             skip_notes.append(f"アイテム{len(skipped_items_preview)}件は今読み込んでいるアイテム画像に見つかりませんでした")
-        scope_note = (
-            "既存のブロック・GUIアイコン・アイテムはすべて消えます" if mode == "replace"
-            else "同じ名前のものだけが上書きされます（他は残ります）"
-        )
-        skip_note_text = "\n（" + "、".join(skip_notes) + "）" if skip_notes else ""
+        scope_note = "今のブロック・GUIアイコン・アイテムは、このパックの内容に入れ替わります"
+        skip_note_text = (
+            "\n（" + "、".join(skip_notes) + "。見つからなかった分は、作り直すとパックから消えます）"
+            if skip_notes else "")
         ret = QMessageBox.StandardButton.Yes if quiet else QMessageBox.question(
             self, "読み込みの確認",
             f"{summary_text}の設定が見つかりました。読み込みますか？\n（{scope_note}）{skip_note_text}",
@@ -1187,6 +1108,14 @@ class BlockEffectTab(QWidget):
         )
         if ret != QMessageBox.StandardButton.Yes:
             return False
+        if quiet and skip_notes:
+            # かんたんモード・「直す」メニューから開いたとき: 確認は出さないが、消える分があることは必ず知らせる
+            QMessageBox.warning(
+                self, "このマイクラに無いものがあります",
+                "このパックの中に、今のマイクラ（バージョン）には無いものがありました。\n"
+                + "\n".join("・" + n for n in skip_notes)
+                + "\n\n見つからなかった分は、このまま作り直すとパックから消えます"
+                "（「直す」で作り直す前のパックは、自動でバックアップされます）。")
 
         # ---- ブロックの反映 ----
         if mode == "replace":
@@ -1200,8 +1129,8 @@ class BlockEffectTab(QWidget):
                 self.target_blocks.append(entry)
 
         # ---- GUIアイコン・アイテムテクスチャの反映 ----
-        self.gui_icon_tab.deserialize(loaded_gui_icons, merge=(mode == "merge"))
-        self.item_tab.import_portable(loaded_item_data, merge=(mode == "merge"))
+        self.gui_icon_tab.deserialize(loaded_gui_icons, merge=False)
+        self.item_tab.import_portable(loaded_item_data, merge=False)
 
         # ---- パックアイコンの反映 ----
         # 出力先・パック名と同じく「このプロジェクトを引き続き編集する」という
@@ -1241,8 +1170,15 @@ class BlockEffectTab(QWidget):
             self._last_project_dir_hint = new_output_dir
             output_note = f"\n出力先を「{new_output_dir}」（パック名: {new_pack_name}）に設定しました。"
 
+        if not output_dir:
+            # くわしく設定から開いたときも、かんたんモードと同じく、ほかの場所のパックは
+            # ①で選んだマイクラに入れる（元の場所のパックを上書きしない。v2.1.15〜）。
+            # マイクラの中のパックなら、出力先はそのまま（そのパックを直す）。
+            dest = self.chosen_minecraft_resourcepacks()
+            if dest and os.path.normcase(os.path.abspath(self.output_dir or "")) != os.path.normcase(os.path.abspath(dest)):
+                output_dir = dest
         if output_dir:
-            # かんたんモード: どこから開いても、作り直したパックは①で選んだマイクラに入れる
+            # どこから開いても、作り直したパックは①で選んだマイクラに入れる
             self.output_dir = output_dir
             self.output_dir_label.setText(output_dir)
             self._update_output_dest()
@@ -1251,49 +1187,10 @@ class BlockEffectTab(QWidget):
         self._set_status(
             f"プロジェクトから{summary_text}の設定を読み込みました。" + skip_note_text + output_note
         )
+        if self.on_pack_opened:
+            # 以後は「このパックを直している」状態にする（かんたん・くわしく設定で共通。v2.1.15〜）
+            self.on_pack_opened(origin_path or root_path)
         return True
-
-    def _ask_project_import_mode(self):
-        """戻り値: "backup_then_replace" / "merge" / "replace" / None(キャンセル)
-        （ダイアログ本体はGUIアイコン編集タブと共通の pack_backup 側にある）"""
-        return pack_backup.ask_import_mode(
-            self,
-            "すでにブロック・GUIアイコン・アイテムのいずれかが設定されています。\n"
-            "既存プロジェクトを読み込む前にどうしますか？",
-        )
-
-    def _do_project_backup_export(self):
-        """今の内容（ブロック・GUIアイコン・アイテム）をパックとして書き出す。
-        続行してよければTrue。フローは pack_backup 側と共通。"""
-        has_content = bool(self.target_blocks) or (
-            self.gui_icon_tab.get_filled_count() > 0
-            or self.item_tab.get_filled_count() > 0
-        )
-        return pack_backup.run_backup_export(
-            self,
-            has_content=has_content,
-            pack_name=self.get_pack_name(),
-            output_dir=self.output_dir,
-            write_pack=self._write_pack,
-            confirm_text="今の対象ブロック・GUIアイコン・アイテムテクスチャの内容を、どう書き出しますか？",
-            missing_output_message=(
-                "バックアップの保存先が設定されていません。\n"
-                "「出力設定」タブで出力先フォルダを指定してください。"
-            ),
-            error_hint=(
-                "\n\n作りかけのファイルは出力先に残していません。\n"
-                "今の設定はそのままなので、原因を直してからやり直せます。"
-            ),
-            on_success=self._on_project_backup_saved,
-        )
-
-    def _on_project_backup_saved(self, zip_path, _result):
-        self._last_project_backup_dir = self.output_dir
-        self.project_open_backup_btn.setVisible(True)
-        self._set_status(f"バックアップを保存しました: {zip_path}")
-
-    def _on_open_project_backup_folder(self):
-        pack_backup.open_backup_folder(self, getattr(self, "_last_project_backup_dir", None))
 
     def _refresh_target_list(self):
         self.target_list.clear()
@@ -1414,7 +1311,6 @@ class BlockEffectTab(QWidget):
         self.output_dir = folder
         self.output_dir_label.setText(folder)
         self._update_output_dest()
-        self._maybe_sync_output_pack()
 
     def on_choose_pack_icon(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -1561,6 +1457,8 @@ class BlockEffectTab(QWidget):
                     f"（パックの入れ先は「{t.name}」にしました）")
         self.mc_target_info_label.setText(info)
         self._set_output_to_target(t)
+        if self.on_minecraft_changed:
+            self.on_minecraft_changed()
 
     def on_output_target_chosen(self, index):
         if 0 <= index < len(self._output_targets):
@@ -1575,7 +1473,6 @@ class BlockEffectTab(QWidget):
         self.output_dir = resourcepacks_dir
         self.output_dir_label.setText(resourcepacks_dir)
         self._update_output_dest()
-        self._maybe_sync_output_pack()
 
     def _output_target_for_dir(self, folder):
         if not folder:
@@ -1602,6 +1499,8 @@ class BlockEffectTab(QWidget):
         self.output_target_combo.setCurrentIndex(
             self._output_targets.index(target) if target else -1)
         self.output_target_combo.blockSignals(False)
+        if self.on_output_changed:
+            self.on_output_changed()
 
     def _confirm_overwrite_if_needed(self, pack_root, pack_name):
         """

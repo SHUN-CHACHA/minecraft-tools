@@ -16,6 +16,7 @@ Copyright (c) 2026 旬茶
 Licensed under the MIT License. 詳細は同梱の LICENSE ファイルを参照してください。
 """
 
+import ui_scale
 import os
 import json
 import zipfile
@@ -287,7 +288,7 @@ class GuiIconEditorTab(QWidget):
         self.ref_dir_btn.clicked.connect(self._on_choose_reference_dir)
 
         self.import_pack_label = QLabel("既存のリソースパックから体力・満腹度・防具・酸素・照準アイコンを読み込む")
-        self.import_pack_label.setStyleSheet("font-size: 11px; color: #666;")
+        self.import_pack_label.setStyleSheet("font-size: 13px; color: #666;")
         self.import_pack_label.setWordWrap(True)
 
         self.import_pack_folder_btn = QPushButton("フォルダから読み込む...")
@@ -332,7 +333,7 @@ class GuiIconEditorTab(QWidget):
 
         dnd_badge = QLabel("📥 D&D対応：PNG / フォルダ / zip")
         dnd_badge.setStyleSheet(
-            "background: #2f77d8; color: white; font-size: 10px; font-weight: bold;"
+            "background: #2f77d8; color: white; font-size: 12px; font-weight: bold;"
             "border-radius: 8px; padding: 2px 8px;"
         )
         dnd_row = QHBoxLayout()
@@ -341,7 +342,7 @@ class GuiIconEditorTab(QWidget):
         left.addLayout(dnd_row)
 
         self.variant_progress_label = QLabel(f"編集済み: 0/{len(ALL_VARIANTS)}")
-        self.variant_progress_label.setStyleSheet("font-size: 11px; color: #2f77d8; font-weight: bold;")
+        self.variant_progress_label.setStyleSheet("font-size: 13px; color: #2f77d8; font-weight: bold;")
         left.addWidget(self.variant_progress_label)
 
         self.variant_search_box = QLineEdit()
@@ -364,7 +365,7 @@ class GuiIconEditorTab(QWidget):
         left.addWidget(self.variant_list)
 
         self.duplicate_status_label = QLabel("複製元: 未設定")
-        self.duplicate_status_label.setStyleSheet("font-size: 11px; color: #666;")
+        self.duplicate_status_label.setStyleSheet("font-size: 13px; color: #666;")
         left.addWidget(self.duplicate_status_label)
 
         dup_row = QHBoxLayout()
@@ -392,7 +393,7 @@ class GuiIconEditorTab(QWidget):
         # 照準を選んだときだけ出す注意（色が反転して描かれること）
         self.crosshair_note = _WrappedHintLabel(CROSSHAIR_NOTE, 420)
         self.crosshair_note.setStyleSheet(
-            "font-size: 11px; color: #8a4b00; background: #fff4d6;"
+            "font-size: 13px; color: #8a4b00; background: #fff4d6;"
             "border: 1px solid #e0b860; border-radius: 4px; padding: 4px;"
         )
         self.crosshair_note.setVisible(False)
@@ -521,7 +522,7 @@ class GuiIconEditorTab(QWidget):
         # ボタンの実体は build_source_widgets() で作り、新タブ側に並べている。
         self.import_status_label = QLabel("")
         self.import_status_label.setWordWrap(True)
-        self.import_status_label.setStyleSheet("font-size: 11px; color: #2f77d8;")
+        self.import_status_label.setStyleSheet("font-size: 13px; color: #2f77d8;")
         center.addWidget(self.import_status_label)
 
         center.addStretch(1)
@@ -553,7 +554,7 @@ class GuiIconEditorTab(QWidget):
             "複数選択時：選択した中の保存済みの絵すべてに、離した時点でまとめて適用します",
             300,
         )
-        saturation_hint.setStyleSheet("font-size: 11px; color: #666;")
+        saturation_hint.setStyleSheet("font-size: 13px; color: #666;")
         saturation_layout.addWidget(saturation_hint)
 
         slider_row = QHBoxLayout()
@@ -603,6 +604,7 @@ class GuiIconEditorTab(QWidget):
                 self.variant_list.addItem(self._section_item(f"── {title} ──"))
                 for name in group_matches:
                     self._add_variant_row(name)
+        ui_scale.refresh_list_rows(self.variant_list)  # 文字を大きくしているときも、行の下が欠けないように
 
         self._update_variant_progress()
 

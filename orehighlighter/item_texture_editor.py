@@ -160,7 +160,7 @@ class ItemTextureEditorTab(QWidget):
         header_row.addWidget(HeadingLabel("アイテムテクスチャ一覧"))
         dnd_badge = QLabel("📥 D&D対応：jar / フォルダ / PNG")
         dnd_badge.setStyleSheet(
-            "background: #2f77d8; color: white; font-size: 10px; font-weight: bold;"
+            "background: #2f77d8; color: white; font-size: 12px; font-weight: bold;"
             "border-radius: 8px; padding: 2px 8px;"
         )
         header_row.addWidget(dnd_badge)
@@ -169,7 +169,7 @@ class ItemTextureEditorTab(QWidget):
         left.addWidget(hint_label("※●は編集済み"))
         self.items_dir_label = QLabel("フォルダ: 未選択（「読み込み」タブでjar/フォルダを読み込んでください）")
         self.items_dir_label.setWordWrap(True)
-        self.items_dir_label.setStyleSheet("font-size: 11px; color: #666;")
+        self.items_dir_label.setStyleSheet("font-size: 13px; color: #666;")
         left.addWidget(self.items_dir_label)
 
         self.search_box = QLineEdit()
@@ -278,6 +278,7 @@ class ItemTextureEditorTab(QWidget):
         custom_col.addWidget(QLabel("外部PNG画像（任意）"))
         self.custom_preview = QLabel("未設定\n（オリジナルを使用）")
         self.custom_preview.setFixedSize(96, 96)
+        self.custom_preview.setWordWrap(True)  # 文字を大きくしても、枠からはみ出さないように折り返す
         self.custom_preview.setStyleSheet(
             "background: repeating-conic-gradient(#ccc 0% 25%, #999 0% 50%) 50% / 12px 12px;"
             "border: 1px solid #2f77d8;"
@@ -330,7 +331,7 @@ class ItemTextureEditorTab(QWidget):
         # 「反映されたのか分かりにくい」ため、確定のたびにここへ一言表示する。
         self.status_label = QLabel("")
         self.status_label.setWordWrap(True)
-        self.status_label.setStyleSheet("font-size: 11px; color: #2f77d8;")
+        self.status_label.setStyleSheet("font-size: 13px; color: #2f77d8;")
         right.addWidget(self.status_label)
 
         # ---- エフェクト設定 ----

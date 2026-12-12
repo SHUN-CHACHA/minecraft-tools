@@ -121,19 +121,11 @@ class TestRunBackupExportFlow(unittest.TestCase):
 
 
 class TestBothTabsShareTheFlow(unittest.TestCase):
-    """両タブのバックアップが、同じ共通フローを通って実際にzipを作れること。"""
+    """GUIアイコンタブのバックアップが、共通フローを通って実際にzipを作れること。"""
 
-    def test_block_tab_backup_writes_zip(self):
-        silence_dialogs()
-        pack_backup.ask_backup_save_mode = staticmethod(lambda *a, **k: "overwrite")
-        window, bt, _tmp, _block_dir, out = make_ready_window("BackupBlock")
-
-        self.assertTrue(bt._do_project_backup_export())
-
-        zip_path = os.path.join(out, "BackupBlock.zip")
-        self.assertTrue(os.path.exists(zip_path))
-        self.assertTrue(bt.project_open_backup_btn.isVisible()
-                        or bt.project_open_backup_btn.isVisibleTo(window))
+    # ブロックタブ側（「既存のOreHighlighterプロジェクトを開く」の前の書き出し）は v2.1.15 でなくなった。
+    # 開く前の確認は、かんたん・くわしく設定で共通の「今の内容が消えます」にそろえ、
+    # 「直す」で作り直す前のパックは pack_history が自動でバックアップする（test_easy_mode.TestNewOrEditPack）。
 
     def test_gui_icon_tab_backup_writes_zip(self):
         silence_dialogs()

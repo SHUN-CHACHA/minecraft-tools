@@ -67,7 +67,7 @@ def hint_label(text):
     """見出しの下に添える、小さな灰色の注記。"""
     label = QLabel(text)
     label.setWordWrap(True)
-    label.setStyleSheet("font-size: 11px; color: #666;")
+    label.setStyleSheet("font-size: 13px; color: #666;")
     return label
 
 

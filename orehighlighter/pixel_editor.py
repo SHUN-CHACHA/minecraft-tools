@@ -136,7 +136,7 @@ class CompactColorPicker(QWidget):
         current_row.addWidget(self.current_swatch)
 
         self.hex_label = QLabel()
-        self.hex_label.setStyleSheet("font-size: 11px; color: #666;")
+        self.hex_label.setStyleSheet("font-size: 13px; color: #666;")
         current_row.addWidget(self.hex_label)
         current_row.addStretch(1)
         layout.addLayout(current_row)
@@ -446,7 +446,7 @@ class PixelEditDialog(QDialog):
         layout = QVBoxLayout(self)
 
         info = QLabel(f"作業解像度: {size}×{size}px（このアイテムの画像サイズに合わせています）")
-        info.setStyleSheet("font-size: 11px; color: #666;")
+        info.setStyleSheet("font-size: 13px; color: #666;")
         layout.addWidget(info)
 
         # ---- ツール ----
@@ -456,7 +456,7 @@ class PixelEditDialog(QDialog):
         layout.addWidget(self.tool_selector)
 
         tip = QLabel("左クリック＝描画／右クリック＝消去（ペン・バケツ共通）")
-        tip.setStyleSheet("font-size: 11px; color: #666;")
+        tip.setStyleSheet("font-size: 13px; color: #666;")
         layout.addWidget(tip)
 
         # ---- オニオンスキン ----

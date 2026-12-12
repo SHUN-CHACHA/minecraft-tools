@@ -84,31 +84,8 @@ class TestHostBinding(unittest.TestCase):
     # 自動選択するテストは、v2.1.7 で「使うマイクラを選ぶ」に一本化したため
     # test_minecraft_targets.py（1つ選ぶと読み込み元と出力先が両方決まる）に置き換えた。
 
-    def test_output_pack_sync_imports_item_textures(self):
-        """
-        出力先に既存パックがある場合、アイテムテクスチャ編集タブへ同期されること。
-        （ビジーダイアログを挟む処理なので、フックが外れると固まる）
-        """
-        from PIL import Image
-        import zipfile
-
-        window, bt, tmp, block_dir, out = make_ready_window("SyncPack")
-        window.on_generate()
-
-        pack_dir = os.path.join(out, "SyncPack")
-        with zipfile.ZipFile(os.path.join(out, "SyncPack.zip")) as z:
-            z.extractall(pack_dir)
-        item_dir = os.path.join(pack_dir, "assets", "minecraft", "textures", "item")
-        os.makedirs(item_dir, exist_ok=True)
-        Image.open(os.path.join(window.item_tab.items_dir, "diamond_pickaxe.png")).save(
-            os.path.join(item_dir, "diamond_pickaxe.png")
-        )
-
-        bt._synced_output_pack_root = None
-        bt._maybe_sync_output_pack()
-
-        self.assertGreaterEqual(window.item_tab.get_filled_count(), 1)
-        self.assertTrue(window.isEnabled())
+    # v2.1.14 までの「出力先に同じ名前のパックがあると、中身を反映するか聞く」（_maybe_sync_output_pack）は、
+    # v2.1.15 で「今あるパックを直す」ボタンに一本化したのでなくなった（test_easy_mode.TestNewOrEditPack）。
 
 
 if __name__ == "__main__":

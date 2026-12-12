@@ -55,10 +55,10 @@ class TestProjectOpenInheritsOutputDir(unittest.TestCase):
         self.assertEqual(other.block_tab.output_dir, self.out)
         self.assertEqual(other.block_tab.pack_name_edit.text(), "TestPack")
 
-    def test_merge_into_existing_session_still_switches_output_dir(self):
+    def test_opening_with_existing_targets_still_switches_output_dir(self):
         """
         「開く」＝そのプロジェクトを続けて編集したい、という意図のはずなので、
-        既に何か対象がある状態でマージ読み込みしても出力先は切り替わること。
+        既に何か対象がある状態で読み込んでも出力先は切り替わること。
         """
         pack_folder = os.path.join(self.tmp, "OtherPack")
         os.makedirs(pack_folder)
@@ -72,10 +72,6 @@ class TestProjectOpenInheritsOutputDir(unittest.TestCase):
         other.block_tab.browse_list.selectAll()
         other.block_tab.on_add_to_targets()  # 既存の対象がある状態を作る
 
-        # 対象が既にある状態での読み込みは _ask_project_import_mode() が
-        # box.exec() の本物のモーダルを開くため、画面の無いテスト環境では
-        # ここを直接差し替えて回避する（他のテストファイルと同じパターン）。
-        other.block_tab._ask_project_import_mode = lambda: "merge"
         other.block_tab._start_project_import(pack_folder, origin_kind="folder", origin_path=pack_folder)
 
         self.assertEqual(other.block_tab.output_dir, self.tmp)
@@ -104,9 +100,6 @@ class TestGuiIconTabFollowsOpenedProject(unittest.TestCase):
         with zipfile.ZipFile(self.zip_path) as z:
             z.extractall(pack_folder)
 
-        # setUpのmake_ready_windowで既に対象ブロックが3件入っている状態なので、
-        # _ask_project_import_mode() の本物のモーダルを避けるため直接差し替える。
-        self.bt._ask_project_import_mode = lambda: "merge"
         self.bt._start_project_import(pack_folder, origin_kind="folder", origin_path=pack_folder)
 
         self.assertEqual(self.window.gui_icon_tab._get_start_dir_hint(), pack_folder)
@@ -116,7 +109,6 @@ class TestGuiIconTabFollowsOpenedProject(unittest.TestCase):
         with zipfile.ZipFile(self.zip_path) as z:
             z.extractall(extract_dir)
 
-        self.bt._ask_project_import_mode = lambda: "merge"
         self.bt._start_project_import(extract_dir, origin_kind="zip", origin_path=self.zip_path)
 
         self.assertEqual(self.window.gui_icon_tab._get_start_dir_hint(), self.out)
@@ -144,40 +136,50 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.assertTrue(os.path.isfile(self.zip_path))
         self.assertNotIn("上書きの確認", calls, "既存パックが無いのに確認が出た")
 
-    def test_second_generation_asks_and_declining_keeps_old_zip(self):
-        silence_dialogs()  # 1回目はYes系の既定応答で普通に生成させる
+    def _new_pack_with_same_name(self):
+        """「新しいパックを作る」で、もうあるパックと同じ名前を付けて作り始めた状態にする。"""
+        names = [b["filename"] for b in self.bt.target_blocks]
+        self.window.easy_page.start_new_pack(ask=False)
+        self.bt.pack_name_edit.setText("TestPack")
+        self.bt._add_targets(names)
+        # 内容を変え、2回目の生成で中身が変わることを検出できるようにする
+        self.bt.target_list.setCurrentRow(0)
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
+
+    def test_regenerating_the_same_pack_does_not_ask(self):
+        """作ったパックを直して作り直すときは、上書きの確認を出さない（かんたんモードと同じ。v2.1.15〜）。"""
+        silence_dialogs()
+        self.window.on_generate()
+        self.bt.target_list.setCurrentRow(0)
+        self.bt.effect_panel.set_effect_key(EC.BLINK)
+        calls = self._patch_question(QMessageBox.StandardButton.No)
+        self.window.on_generate()
+        self.assertNotIn("上書きの確認", calls)
+
+    def test_new_pack_with_existing_name_is_refused(self):
+        """新しく作るときは、同じ名前のパックがもうあれば作らない（別名だけ。v2.1.15〜）。"""
+        silence_dialogs()  # 1回目は普通に生成させる
         self.window.on_generate()
         self.assertTrue(os.path.isfile(self.zip_path))
         old_mtime = os.path.getmtime(self.zip_path)
         old_size = os.path.getsize(self.zip_path)
 
-        # ブロックを1件追加して内容を変え、2回目の生成で中身が変わることを検出できるようにする
-        self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_panel.set_effect_key(EC.BLINK)
+        self._new_pack_with_same_name()
+        self.assertEqual(self.window.easy_page.generation_target()[0], "taken")
+        self.assertIn("作れません", self.window.pack_state_label.text())
+        warnings = []
+        QMessageBox.warning = staticmethod(lambda _p, title, text, *a, **k: warnings.append(title))
+        self.assertFalse(self.window.easy_page.run_generate())
 
-        calls = self._patch_question(QMessageBox.StandardButton.No)
-        self.window.on_generate()
-
-        self.assertIn("上書きの確認", calls, "2回目の生成で上書き確認が出ていない")
-        self.assertEqual(os.path.getmtime(self.zip_path), old_mtime, "「いいえ」を選んだのに上書きされている")
+        self.assertEqual(warnings, ["この名前では作れません"])
+        self.assertEqual(os.path.getmtime(self.zip_path), old_mtime, "同じ名前の別のパックを上書きしている")
         self.assertEqual(os.path.getsize(self.zip_path), old_size)
 
-    def test_second_generation_accepting_overwrites(self):
-        silence_dialogs()
-        self.window.on_generate()
-        self.assertTrue(os.path.isfile(self.zip_path))
-
-        self.bt.target_list.setCurrentRow(0)
-        self.bt.effect_panel.set_effect_key(EC.BLINK)
-
-        calls = self._patch_question(QMessageBox.StandardButton.Yes)
-        self.window.on_generate()
-
-        self.assertIn("上書きの確認", calls)
-        with zipfile.ZipFile(self.zip_path) as z:
-            import json
-            project = json.loads(z.read("oreHighlighterProject.json").decode("utf-8"))
-        self.assertEqual(project["target_blocks"][0]["effect"], EC.BLINK, "「はい」を選んだのに新しい内容で上書きされていない")
+        # 名前を変えれば作れる
+        self.bt.pack_name_edit.setText("TestPack別名")
+        self.assertEqual(self.window.easy_page.generation_target()[0], "new")
+        self.assertTrue(self.window.easy_page.run_generate())
+        self.assertTrue(os.path.isfile(os.path.join(self.out, "TestPack別名.zip")))
 
 
 if __name__ == "__main__":

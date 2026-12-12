@@ -22,11 +22,11 @@ from helpers import make_window, get_app  # noqa: F401
 import main as M
 
 
-def _sample_config(pack_name="MigratedPack"):
+def _sample_config(pack_name="MigratedPack", output_dir=""):
     return {
         "pack_name": pack_name,
         "pack_desc": "",
-        "output_dir": "",
+        "output_dir": output_dir,
         "textures_dir": "",
         "target_blocks": [],
         "gui_icons": {},
@@ -61,9 +61,9 @@ class TestLegacyMigration(unittest.TestCase):
         M.AUTO_CONFIG_PATH = os.path.join(self.new_dir, "config.json")
         M.LEGACY_AUTO_CONFIG_PATH = os.path.join(self.legacy_dir, "config.json")
 
-    def _write_legacy_config(self, pack_name="MigratedPack"):
+    def _write_legacy_config(self, pack_name="MigratedPack", output_dir=""):
         with open(M.LEGACY_AUTO_CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(_sample_config(pack_name), f)
+            json.dump(_sample_config(pack_name, output_dir), f)
 
     def test_legacy_config_is_copied_to_the_new_location_on_startup(self):
         self._write_legacy_config()
@@ -76,9 +76,11 @@ class TestLegacyMigration(unittest.TestCase):
         win.close()
 
     def test_migrated_settings_are_actually_loaded(self):
-        self._write_legacy_config(pack_name="MigratedPack")
+        # 起動は空の新しいパックから始まる（v2.1.15〜）ので、パック名ではなく出力先で確かめる
+        out = tempfile.mkdtemp(prefix="ore_test_migrated_out_")
+        self._write_legacy_config(pack_name="MigratedPack", output_dir=out)
         win = M.OreHighlighterWindow()
-        self.assertEqual(win.block_tab.pack_name_edit.text(), "MigratedPack")
+        self.assertEqual(win.block_tab.output_dir, out)
         win.close()
 
     def test_no_crash_when_neither_location_has_a_config(self):
@@ -92,13 +94,15 @@ class TestLegacyMigration(unittest.TestCase):
         新しい保存先に既に（新しいバージョンで保存した）設定がある場合、
         旧い保存先の古い内容で上書きしてしまわないこと。
         """
+        new_out = tempfile.mkdtemp(prefix="ore_test_new_out_")
+        old_out = tempfile.mkdtemp(prefix="ore_test_old_out_")
         os.makedirs(os.path.dirname(M.AUTO_CONFIG_PATH), exist_ok=True)
         with open(M.AUTO_CONFIG_PATH, "w", encoding="utf-8") as f:
-            json.dump(_sample_config(pack_name="AlreadyOnNewLocation"), f)
-        self._write_legacy_config(pack_name="OldStaleName")
+            json.dump(_sample_config(pack_name="AlreadyOnNewLocation", output_dir=new_out), f)
+        self._write_legacy_config(pack_name="OldStaleName", output_dir=old_out)
 
         win = M.OreHighlighterWindow()
-        self.assertEqual(win.block_tab.pack_name_edit.text(), "AlreadyOnNewLocation")
+        self.assertEqual(win.block_tab.output_dir, new_out)
         win.close()
 
 

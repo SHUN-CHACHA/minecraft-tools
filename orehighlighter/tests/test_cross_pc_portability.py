@@ -207,7 +207,8 @@ class TestCrossPCPortability(unittest.TestCase):
         self.assertEqual(len(other.block_tab.target_blocks), 0)
         self.assertIn("full", other.gui_icon_tab.icons)
 
-    def test_merge_mode_preserves_untouched_gui_icons_and_items(self):
+    def test_opening_a_project_replaces_instead_of_merging(self):
+        """開いたパックの中身に入れ替わる（足し合わせない。v2.1.15〜）。"""
         window, bt, tmp, block_dir, out = make_ready_window("MergeTest")
         gui = window.gui_icon_tab
         gui.icons["full"] = Image.new("RGBA", (9, 9), (1, 1, 1, 255))
@@ -236,15 +237,12 @@ class TestCrossPCPortability(unittest.TestCase):
         with open(os.path.join(root, "oreHighlighterProject.json"), "w", encoding="utf-8") as f:
             json.dump(project, f, ensure_ascii=False)
 
-        # 既存のブロック/GUI/アイテムがあるため通常はモード選択ダイアログが出る。
-        # box.exec()を使う実装なのでQMessageBox.questionのモックだけでは止められないため、
-        # ここではメソッド自体を直接差し替えて「マージ」を選んだことにする。
-        bt._ask_project_import_mode = lambda: "merge"
         bt.import_project(root)
 
-        self.assertEqual(list(gui.icons["full"].getdata())[0], (9, 9, 9, 255), "同名は上書きされるはず")
-        self.assertEqual(list(gui.icons["half"].getdata())[0], (2, 2, 2, 255), "別名は残るはず（マージ）")
+        self.assertEqual(list(gui.icons["full"].getdata())[0], (9, 9, 9, 255))
+        self.assertNotIn("half", gui.icons, "開いたパックに無いアイコンは残さない")
         self.assertEqual(item.item_configs[fn]["effect"], EC.RAINBOW)
+        self.assertEqual(bt.target_blocks, [], "開いたパックに無いブロックも残さない")
 
     def test_replace_mode_wipes_gui_icons_not_in_project(self):
         window, bt, tmp, block_dir, out = make_ready_window("ReplaceTest")
@@ -265,7 +263,6 @@ class TestCrossPCPortability(unittest.TestCase):
         with open(os.path.join(root, "oreHighlighterProject.json"), "w", encoding="utf-8") as f:
             json.dump(project, f, ensure_ascii=False)
 
-        bt._ask_project_import_mode = lambda: "replace"
         bt.import_project(root)
 
         self.assertNotIn("half", gui.icons, "置き換えモードなのに古いアイコンが残っている")
@@ -291,7 +288,6 @@ class TestCrossPCPortability(unittest.TestCase):
         with open(os.path.join(root, "oreHighlighterProject.json"), "w", encoding="utf-8") as f:
             json.dump(project, f, ensure_ascii=False)
 
-        bt._ask_project_import_mode = lambda: "merge"
         bt.import_project(root)  # 例外が出なければ合格
 
         self.assertEqual(len(window.item_tab.target_items), 0)

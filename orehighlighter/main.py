@@ -56,8 +56,6 @@ import ui_scale
 from easy_mode import EasyModeTab, PACK_NEW as EASY_PACK_NEW, PACK_EDIT as EASY_PACK_EDIT
 from ui_utils import SCROLLBAR_QSS, fix_button_widths, apply_section_headings, scroll_lists_by_pixel
 
-CONFIG_DEFAULT_NAME = "config.json"
-
 if getattr(sys, "frozen", False):
     # PyInstallerでexe化されている場合: sys._MEIPASS 配下の一時展開フォルダではなく、
     # 実際にexeファイルが置かれているフォルダを使う（そうしないと終了時に消えてしまう）
@@ -80,7 +78,7 @@ else:
 USER_DATA_DIR = app_paths.USER_DATA_DIR
 AUTO_CONFIG_PATH = os.path.join(USER_DATA_DIR, "config.json")
 # 新しいバージョンの案内を閉じた版を覚えておくファイル（v2.1.14〜）。
-# 「設定を保存」で他のPCへ渡す config.json に混ざらないよう、別のファイルにする。
+# 自動で覚える config.json（使うマイクラ・出力先など）とは別のファイルにする。
 UPDATE_NOTICE_PATH = os.path.join(USER_DATA_DIR, "update_notice.json")
 
 # v2.1.3より前は APP_DIR/config.json （exe本体と同じフォルダ）に自動保存していた。
@@ -444,10 +442,8 @@ class OreHighlighterWindow(QMainWindow):
         header_btn_row = QHBoxLayout()
         header_btn_row.setContentsMargins(12, 4, 12, 8)
         header_btn_row.setSpacing(10)
-        save_cfg_btn = QPushButton(tr("設定を保存"))
-        save_cfg_btn.clicked.connect(self.on_save_config)
-        load_cfg_btn = QPushButton(tr("設定を読み込み"))
-        load_cfg_btn.clicked.connect(self.on_load_config)
+        # 「設定を保存」「設定を読み込み」「終了」のボタンは v2.4.1 より後の版でなくした
+        # （パックに設定も画像も入るので使い道がなく、パックの保存と取り違えやすかった。終了は ✕ で同じ）。
         # 一番大事な操作なので、他のボタンと同じ見た目にせず、色を付けて大きくし、右端に置く
         generate_btn = QPushButton(tr("⛏ リソースパックを生成"))
         generate_btn.setObjectName("generateButton")
@@ -460,16 +456,6 @@ class OreHighlighterWindow(QMainWindow):
         )
         generate_btn.clicked.connect(self.on_generate)
         self.generate_btn = generate_btn
-        quit_btn = QPushButton(tr("終了"))
-        quit_btn.clicked.connect(self.close)
-
-        # 生成ボタン以外の3つは同じ幅に揃える（一番長いテキストが収まる幅を基準にする）
-        header_buttons = [save_cfg_btn, load_cfg_btn, quit_btn]
-        widest = max(btn.fontMetrics().horizontalAdvance(btn.text()) for btn in header_buttons)
-        uniform_width = widest + 40  # 左右の余白分
-        for btn in header_buttons:
-            btn.setMinimumWidth(uniform_width)
-            header_btn_row.addWidget(btn)
         header_btn_row.addStretch(1)
         header_btn_row.addWidget(generate_btn)
         detail_layout.addLayout(header_btn_row)
@@ -1258,36 +1244,6 @@ class OreHighlighterWindow(QMainWindow):
         event.accept()
         if getattr(self, "_restart_after_close", False):
             self._start_again()
-
-    def on_save_config(self):
-        path, _ = QFileDialog.getSaveFileName(self, tr("設定を保存"), CONFIG_DEFAULT_NAME, "JSON (*.json)")
-        if not path:
-            return
-        self.easy_page.flush_choices()
-        self._save_config_to_path(path)
-        self.easy_page.note_settings_saved()  # 保存した内容は、終了しても失われない
-        self.block_tab.set_status(tr("設定を保存しました: {0}", path))
-
-    def on_load_config(self):
-        path, _ = QFileDialog.getOpenFileName(self, tr("設定を読み込み"), "", "JSON (*.json)")
-        if not path:
-            return
-        self.load_settings_file(path)
-
-    def load_settings_file(self, path):
-        """設定ファイルを読み込む。中身が入れ替わるので、まだパックにしていない内容があれば先に確かめる。
-        読み込んだ中身は、どのパックとも結びつかない「新しいパック」として扱う（v2.1.15〜）。"""
-        if not self.easy_page.confirm_leave_current(tr("設定ファイルを読み込む")):
-            return False
-        try:
-            self._load_config_from_path(path)
-        except Exception as e:
-            QMessageBox.warning(self, tr("エラー"), tr("読み込みに失敗しました: {0}", e))
-            return False
-        self.easy_page.note_settings_loaded()
-        self.block_tab.set_status(tr("設定を読み込みました: {0}（新しいパックとして作ります）", path))
-        return True
-
 
 
 BUTTON_STYLESHEET = """

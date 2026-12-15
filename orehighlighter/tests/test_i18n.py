@@ -100,7 +100,7 @@ class TestTranslate(LanguageCase):
         self.assertIn(("ko_kr", "한국어"), i18n.available_languages())
         i18n.set_language("ko_kr")
         self.assertEqual(i18n.tr("終了"), "종료")
-        self.assertEqual(i18n.tr("設定を保存"), "Save settings", "訳の無い文は英語で出す")
+        self.assertEqual(i18n.tr("新しいパックを作る"), "Make a new pack", "訳の無い文は英語で出す")
         self.assertEqual(i18n.tr("対象ブロック: {0}件", 2), "対象ブロック: 2件", "壊れた訳でも止まらない")
 
     def test_user_pack_overrides_bundled_text(self):
@@ -109,7 +109,7 @@ class TestTranslate(LanguageCase):
             json.dump({"終了": "Exit"}, f)
         i18n.set_language("en_us")
         self.assertEqual(i18n.tr("終了"), "Exit")
-        self.assertEqual(i18n.tr("設定を保存"), "Save settings")
+        self.assertEqual(i18n.tr("新しいパックを作る"), "Make a new pack")
 
     def test_broken_or_odd_files_are_ignored(self):
         os.makedirs(i18n.USER_DIR)
@@ -121,7 +121,7 @@ class TestTranslate(LanguageCase):
         self.assertIn("xx_yy", codes)
         self.assertNotIn("not a code", codes)
         i18n.set_language("xx_yy")
-        self.assertEqual(i18n.tr("設定を保存"), "Save settings")
+        self.assertEqual(i18n.tr("新しいパックを作る"), "Make a new pack")
 
     def test_language_choice_is_remembered(self):
         self.assertIsNone(i18n.saved_language())
@@ -170,7 +170,7 @@ class TestLanguageMenu(LanguageCase):
             QFileDialog.getSaveFileName = orig
         with open(out, encoding="utf-8") as f:
             data = json.load(f)
-        self.assertEqual(data["設定を保存"], "Save settings")
+        self.assertEqual(data["新しいパックを作る"], "Make a new pack")
 
 
 class TestModeHintElided(unittest.TestCase):

@@ -7,7 +7,7 @@
 - 自分で足す言語パック: %APPDATA%\\PrismOre\\lang\\xx_xx.json。アプリに入っているものと同じ名前なら、
   こちらが優先（訳を直したいとき）。
 - 訳が無い文は英語で、英語も無ければ元の日本語で出す（途中まで訳したパックでも画面が壊れない）。
-- 使う言語は %APPDATA%\\PrismOre\\language.json に覚える（「設定を保存」でほかのPCへ渡す設定とは別）。
+- 使う言語は %APPDATA%\\PrismOre\\language.json に覚える（自動で覚える config.json とは別）。
   画面の文の多くは起動時に作るので、切り替えは次の起動から。
 - 環境変数 PRISMORE_LANG があれば、それを使う（テストは ja_jp に固定する）。
 

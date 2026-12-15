@@ -185,8 +185,6 @@ class EasyModeTab(QWidget):
         self._ready = False
         # 「新しく作る／直す」の状態が変わったら呼ぶ（くわしく設定の上の表示を合わせる。main が設定）
         self.on_pack_state_changed = None
-        # 「設定を保存」で設定ファイルに書いた（または読み込んだ）中身の目印。これと同じなら、終了しても失われない
-        self._saved_signature = None
         # 「今あるパックを直す」を選んだが、まだどのパックも開いていない（開くまでは新しいパックのまま）
         self._choosing_edit = False
         # かんたんモードで鉱石・光り方を選び直したが、まだくわしく設定の「対象ブロック」に書き込んでいない
@@ -652,7 +650,6 @@ class EasyModeTab(QWidget):
         self.sync_choices()  # おすすめの初期状態にし、選び直しの止めも外す
         self._opened_pack_path = None
         self._pack_content_signature = None
-        self._saved_signature = None
         self._choices_dirty = False
         bt.pack_name_edit.setText(self.unique_pack_name())
         self._show_pack_mode(PACK_NEW)
@@ -779,7 +776,6 @@ class EasyModeTab(QWidget):
         same_place = os.path.normcase(os.path.abspath(os.path.dirname(pack_path))) == os.path.normcase(os.path.abspath(out))
         self._opened_pack_path = pack_path if same_place else None
         self._pack_content_signature = None  # マイクラの中のパックとは、まだ違う内容
-        self._saved_signature = None
         if self._opened_pack_path is None:
             self._show_pack_mode(PACK_NEW)  # 元の場所が無いので、新しいパックとして作る
             msg = tr("「{0}」のバックアップを開きました。元の場所が無いので、新しいパックとして作ります。", bt.get_pack_name())
@@ -887,13 +883,13 @@ class EasyModeTab(QWidget):
                     or bt.item_tab.get_filled_count())
 
     def has_unsaved_content(self):
-        """まだパックにしていない（開いた・作ったパックや保存した設定から手を加えた）中身があるか。"""
+        """まだパックにしていない（開いた・作ったパックから手を加えた）中身があるか。"""
         if self._choices_dirty:
             return True
         if not self.has_content():
             return False
         sig = self._content_signature()
-        return sig not in (self._pack_content_signature, self._saved_signature)
+        return sig != self._pack_content_signature
 
     def _mark_choices_dirty(self):
         self._choices_dirty = True
@@ -903,21 +899,6 @@ class EasyModeTab(QWidget):
         （作る前にくわしく設定へ切り替えても、選んだ内容が渡るように）。"""
         if self._choices_dirty:
             self.apply_to_block_tab(quiet=True)
-
-    def note_settings_saved(self):
-        """「設定を保存」で今の中身を設定ファイルに書いた（終了しても、その内容は失われない）。"""
-        self.flush_choices()
-        self._saved_signature = self._content_signature()
-
-    def note_settings_loaded(self):
-        """「設定を読み込み」で設定ファイルの中身にした。どのパックとも結びつかないので新しいパックとして扱う
-        （同じ名前のパックがもうあれば、作るときに止める）。"""
-        self._opened_pack_path = None
-        self._pack_content_signature = None
-        self.sync_choices()
-        self._saved_signature = self._content_signature()
-        self.refresh_pack_list()
-        self._show_pack_mode(PACK_NEW)
 
     # ------------------------------------------------------------------
     # 「新しく作る／直す」の切り替わり（かんたん・くわしく設定 共通。v2.1.15〜）
@@ -936,7 +917,6 @@ class EasyModeTab(QWidget):
         self._opened_pack_path = path
         self.sync_choices()
         self.mark_content_as_pack()
-        self._saved_signature = None
         self.refresh_pack_list()
         self._show_pack_mode(PACK_EDIT)
 

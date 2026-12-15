@@ -643,35 +643,16 @@ class TestNewOrEditPack(unittest.TestCase):
         self.assertTrue(os.path.isfile(self._zip("名前のパック改")))
         self.assertTrue(os.path.isfile(self._zip("名前のパック")))
 
-    def test_12_loading_settings_is_a_new_pack(self):
-        easy = self._make_pack("設定のパック")
-        cfg = os.path.join(tempfile.mkdtemp(prefix="ore_cfg_"), "s.json")
-        self.w._save_config_to_path(cfg)
-        easy.start_new_pack(ask=False)
-        easy.effect_buttons[EC.OUTLINE_RAINBOW].click()
-        from PyQt6.QtWidgets import QMessageBox
-        asked = self._count_questions(QMessageBox.StandardButton.No)
-        self.assertFalse(self.w.load_settings_file(cfg))
-        self.assertEqual(asked, ["今の内容が消えます"])
-        silence_dialogs()
-        self.assertTrue(self.w.load_settings_file(cfg))
-        self.assertEqual(easy.pack_mode, E.PACK_NEW)
-        self.assertEqual(easy.generation_target()[0], "taken", "同じ名前のパックがあるので、作るときに上書きしてよいか聞く")
-        self.assertFalse(easy.has_unsaved_content(), "設定ファイルにある内容")
-
-    def test_13_saved_settings_do_not_warn_on_close(self):
-        self.w.block_tab.on_mc_target_chosen(0)
-        self.w.item_tab.deserialize(self._item_settings(self.w))
-        self.assertTrue(self.w.easy_page.has_unsaved_content())
-        cfg = os.path.join(tempfile.mkdtemp(prefix="ore_cfg_"), "s.json")
-        from PyQt6.QtWidgets import QFileDialog
-        orig = QFileDialog.getSaveFileName
-        QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (cfg, ""))
-        try:
-            self.w.on_save_config()
-        finally:
-            QFileDialog.getSaveFileName = orig
-        self.assertFalse(self.w.easy_page.has_unsaved_content())
+    def test_12_no_settings_file_or_quit_buttons(self):
+        """「設定を保存」「設定を読み込み」「終了」のボタンは無い（v2.4.1 より後の版〜）。
+        パックに設定も画像も入るので使い道がなく、パックの保存と取り違えやすかった。終了はウィンドウの ✕ で同じ。"""
+        from PyQt6.QtWidgets import QPushButton
+        texts = [b.text() for b in self.w.findChildren(QPushButton)]
+        for gone in ("設定を保存", "設定を読み込み", "終了"):
+            self.assertNotIn(gone, texts)
+        for name in ("on_save_config", "on_load_config", "load_settings_file"):
+            self.assertFalse(hasattr(self.w, name), name)
+        self.assertIn("⛏ リソースパックを生成", texts)
 
     def test_detail_open_from_elsewhere_goes_to_chosen_minecraft(self):
         """くわしく設定でほかの場所のパックを開いても、かんたんモードと同じく選んだマイクラに入れる

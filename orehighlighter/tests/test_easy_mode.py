@@ -644,7 +644,7 @@ class TestNewOrEditPack(unittest.TestCase):
         self.assertTrue(os.path.isfile(self._zip("名前のパック")))
 
     def test_12_no_settings_file_or_quit_buttons(self):
-        """「設定を保存」「設定を読み込み」「終了」のボタンは無い（v2.4.1 より後の版〜）。
+        """「設定を保存」「設定を読み込み」「終了」のボタンは無い（v2.4.2〜）。
         パックに設定も画像も入るので使い道がなく、パックの保存と取り違えやすかった。終了はウィンドウの ✕ で同じ。"""
         from PyQt6.QtWidgets import QPushButton
         texts = [b.text() for b in self.w.findChildren(QPushButton)]

@@ -100,7 +100,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Prism Ore）")
-APP_VERSION = "2.4.1"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.4.2"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = tr("Copyright (c) 2026 旬茶")
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -442,7 +442,7 @@ class OreHighlighterWindow(QMainWindow):
         header_btn_row = QHBoxLayout()
         header_btn_row.setContentsMargins(12, 4, 12, 8)
         header_btn_row.setSpacing(10)
-        # 「設定を保存」「設定を読み込み」「終了」のボタンは v2.4.1 より後の版でなくした
+        # 「設定を保存」「設定を読み込み」「終了」のボタンは v2.4.2 でなくした
         # （パックに設定も画像も入るので使い道がなく、パックの保存と取り違えやすかった。終了は ✕ で同じ）。
         # 一番大事な操作なので、他のボタンと同じ見た目にせず、色を付けて大きくし、右端に置く
         generate_btn = QPushButton(tr("⛏ リソースパックを生成"))

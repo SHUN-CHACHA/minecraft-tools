@@ -100,7 +100,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Prism Ore）")
-APP_VERSION = "2.5.0"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.5.1"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = tr("Copyright (c) 2026 旬茶")
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -549,6 +549,7 @@ class OreHighlighterWindow(QMainWindow):
         self.block_tab.confirm_switch_pack = lambda: self.easy_page.confirm_leave_current(tr("パックを開く"))
         self.block_tab.on_output_changed = self.easy_page.update_name_state
         self.easy_page.on_pack_state_changed = self._update_pack_state_label
+        self.easy_page.on_need_pack_name = self._focus_detail_pack_name
         self._update_pack_state_label()
         self.mode_stack.addWidget(self.easy_page)
         self.mode_stack.addWidget(self.detail_page)
@@ -1113,6 +1114,17 @@ class OreHighlighterWindow(QMainWindow):
             label.setText(tr("📦 「{0}」を開いています → 作ると、新しいパック「{1}」として入れます", easy._opened_name(), name))
         else:
             label.setText(tr("🆕 新しいパック「{0}」を作っています", name))
+
+    def _focus_detail_pack_name(self):
+        """くわしく設定なら「出力設定」タブへ切り替え、「パック名」の欄を選んだ状態にする（True を返す）。
+        かんたんモードなら何もしない（False。かんたんモードの「2.」の名前の欄へ移る）。"""
+        if getattr(self, "ui_mode", None) != UI_MODE_DETAIL:
+            return False
+        self.tabs.setCurrentWidget(self.block_tab.output_settings_tab)
+        edit = self.block_tab.pack_name_edit
+        edit.setFocus()
+        edit.selectAll()
+        return True
 
     def on_new_pack_clicked(self):
         if self.easy_page.start_new_pack(ask=True):

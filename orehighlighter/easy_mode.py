@@ -185,6 +185,11 @@ class EasyModeTab(QWidget):
         self._ready = False
         # 「新しく作る／直す」の状態が変わったら呼ぶ（くわしく設定の上の表示を合わせる。main が設定）
         self.on_pack_state_changed = None
+        # 名前を付けてもらう欄へ移る（main が設定。くわしく設定なら「出力設定」タブの「パック名」へ）
+        self.on_need_pack_name = None
+        # 自動で付けた名前（PrismOre, PrismOre2…）。名前がこれのまま作ろうとしたら、最初の1回だけ
+        # 「この名前で作りますか？」と聞く（v2.5.1〜）。この名前で作ると答えたら None にする
+        self._auto_name = None
         # 「今あるパックを直す」を選んだが、まだどのパックも開いていない（開くまでは新しいパックのまま）
         self._choosing_edit = False
         # かんたんモードで鉱石・光り方を選び直したが、まだくわしく設定の「対象ブロック」に書き込んでいない
@@ -651,7 +656,8 @@ class EasyModeTab(QWidget):
         self._opened_pack_path = None
         self._pack_content_signature = None
         self._choices_dirty = False
-        bt.pack_name_edit.setText(self.unique_pack_name())
+        self._auto_name = self.unique_pack_name()
+        bt.pack_name_edit.setText(self._auto_name)
         self._show_pack_mode(PACK_NEW)
         self.status_label.setText(tr("新しいパックを作る準備ができました。鉱石と光り方を選んで、緑のボタンを押してください。"))
         return True
@@ -849,7 +855,11 @@ class EasyModeTab(QWidget):
         if (self.pack_mode == PACK_NEW and not self.has_content()
                 and self.block_tab.get_pack_name() != self.unique_pack_name(self.block_tab.get_pack_name())):
             # まだ何も入れていない新しいパックの名前が、このマイクラのパックと同じなら、空いている名前にする
-            bt.pack_name_edit.setText(self.unique_pack_name(self.block_tab.get_pack_name()))
+            was_auto = self.block_tab.get_pack_name() == self._auto_name
+            new_name = self.unique_pack_name(self.block_tab.get_pack_name())
+            bt.pack_name_edit.setText(new_name)
+            if was_auto:
+                self._auto_name = new_name
         self._show_pack_mode(self.pack_mode or PACK_NEW)
         self._rebuild_pictures()
 
@@ -915,6 +925,7 @@ class EasyModeTab(QWidget):
     def note_pack_opened(self, path):
         """パックを開いた（かんたん・くわしく設定のどちらからでも）。以後はそのパックを直す。"""
         self._opened_pack_path = path
+        self._auto_name = None  # 名前は開いたパックのもの
         self.sync_choices()
         self.mark_content_as_pack()
         self.refresh_pack_list()
@@ -926,9 +937,41 @@ class EasyModeTab(QWidget):
         out = bt.output_dir
         self._opened_pack_path = os.path.join(out, bt.get_pack_name() + ".zip") if out else None
         self._choices_dirty = False
+        self._auto_name = None  # 同じパックを作り直すときは、もう聞かない
         self.mark_content_as_pack()
         self.refresh_pack_list()
         self._show_pack_mode(PACK_EDIT)
+
+    def focus_pack_name(self):
+        """名前を付けてもらう欄へ移り、すぐ打てるように選んだ状態にする。
+        くわしく設定では main が「出力設定」タブの「パック名」へ移す（on_need_pack_name）。"""
+        if self.on_need_pack_name and self.on_need_pack_name():
+            return
+        self.pack_name_edit.setFocus()
+        self.pack_name_edit.selectAll()
+
+    def confirm_auto_name(self):
+        """自動で付けた名前のまま作ろうとしたとき、最初の1回だけ聞く。作ってよければ True。
+        ボタンは Qt の Yes／No（英語）だと分かりにくいので、日本語の文のボタンにする。"""
+        name = self.block_tab.get_pack_name()
+        if not self._auto_name or name != self._auto_name:
+            return True
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(tr("パックの名前"))
+        box.setText(tr("「{0}」という名前でパックを作ります。\n名前を変えますか？", name))
+        use_btn = box.addButton(tr("この名前で作る"), QMessageBox.ButtonRole.AcceptRole)
+        rename_btn = box.addButton(tr("名前を変える"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(use_btn)
+        box.setEscapeButton(rename_btn)
+        box.exec()
+        # ✕ や Esc で閉じたときも「名前を変える」になる（setEscapeButton）。
+        # 「名前を変える」以外（＝「この名前で作る」）なら作る
+        if box.clickedButton() is rename_btn:
+            self.focus_pack_name()
+            return False
+        self._auto_name = None
+        return True
 
     def after_minecraft_changed(self):
         """使うマイクラを替えた（かんたん・くわしく設定のどちらからでも）。
@@ -954,7 +997,8 @@ class EasyModeTab(QWidget):
 
     def run_generate(self):
         """パックを作る（かんたん・くわしく設定 共通。v2.1.15〜）。作れたら True。
-        - 名前が空: 作らずに、名前を付けてもらう
+        - 名前が空: 作らずに、名前の欄へ移って名前を付けてもらう
+        - 自動で付けた名前のまま: 最初の1回だけ、この名前で作るか聞く（変えるなら名前の欄へ移る）
         - 新しく作る: 同じ名前のパックがもうあれば、上書きしてよいか聞く。「はい」なら
           そのパックを自動でバックアップしてから上書きする
         - 直す: 開いたパックそのものを作り直す。その前に元のパックを自動でバックアップする"""
@@ -971,6 +1015,9 @@ class EasyModeTab(QWidget):
                 self, tr("パックの名前がありません"),
                 tr("リソースパックの名前が空です。名前を付けてから、もう一度押してください。\n"
                 "（かんたんモードは「2.」の名前の欄、くわしく設定は「出力設定」タブの「パック名」で付けられます）"))
+            self.focus_pack_name()  # 閉じたら、すぐ名前を打てるように名前の欄へ移る
+            return False
+        if kind == "new" and not self.confirm_auto_name():
             return False
         to_backup = []
         if kind == "taken":

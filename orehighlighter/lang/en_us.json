@@ -593,5 +593,9 @@
  "なし（薄い板）": "Off (flat card)",
  "側面（厚み）": "Sides (thickness)",
  "絵の形に切り抜いて表示したいときは、<b>背景を透明にした画像（透過PNG）</b>を使ってください。背景が残っていると、背景ごと四角い絵として表示されます（四角い絵にしたいときは、そのままで大丈夫です）。": "To show the picture cut out in its own shape, use an image with a <b>transparent background (transparent PNG)</b>. If the background is left in, it shows up as a square picture, background and all (that's fine if you want a square picture).",
- "この画像には透明な部分が無いので、四角い絵として表示されます。絵の形に切り抜きたいときは、背景を透明にした画像（透過PNG）を使ってください。": "This image has no transparent parts, so it will show up as a square picture. To cut it out in its own shape, use an image with a transparent background (transparent PNG)."
+ "この画像には透明な部分が無いので、四角い絵として表示されます。絵の形に切り抜きたいときは、背景を透明にした画像（透過PNG）を使ってください。": "This image has no transparent parts, so it will show up as a square picture. To cut it out in its own shape, use an image with a transparent background (transparent PNG).",
+ "パックの名前": "Pack name",
+ "「{0}」という名前でパックを作ります。\n名前を変えますか？": "The pack will be made with the name \"{0}\".\nDo you want to change the name?",
+ "この名前で作る": "Use this name",
+ "名前を変える": "Change the name"
 }

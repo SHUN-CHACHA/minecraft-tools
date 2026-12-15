@@ -10,7 +10,7 @@
 
 **Prism Ore** (formerly *OreHighlighter*) is a free Windows app that makes a **Minecraft: Java Edition resource pack where diamond, gold, iron and other ores glow**, so they are easy to spot while mining. Just choose and click — no commands, no coding.
 
-- **Download:** [PrismOre_v2.5.0.exe](https://github.com/SHUN-CHACHA/minecraft-tools/releases/download/prismore-v2.5.0/PrismOre_v2.5.0.exe) (Windows, about 46 MB, no install needed)
+- **Download:** [PrismOre_v2.5.1.exe](https://github.com/SHUN-CHACHA/minecraft-tools/releases/download/prismore-v2.5.1/PrismOre_v2.5.1.exe) (Windows, about 46 MB, no install needed)
 - **Website:** https://shun-chacha.github.io/homekura-live/tools/prism-ore/en/
 - **Not an X-ray tool.** It only changes how ore blocks look — you still can't see through walls. Some servers don't allow texture packs like this, so please check the server rules first.
 

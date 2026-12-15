@@ -357,7 +357,7 @@ class ItemTextureEditorTab(QWidget):
         self.status_label.setStyleSheet("font-size: 13px; color: #2f77d8;")
         right.addWidget(self.status_label)
 
-        # ---- 仕上げ（色・側面。item_finish.py。v2.4.2 より後の版〜） ----
+        # ---- 仕上げ（色・側面。item_finish.py。v2.5.0〜） ----
         self.finish_group = QGroupBox(tr("仕上げ（手に持ったときの見た目）"))
         finish_form = QFormLayout(self.finish_group)
         self.colors_combo = QComboBox()

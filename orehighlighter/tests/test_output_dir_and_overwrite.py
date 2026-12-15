@@ -158,7 +158,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
 
     def test_new_pack_with_existing_name_asks_and_no_keeps_it(self):
         """新しく作るときに同じ名前のパックがもうあれば、上書きしてよいか聞く。「いいえ」なら作らない
-        （v2.1.15〜 v2.4.0 は聞かずに止めていた。v2.4.0 より後の版〜 聞く）。"""
+        （v2.1.15〜 v2.4.0 は聞かずに止めていた。v2.4.1〜 聞く）。"""
         silence_dialogs()  # 1回目は普通に生成させる
         self.window.on_generate()
         self.assertTrue(os.path.isfile(self.zip_path))
@@ -182,7 +182,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.out, "TestPack別名.zip")))
 
     def test_new_pack_with_existing_name_yes_overwrites_after_backup(self):
-        """同じ名前のパックがあって「はい」を選ぶと、前のパックをバックアップしてから上書きする（v2.4.0 より後の版〜）。"""
+        """同じ名前のパックがあって「はい」を選ぶと、前のパックをバックアップしてから上書きする（v2.4.1〜）。"""
         import pack_history
         silence_dialogs()
         self.window.on_generate()
@@ -205,7 +205,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
 
     def test_empty_pack_name_warns_and_makes_nothing(self):
         """名前を付けずに作ろうとしたら、名前を付けるように言い、パックは作らない
-        （以前は黙って「PrismOre」という名前で作っていた。v2.4.0 より後の版〜）。"""
+        （以前は黙って「PrismOre」という名前で作っていた。v2.4.1〜）。"""
         easy = self.window.easy_page
         self.bt.pack_name_edit.setText("   ")
         self.assertEqual(easy.generation_target()[0], "noname")

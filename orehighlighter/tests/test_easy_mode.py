@@ -479,7 +479,7 @@ class TestNewOrEditPack(unittest.TestCase):
 
     def test_1_other_place_pack_asks_before_overwriting_same_name_in_minecraft(self):
         """ほかの場所のパックを開いても、マイクラの中の同じ名前の別パックは、聞かずに上書きしない。
-        「いいえ」ならそのまま。名前を変えれば聞かずに作れる（v2.4.0 より後の版〜 聞いてから上書きできる）。"""
+        「いいえ」ならそのまま。名前を変えれば聞かずに作れる（v2.4.1〜 聞いてから上書きできる）。"""
         from PyQt6.QtWidgets import QMessageBox
         easy = self._make_pack("同じ名前")
         elsewhere = tempfile.mkdtemp(prefix="ore_elsewhere_")

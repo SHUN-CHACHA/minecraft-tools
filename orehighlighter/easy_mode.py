@@ -36,12 +36,14 @@ from effect_catalog import DEFAULT_BLOCK_SETTINGS
 
 # 鉱石の選択肢（表示名, その鉱石のテクスチャ名, 最初からチェックを入れるか）。
 # 深層岩版などはまとめて1つのチェックにする。
+# 最初は1つもチェックを入れない（v2.5.2〜。以前はダイヤ・古代の残骸・エメラルド・金・鉄に
+# 入れていたが、選んでいない鉱石まで光るパックができてしまうため、光らせる鉱石は自分で選んでもらう）。
 ORE_GROUPS = [
-    (tr("ダイヤモンド"), ["diamond_ore", "deepslate_diamond_ore"], True),
-    (tr("古代の残骸"), ["ancient_debris_side", "ancient_debris_top"], True),
-    (tr("エメラルド"), ["emerald_ore", "deepslate_emerald_ore"], True),
-    (tr("金"), ["gold_ore", "deepslate_gold_ore"], True),
-    (tr("鉄"), ["iron_ore", "deepslate_iron_ore"], True),
+    (tr("ダイヤモンド"), ["diamond_ore", "deepslate_diamond_ore"], False),
+    (tr("古代の残骸"), ["ancient_debris_side", "ancient_debris_top"], False),
+    (tr("エメラルド"), ["emerald_ore", "deepslate_emerald_ore"], False),
+    (tr("金"), ["gold_ore", "deepslate_gold_ore"], False),
+    (tr("鉄"), ["iron_ore", "deepslate_iron_ore"], False),
     (tr("レッドストーン"), ["redstone_ore", "deepslate_redstone_ore"], False),
     (tr("ラピスラズリ"), ["lapis_ore", "deepslate_lapis_ore"], False),
     (tr("銅"), ["copper_ore", "deepslate_copper_ore"], False),
@@ -49,6 +51,9 @@ ORE_GROUPS = [
     (tr("ネザー金・クォーツ"), ["nether_gold_ore", "nether_quartz_ore"], False),
 ]
 ALL_ORE_FILES = {f"{n}.png" for _label, names, _on in ORE_GROUPS for n in names}
+# 最初にチェックを入れる鉱石の表示名（ORE_GROUPS の3つ目が True のもの。今は空）。
+# テストでは、以前のおすすめ（ダイヤ・古代の残骸・エメラルド・金・鉄）をここに入れて使う（tests/helpers.py）
+DEFAULT_CHECKED = {label for label, _names, on in ORE_GROUPS if on}
 
 # 光り方の選択肢（エフェクト, 表示名, ひとこと説明）
 EFFECT_CHOICES = [
@@ -858,9 +863,9 @@ class EasyModeTab(QWidget):
     # 状態の受け渡し（くわしく設定と共通のデータ）
     # ------------------------------------------------------------------
     def apply_defaults(self):
-        for cb, (_label, _names, on) in zip(self.ore_checks, ORE_GROUPS):
+        for cb, (label, _names, _on) in zip(self.ore_checks, ORE_GROUPS):
             cb.setTristate(False)
-            cb.setChecked(on)
+            cb.setChecked(label in DEFAULT_CHECKED)
         self._show_keep(None)
         self.effect_buttons[EC.RAINBOW_OUTLINE].setChecked(True)
 

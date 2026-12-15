@@ -75,6 +75,31 @@ class TestEasyMode(unittest.TestCase):
         self.assertIn("diamond_ore", self.easy.chosen_ore_names())
         self.assertNotIn("coal_ore", self.easy.chosen_ore_names())
 
+    def test_defaults_are_all_unchecked(self):
+        """アプリでは、最初は鉱石に1つもチェックが入らない（v2.5.2〜。以前はダイヤ・古代の残骸・
+        エメラルド・金・鉄に入っていた）。光り方は「虹色＋枠線」のまま。何も選ばずに作ろうとすると、選ぶように案内する。"""
+        import easy_mode
+        from helpers import SHIPPED_DEFAULT_CHECKED
+        self.assertEqual(SHIPPED_DEFAULT_CHECKED, set())
+        saved = easy_mode.DEFAULT_CHECKED
+        easy_mode.DEFAULT_CHECKED = SHIPPED_DEFAULT_CHECKED
+        try:
+            self._choose_minecraft()
+            self.easy.start_new_pack(ask=False)
+            self.assertEqual(self.easy.chosen_ore_names(), [])
+            self.assertFalse(any(cb.isChecked() for cb in self.easy.ore_checks))
+            self.assertEqual(self.easy.chosen_effect(), EC.RAINBOW_OUTLINE)
+            self.assertEqual(self.bt.target_blocks, [], "選んでいない鉱石は、くわしく設定にも入らない")
+            infos = []
+            from PyQt6.QtWidgets import QMessageBox
+            QMessageBox.information = staticmethod(lambda _p, _t, text, *a, **k: infos.append(text))
+            before = set(os.listdir(self.target.resourcepacks_dir))
+            self.easy.on_generate_clicked()
+            self.assertTrue(any("1つ以上チェック" in t for t in infos), infos)
+            self.assertEqual(set(os.listdir(self.target.resourcepacks_dir)), before, "何も選ばずにパックを作っている")
+        finally:
+            easy_mode.DEFAULT_CHECKED = saved
+
     def test_generate_writes_ores_with_chosen_effect(self):
         self._choose_minecraft()
         self.easy.effect_buttons[EC.BLINK].setChecked(True)

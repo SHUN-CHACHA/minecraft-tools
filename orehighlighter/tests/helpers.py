@@ -33,6 +33,14 @@ from PyQt6.QtCore import QMimeData, QUrl, QPointF, Qt  # noqa: E402
 from PyQt6.QtGui import QDropEvent  # noqa: E402
 
 import main as M  # noqa: E402
+import easy_mode  # noqa: E402
+
+# かんたんモードの鉱石は、アプリでは最初に1つもチェックが入らない（v2.5.2〜）。
+# 多くのテストは、以前のおすすめ（ダイヤ・古代の残骸・エメラルド・金・鉄）にチェックが入った状態から
+# 始まる前提で書かれているので、テストではそれを最初の状態にする。アプリの本当の最初の状態は
+# SHIPPED_DEFAULT_CHECKED に残し、test_easy_mode の test_defaults_are_all_unchecked で確かめる。
+SHIPPED_DEFAULT_CHECKED = set(easy_mode.DEFAULT_CHECKED)
+easy_mode.DEFAULT_CHECKED = {i18n_label for i18n_label, _n, _on in easy_mode.ORE_GROUPS[:5]}
 from texture_effects import create_placeholder_ore_texture  # noqa: E402
 
 # 起動時のバージョン更新確認（GitHubへの実際のネットワークアクセスを伴う）は、

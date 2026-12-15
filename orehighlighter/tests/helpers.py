@@ -63,6 +63,31 @@ def get_app():
 # ---------------------------------------------------------------
 _EXEC_CHOSEN_BY_TEST = False  # silence_exec() で答えを指定済みか
 
+# 「上書きの確認」（上書きする／別の名前で保存／やめる。v2.5.2〜 box.exec() で聞く）で押すボタンと、
+# 聞かれた文の記録。answer_overwrite() で変える。silence_dialogs() で「上書きする」に戻す
+# （以前の「はい」と同じ。開いたパックの作り直しも、以前は聞かずに上書きしていた）
+_OVERWRITE = {"answer": "上書きする", "asked": []}
+
+
+def answer_overwrite(button_text):
+    """「上書きの確認」で押すボタン（"上書きする"・"別の名前で保存"・"やめる"）を決める。
+    聞かれた本文を溜めるリストを返す。"""
+    _OVERWRITE["answer"] = button_text
+    _OVERWRITE["asked"] = []
+    return _OVERWRITE["asked"]
+
+
+def _answer_overwrite_box(box):
+    """「上書きの確認」の画面なら、決めたボタンを押して True を返す。"""
+    if box.windowTitle() != "上書きの確認":
+        return False
+    _OVERWRITE["asked"].append(box.text())
+    for b in box.buttons():
+        if b.text() == _OVERWRITE["answer"]:
+            b.click()
+            break
+    return True
+
 
 def silence_dialogs(answer=QMessageBox.StandardButton.Yes):
     """
@@ -83,8 +108,10 @@ def silence_dialogs(answer=QMessageBox.StandardButton.Yes):
     # 生成完了の案内（v2.1.7〜。「フォルダを開く」ボタン付きで box.exec() を使う）でも
     # 止まらないよう、まだ誰も exec を差し替えていなければ「OKを押した」ことにする。
     # silence_exec() で別の答えを指定しているテストは、そちらを優先する。
+    _OVERWRITE["answer"] = "上書きする"
+    _OVERWRITE["asked"] = []
     if not _EXEC_CHOSEN_BY_TEST:
-        QMessageBox.exec = lambda self: QMessageBox.StandardButton.Ok
+        QMessageBox.exec = lambda self: 0 if _answer_overwrite_box(self) else QMessageBox.StandardButton.Ok
     return criticals
 
 
@@ -92,7 +119,7 @@ def silence_exec(result=QMessageBox.StandardButton.Discard):
     """box.exec() を使うダイアログ（未保存確認・読み込み方法の選択など）を潰す。"""
     global _EXEC_CHOSEN_BY_TEST
     _EXEC_CHOSEN_BY_TEST = True
-    QMessageBox.exec = lambda self: result
+    QMessageBox.exec = lambda self: 0 if _answer_overwrite_box(self) else result
 
 
 # ---------------------------------------------------------------

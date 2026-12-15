@@ -14,7 +14,7 @@ import tempfile
 import unittest
 import zipfile
 
-from helpers import make_ready_window, make_window, silence_dialogs  # noqa: F401
+from helpers import answer_overwrite, make_ready_window, make_window, silence_dialogs  # noqa: F401
 import effect_catalog as EC
 from PyQt6.QtWidgets import QMessageBox
 
@@ -157,7 +157,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.assertNotIn("上書きの確認", calls)
 
     def test_new_pack_with_existing_name_asks_and_no_keeps_it(self):
-        """新しく作るときに同じ名前のパックがもうあれば、上書きしてよいか聞く。「いいえ」なら作らない
+        """新しく作るときに同じ名前のパックがもうあれば、上書きするか別の名前で保存するか聞く。「やめる」なら作らない
         （v2.1.15〜 v2.4.0 は聞かずに止めていた。v2.4.1〜 聞く）。"""
         silence_dialogs()  # 1回目は普通に生成させる
         self.window.on_generate()
@@ -167,11 +167,12 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
 
         self._new_pack_with_same_name()
         self.assertEqual(self.window.easy_page.generation_target()[0], "taken")
-        self.assertIn("上書きしてよいか確認します", self.window.pack_state_label.text())
-        calls = self._patch_question(QMessageBox.StandardButton.No)
+        self.assertIn("上書きするか別の名前で保存するか聞きます", self.window.pack_state_label.text())
+        asked = answer_overwrite("やめる")
         self.assertFalse(self.window.easy_page.run_generate())
 
-        self.assertEqual(calls, ["上書きの確認"])
+        self.assertEqual(len(asked), 1)
+        self.assertIn("上書きしますか？ それとも別の名前で保存しますか？", asked[0])
         self.assertEqual(os.path.getmtime(self.zip_path), old_mtime, "同じ名前の別のパックを上書きしている")
         self.assertEqual(os.path.getsize(self.zip_path), old_size)
 
@@ -182,7 +183,7 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.out, "TestPack別名.zip")))
 
     def test_new_pack_with_existing_name_yes_overwrites_after_backup(self):
-        """同じ名前のパックがあって「はい」を選ぶと、前のパックをバックアップしてから上書きする（v2.4.1〜）。"""
+        """同じ名前のパックがあって「上書きする」を選ぶと、前のパックをバックアップしてから上書きする（v2.4.1〜）。"""
         import pack_history
         silence_dialogs()
         self.window.on_generate()
@@ -191,10 +192,10 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         before = [b for b in pack_history.list_backups() if b[0] == "TestPack"]
 
         self._new_pack_with_same_name()
-        calls = self._patch_question(QMessageBox.StandardButton.Yes)
+        asked = answer_overwrite("上書きする")
         self.assertTrue(self.window.easy_page.run_generate())
 
-        self.assertEqual(calls, ["上書きの確認"])
+        self.assertEqual(len(asked), 1)
         with open(self.zip_path, "rb") as f:
             self.assertNotEqual(f.read(), old_bytes, "上書きされていない")
         after = [b for b in pack_history.list_backups() if b[0] == "TestPack"]

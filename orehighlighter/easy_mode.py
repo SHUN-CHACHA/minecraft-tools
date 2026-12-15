@@ -190,6 +190,11 @@ class EasyModeTab(QWidget):
         # 自動で付けた名前（PrismOre, PrismOre2…）。名前がこれのまま作ろうとしたら、最初の1回だけ
         # 「この名前で作りますか？」と聞く（v2.5.1〜）。この名前で作ると答えたら None にする
         self._auto_name = None
+        # 「今あるパックを直す」で開いたパックを作り直す前に、上書きするか別の名前で保存するか聞く
+        # （v2.5.2〜）。開いたときに True、作ったら False（作り直しのたびには聞かない）
+        self._ask_before_overwrite = False
+        # 「別の名前で保存」を選んだ: 直しているパックでも名前の欄を出す
+        self._renaming = False
         # 「今あるパックを直す」を選んだが、まだどのパックも開いていない（開くまでは新しいパックのまま）
         self._choosing_edit = False
         # かんたんモードで鉱石・光り方を選び直したが、まだくわしく設定の「対象ブロック」に書き込んでいない
@@ -540,7 +545,37 @@ class EasyModeTab(QWidget):
         name = self.block_tab.get_pack_name()
         dest = self.block_tab.output_destination_name()
         where = f"「{dest}」" if dest else tr("出力先")
-        return (tr("{0}には「{1}」という別のパックがもうあります。\n上書きしてよいですか？（上書きする前のパックは、自動でバックアップします）\n\n上書きしたくないときは、パックの名前を変えてから作ってください。", where, name))
+        return (tr("{0}には「{1}」という別のパックがもうあります。\n上書きしますか？ それとも別の名前で保存しますか？\n（上書きする前のパックは、自動でバックアップします）", where, name))
+
+    def self_overwrite_message(self):
+        return (tr("開いているパック「{0}」を、今の内容で上書きしますか？ それとも別の名前で保存しますか？\n"
+                   "（上書きする前のパックは、自動でバックアップします。別の名前で保存すると、元のパックはそのまま残ります）",
+                   self.block_tab.get_pack_name()))
+
+    def ask_overwrite_or_rename(self, kind):
+        """同じ名前のパックがあるとき・開いたパックを作り直すときに、上書きするか別の名前で保存するか聞く
+        （v2.5.2〜。以前は「上書きしてよいか」のはい／いいえだけで、別の名前にするには
+        自分で名前の欄を探す必要があった）。"overwrite"・"rename"・"cancel" を返す。
+        「別の名前で保存」なら、名前の欄へ移る（くわしく設定は「出力設定」タブの「パック名」）。"""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(tr("上書きの確認"))
+        box.setText(self.taken_message() if kind == "taken" else self.self_overwrite_message())
+        overwrite_btn = box.addButton(tr("上書きする"), QMessageBox.ButtonRole.AcceptRole)
+        rename_btn = box.addButton(tr("別の名前で保存"), QMessageBox.ButtonRole.ActionRole)
+        cancel_btn = box.addButton(tr("やめる"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(overwrite_btn if kind == "self" else rename_btn)
+        box.setEscapeButton(cancel_btn)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is overwrite_btn:
+            return "overwrite"
+        if clicked is rename_btn:
+            self._renaming = True
+            self.update_name_state()
+            self.focus_pack_name()
+            return "rename"
+        return "cancel"
 
     def _existing_pack_paths(self):
         """出力先にある、今の名前のパック（zip とフォルダ）。"""
@@ -560,14 +595,14 @@ class EasyModeTab(QWidget):
         # 名前の欄: 新しく作るとき。ほかの場所のパックを直すときも、入れ先で名前がぶつかることがあるので出す
         edit_other = (self.pack_mode == PACK_EDIT and not self._choosing_edit
                       and kind != "self" and self._opened_pack_path is not None)
-        self.new_panel.setVisible(not edit_look or edit_other)
+        self.new_panel.setVisible(not edit_look or edit_other or self._renaming)
         if kind == "noname":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #c0392b; font-weight: bold; background: transparent;")
             self.name_state_label.setText(tr("⚠ パックの名前が空です。名前を付けてください。"))
         elif kind == "taken":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #c0392b; font-weight: bold; background: transparent;")
             self.name_state_label.setText(
-                tr("⚠ 「{0}」という別のパックが入れ先にもうあります。作るときに、上書きしてよいか確認します。", name))
+                tr("⚠ 「{0}」という別のパックが入れ先にもうあります。作るときに、上書きするか別の名前で保存するか聞きます。", name))
         elif kind == "new":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #2e7d4f; background: transparent;")
             self.name_state_label.setText(tr("「{0}」という新しいパックとして作ります。", name))
@@ -583,8 +618,12 @@ class EasyModeTab(QWidget):
                         "右の点線の枠にドラッグ＆ドロップして開けます。開くまでは、新しいパックのままです。"))
         elif self.pack_mode == PACK_EDIT:
             opened = self._opened_pack_path
-            if kind == "self":
+            if kind == "self" and self._renaming:
+                text = (tr("「{0}」を開いています。上の名前の欄で新しい名前を付けて緑のボタンを押すと、別のパックとして保存します（元の「{0}」はそのままです）。", name))
+            elif kind == "self":
                 text = (tr("「{0}」を開いています。鉱石や光り方を変えて緑のボタンを押すと、このパックを作り直します（作り直す前の元のパックは、自動でバックアップします）。", name))
+            elif self._renaming and kind in ("new", "taken"):
+                text = (tr("「{0}」を開いています。緑のボタンを押すと、「{1}」という別のパックとして保存します（元の「{0}」はそのままです）。", self._opened_name(), name))
             elif opened and not os.path.exists(opened):
                 text = (tr("開いていたパック「{0}」が見つかりません（消したか、名前を変えたようです）。緑のボタンを押すと、新しいパックとして作ります。", self._opened_name()))
             else:
@@ -656,6 +695,8 @@ class EasyModeTab(QWidget):
         self._opened_pack_path = None
         self._pack_content_signature = None
         self._choices_dirty = False
+        self._ask_before_overwrite = False
+        self._renaming = False
         self._auto_name = self.unique_pack_name()
         bt.pack_name_edit.setText(self._auto_name)
         self._show_pack_mode(PACK_NEW)
@@ -781,6 +822,8 @@ class EasyModeTab(QWidget):
         bt.pack_name_edit.setText(base[:-4] if base.lower().endswith(".zip") else base)
         same_place = os.path.normcase(os.path.abspath(os.path.dirname(pack_path))) == os.path.normcase(os.path.abspath(out))
         self._opened_pack_path = pack_path if same_place else None
+        self._ask_before_overwrite = same_place
+        self._renaming = False
         self._pack_content_signature = None  # マイクラの中のパックとは、まだ違う内容
         if self._opened_pack_path is None:
             self._show_pack_mode(PACK_NEW)  # 元の場所が無いので、新しいパックとして作る
@@ -926,6 +969,8 @@ class EasyModeTab(QWidget):
         """パックを開いた（かんたん・くわしく設定のどちらからでも）。以後はそのパックを直す。"""
         self._opened_pack_path = path
         self._auto_name = None  # 名前は開いたパックのもの
+        self._ask_before_overwrite = True
+        self._renaming = False
         self.sync_choices()
         self.mark_content_as_pack()
         self.refresh_pack_list()
@@ -938,6 +983,8 @@ class EasyModeTab(QWidget):
         self._opened_pack_path = os.path.join(out, bt.get_pack_name() + ".zip") if out else None
         self._choices_dirty = False
         self._auto_name = None  # 同じパックを作り直すときは、もう聞かない
+        self._ask_before_overwrite = False
+        self._renaming = False
         self.mark_content_as_pack()
         self.refresh_pack_list()
         self._show_pack_mode(PACK_EDIT)
@@ -999,9 +1046,10 @@ class EasyModeTab(QWidget):
         """パックを作る（かんたん・くわしく設定 共通。v2.1.15〜）。作れたら True。
         - 名前が空: 作らずに、名前の欄へ移って名前を付けてもらう
         - 自動で付けた名前のまま: 最初の1回だけ、この名前で作るか聞く（変えるなら名前の欄へ移る）
-        - 新しく作る: 同じ名前のパックがもうあれば、上書きしてよいか聞く。「はい」なら
-          そのパックを自動でバックアップしてから上書きする
-        - 直す: 開いたパックそのものを作り直す。その前に元のパックを自動でバックアップする"""
+        - 新しく作る: 同じ名前のパックがもうあれば、上書きするか別の名前で保存するか聞く。上書きなら
+          そのパックを自動でバックアップしてから上書きする。別の名前なら、名前の欄へ移る
+        - 直す: 開いたパックそのものを作り直す。開いてから最初に作るときは、上書きするか別の名前で
+          保存するか聞く。上書きする前に元のパックを自動でバックアップする"""
         bt = self.block_tab
         if self._choosing_edit:
             QMessageBox.information(
@@ -1021,15 +1069,12 @@ class EasyModeTab(QWidget):
             return False
         to_backup = []
         if kind == "taken":
-            ret = QMessageBox.question(
-                self, tr("上書きの確認"), self.taken_message(),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
-            )
-            if ret != QMessageBox.StandardButton.Yes:
+            if self.ask_overwrite_or_rename("taken") != "overwrite":
                 return False
             to_backup = self._existing_pack_paths()
         elif kind == "self":
+            if self._ask_before_overwrite and self.ask_overwrite_or_rename("self") != "overwrite":
+                return False
             to_backup = [self._opened_pack_path]
         backups = [pack_history.make_backup(p) for p in to_backup]
         if any(b is None for b in backups):

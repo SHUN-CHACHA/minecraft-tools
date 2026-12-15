@@ -100,7 +100,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Prism Ore）")
-APP_VERSION = "2.5.1"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.5.2"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = tr("Copyright (c) 2026 旬茶")
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 
@@ -1105,10 +1105,12 @@ class OreHighlighterWindow(QMainWindow):
             return
         if kind == "taken":
             label.setStyleSheet(red)
-            label.setText(tr("⚠ 「{0}」という別のパックが出力先にもうあります（作るときに、上書きしてよいか確認します）", name))
+            label.setText(tr("⚠ 「{0}」という別のパックが出力先にもうあります（作るときに、上書きするか別の名前で保存するか聞きます）", name))
             return
         label.setStyleSheet(green)
-        if easy.pack_mode == EASY_PACK_EDIT and kind == "self":
+        if easy.pack_mode == EASY_PACK_EDIT and kind == "self" and easy._renaming:
+            label.setText(tr("📦 「{0}」を開いています → 「パック名」で新しい名前を付けて作ると、別のパックとして保存します", name))
+        elif easy.pack_mode == EASY_PACK_EDIT and kind == "self":
             label.setText(tr("📦 今あるパック「{0}」を直しています（作ると、このパックを作り直します）", name))
         elif easy.pack_mode == EASY_PACK_EDIT:
             label.setText(tr("📦 「{0}」を開いています → 作ると、新しいパック「{1}」として入れます", easy._opened_name(), name))

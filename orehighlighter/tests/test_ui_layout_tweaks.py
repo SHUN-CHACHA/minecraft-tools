@@ -140,12 +140,13 @@ class TestItemNoticeButton(unittest.TestCase):
             self.assertNotIn("正方形・512×512px以下", label.text(),
                              "注意事項の常時表示ラベルがまだ残っている")
 
-    def test_notice_button_holds_all_four_notices(self):
+    def test_notice_button_holds_all_five_notices(self):
         w = make_window()
         html = w.item_tab.notice_btn.toolTip()
+        self.assertIn("透過PNG", html)
         self.assertIn("正方形", html)
         self.assertIn("半透明ピクセル", html)
-        self.assertIn("64px以下", html)
+        self.assertIn("仕上げ", html, "側面の横じまは「仕上げ」で整えられる（以前は「64px以下を推奨」だった）")
         self.assertIn("2のべき乗", html)
 
     def test_notice_button_sits_next_to_the_previews(self):

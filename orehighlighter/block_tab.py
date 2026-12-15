@@ -699,6 +699,10 @@ class BlockEffectTab(QWidget):
                 members = [m for m in all_names if m.startswith(prefix) and m.lower().endswith(".png")]
                 hud_members = [m for m in all_names if m.startswith(hud_prefix) and m.lower().endswith(".png")]
                 item_members = [m for m in all_names if m.startswith(item_prefix) and m.lower().endswith(".png")]
+                # アイテムのモデル（「側面なし」で、手に持ったときの角度などを本体と同じにするため。item_finish.py）
+                item_members += [m for m in all_names
+                                 if (m.startswith("assets/minecraft/models/item/")
+                                     or m.startswith("assets/minecraft/items/")) and m.endswith(".json")]
                 if not members:
                     QMessageBox.warning(self, tr("エラー"), tr("このjarの中にブロックテクスチャが見つかりませんでした。"))
                     return

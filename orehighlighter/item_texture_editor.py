@@ -34,12 +34,13 @@ from i18n import tr
 import os
 import io
 import base64
+import json
 import tempfile
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem,
     QPushButton, QLabel, QLineEdit, QFileDialog, QMessageBox, QAbstractItemView,
-    QGroupBox, QDialog, QInputDialog, QScrollArea, QFrame
+    QGroupBox, QDialog, QInputDialog, QScrollArea, QFrame, QFormLayout, QComboBox
 )
 from PyQt6.QtGui import QImage, QPixmap, QMovie
 from PyQt6.QtCore import Qt, QItemSelectionModel, QTimer, pyqtSignal
@@ -49,6 +50,7 @@ import list_ui
 from PIL import Image
 
 from texture_effects import save_animated_texture
+import item_finish as F
 import effect_catalog as EC
 from effect_catalog import DEFAULT_ITEM_SETTINGS  # noqa: F401  （既存の外部参照との互換のため再輸出）
 from effect_ui import EffectSettingsPanel
@@ -147,6 +149,9 @@ class ItemTextureEditorTab(QWidget):
         self._effect_target_filenames = []  # 複数選択時、エフェクト設定の適用先
         self._preview_gif_path = os.path.join(tempfile.gettempdir(), "prism_ore_item_preview.gif")
         self._current_movie = None
+        # 仕上げ（item_finish）の結果の覚え: filename -> (元の画像かパス, 色, 側面, 仕上げた画像, 縁の結果)
+        # 32色に減らすのに1秒ほどかかるので、プレビューのたびに計算し直さない
+        self._finish_cache = {}
         self._build_ui()
 
     # ------------------------------------------------------------------
@@ -308,13 +313,15 @@ class ItemTextureEditorTab(QWidget):
         notice_col = QVBoxLayout()
         notice_col.addStretch(1)
         self.notice_btn = NoticeButton(notices=[
+            tr("絵の形に切り抜いて表示したいときは、<b>背景を透明にした画像（透過PNG）</b>を使ってください。"
+            "背景が残っていると、背景ごと四角い絵として表示されます（四角い絵にしたいときは、そのままで大丈夫です）。"),
             tr("外部PNG画像は<b>長い辺が512px以下</b>のものを受け付けます。"
             "正方形でない画像は、長い辺に合わせた正方形の中央に置き、足りない部分を透明にします"
             "（縮小・切り抜きは行いません）。"),
             tr("輪郭の半透明ピクセルは、取り込み時に自動で透明/不透明のどちらかに"
             "振り分けられます（手に持った際の3D表示の崩れ防止）。"),
-            tr("高解像度の画像は、手に持った際の3D表示が崩れる場合があります。"
-            "気になる場合は<b>64px以下</b>で用意することを推奨します。"),
+            tr("大きな画像を手に持ったときに、側面（厚み）が横じまになる場合は、下の<b>「仕上げ」</b>で整えられます"
+            "（側面ありなら輪郭の色を自動で整えます。なしにすると厚みのない板になります）。"),
             tr("参考：Minecraftのテクスチャは基本的に<b>「2のべき乗」の正方形"
             "（16, 32, 64, 128, 256, 512…）</b>で作られています。"
             "それ以外のサイズは正しく読み込まれない原因になることがあります。"),
@@ -349,6 +356,27 @@ class ItemTextureEditorTab(QWidget):
         self.status_label.setWordWrap(True)
         self.status_label.setStyleSheet("font-size: 13px; color: #2f77d8;")
         right.addWidget(self.status_label)
+
+        # ---- 仕上げ（色・側面。item_finish.py。v2.4.2 より後の版〜） ----
+        self.finish_group = QGroupBox(tr("仕上げ（手に持ったときの見た目）"))
+        finish_form = QFormLayout(self.finish_group)
+        self.colors_combo = QComboBox()
+        self.colors_combo.addItem(tr("フルカラー"), F.COLORS_FULL)
+        self.colors_combo.addItem(tr("32色（マイクラ風）"), F.COLORS_32)
+        self.colors_combo.setToolTip(tr("32色にすると、マイクラ本体の絵のように色の少ない絵になり、側面の色もそろいます。"))
+        finish_form.addRow(tr("色"), self.colors_combo)
+        self.sides_combo = QComboBox()
+        self.sides_combo.addItem(tr("あり（おすすめ）"), F.SIDES_ON)
+        self.sides_combo.addItem(tr("なし（薄い板）"), F.SIDES_OFF)
+        finish_form.addRow(tr("側面（厚み）"), self.sides_combo)
+        self.finish_note = QLabel("")
+        self.finish_note.setWordWrap(True)
+        self.finish_note.setStyleSheet("font-size: 13px; color: #555;")
+        finish_form.addRow(self.finish_note)
+        self._finish_loading = False
+        self.colors_combo.currentIndexChanged.connect(self._on_finish_changed)
+        self.sides_combo.currentIndexChanged.connect(self._on_finish_changed)
+        right.addWidget(self.finish_group)
 
         # ---- エフェクト設定 ----
         # エフェクト設定のフォームは、ブロックエフェクトタブと共通の
@@ -492,7 +520,7 @@ class ItemTextureEditorTab(QWidget):
         if not cfg:
             return False
         effect = EC.normalize_effect(cfg.get("effect"), default=EC.NONE)
-        return cfg.get("custom_image") is not None or effect != EC.NONE
+        return cfg.get("custom_image") is not None or effect != EC.NONE or not F.is_default(cfg)
 
     def _refresh_target_list(self):
         self.target_list.clear()
@@ -549,6 +577,10 @@ class ItemTextureEditorTab(QWidget):
     # ------------------------------------------------------------------
     def _set_editor_enabled(self, enabled: bool):
         self.effect_panel.set_editing_enabled(enabled)
+        if hasattr(self, "finish_group"):
+            self.finish_group.setEnabled(enabled)
+            if not enabled:
+                self.finish_note.setText("")
 
     def _update_param_visibility(self):
         self.effect_panel.update_param_visibility()
@@ -626,6 +658,70 @@ class ItemTextureEditorTab(QWidget):
 
     def _load_editor_from_config(self, cfg):
         self.effect_panel.load_from(cfg)
+        self._load_finish_from_config(cfg)
+
+    # ------------------------------------------------------------------
+    # 仕上げ（色・側面）
+    # ------------------------------------------------------------------
+    def _flat_status(self, filename):
+        return F.flat_model_status(self.items_dir, filename)
+
+    def _load_finish_from_config(self, cfg):
+        colors, sides = F.normalized(cfg)
+        self._finish_loading = True
+        try:
+            self.colors_combo.setCurrentIndex(self.colors_combo.findData(colors))
+            self.sides_combo.setCurrentIndex(self.sides_combo.findData(sides))
+            # 「側面なし」は、選んでいる（代表の）アイテムで選べるときだけ
+            fn = self._preview_filename()
+            status = self._flat_status(fn) if fn else F.FLAT_NO_MODELS
+            flat_item = self.sides_combo.model().item(1)
+            flat_item.setEnabled(status == F.FLAT_OK or sides == F.SIDES_OFF)
+            self.sides_combo.setToolTip(F.flat_status_message(status))
+        finally:
+            self._finish_loading = False
+
+    def _on_finish_changed(self, *_args):
+        if self._finish_loading or not self._effect_target_filenames:
+            return
+        filenames = list(self._effect_target_filenames)
+        current_filename = self._current_filename
+        colors = self.colors_combo.currentData()
+        sides = self.sides_combo.currentData()
+        for fn in filenames:
+            cfg = self._get_or_create_config(fn)
+            cfg[F.COLORS] = colors
+            # 複数選んでいるときも、「側面なし」は選べるアイテムにだけ付ける
+            if sides == F.SIDES_OFF and self._flat_status(fn) != F.FLAT_OK:
+                cfg[F.SIDES] = F.SIDES_ON
+            else:
+                cfg[F.SIDES] = sides
+        self._refresh_target_list()
+        self._current_filename = current_filename
+        self._effect_target_filenames = filenames
+        self._reselect_current()
+        self._auto_preview_timer.start()
+        self.contentChanged.emit()
+
+    def _finished_image_for(self, filename):
+        """仕上げ（色・側面）をかけた画像と、縁の処理の結果を返す。元になる画像が無ければ (None, None)。"""
+        base = self._base_image_for(filename)
+        if base is None:
+            return None, None
+        cfg = self._get_or_create_config(filename)
+        colors, sides = F.normalized(cfg)
+        if colors == F.COLORS_FULL and sides == F.SIDES_OFF:
+            return base, None  # 何も変えない
+        token = cfg.get("custom_image")
+        if token is None:
+            entry = next((t for t in self.target_items if t["filename"] == filename), None)
+            token = entry["path"] if entry else None
+        cached = self._finish_cache.get(filename)
+        if cached and (cached[0] is token or cached[0] == token) and cached[1:3] == (colors, sides):
+            return cached[3], cached[4]
+        result, reason = F.apply_finish(base, cfg)
+        self._finish_cache[filename] = (token, colors, sides, result, reason)
+        return result, reason
 
     def _on_effect_param_changed(self, *_args):
         if not self._effect_target_filenames:
@@ -685,11 +781,17 @@ class ItemTextureEditorTab(QWidget):
         self._auto_preview_timer.start()
         if was_padded:
             side = result.width
-            self.status_label.setText(tr(
+            message = tr(
                 "「{0}」に画像を反映しました（{1}×{2}pxの画像を、{3}×{3}pxの正方形の中央に置き、"
-                "まわりを透明にしました）。", filename, orig_w, orig_h, side))
+                "まわりを透明にしました）。", filename, orig_w, orig_h, side)
         else:
-            self.status_label.setText(tr("「{0}」に画像を反映しました。", filename))
+            message = tr("「{0}」に画像を反映しました。", filename)
+        # 元の画像に透明な部分が1つも無い＝背景が残っている（正方形にするために足した余白は数えない）
+        if img.convert("RGBA").getchannel("A").getextrema()[0] == 255:
+            # 四角い絵にしたい人もいるので、警告ではなくお知らせにする
+            message += "\n" + tr("この画像には透明な部分が無いので、四角い絵として表示されます。"
+                                  "絵の形に切り抜きたいときは、背景を透明にした画像（透過PNG）を使ってください。")
+        self.status_label.setText(message)
         return True
 
     def _on_open_pixel_editor(self):
@@ -821,7 +923,8 @@ class ItemTextureEditorTab(QWidget):
             return
 
         cfg = self._get_or_create_config(filename)
-        base_img = self._base_image_for(filename)
+        base_img, reason = self._finished_image_for(filename)
+        self.finish_note.setText(F.finish_message(cfg, reason) if base_img is not None else "")
         if base_img is None:
             if quiet:
                 self._stop_current_movie()
@@ -860,8 +963,10 @@ class ItemTextureEditorTab(QWidget):
     def export_all(self, assets_root: str) -> int:
         """
         assets_root は "<pack_root>/assets/minecraft" を想定。
-        外部PNG画像・エフェクトのいずれかが設定されている対象アイテムだけ
-        textures/item/ 以下に書き出す。
+        外部PNG画像・エフェクト・仕上げのいずれかが設定されている対象アイテムだけ
+        textures/item/ 以下に書き出す。仕上げ（色・縁）は、エフェクトをかける前の絵にかける
+        （先に色を減らさないと、アニメーションの色まで減って見た目が崩れるため）。
+        「側面なし」のアイテムは、models/item/<名前>.json に表と裏だけのモデルも書く。
         """
         targets = [fn for fn in self.item_configs if self._has_content(fn)]
         if not targets:
@@ -871,9 +976,16 @@ class ItemTextureEditorTab(QWidget):
         count = 0
         for fn in targets:
             cfg = self.item_configs[fn]
-            base_img = self._base_image_for(fn)
+            base_img, _reason = self._finished_image_for(fn)
             if base_img is None:
                 continue
+            if F.normalized(cfg)[1] == F.SIDES_OFF:
+                model = F.flat_model(self.items_dir, fn)
+                if model is not None:
+                    model_dir = os.path.join(assets_root, "models", "item")
+                    os.makedirs(model_dir, exist_ok=True)
+                    with open(os.path.join(model_dir, os.path.splitext(fn)[0] + ".json"), "w", encoding="utf-8") as f:
+                        json.dump(model, f, ensure_ascii=False, indent=2)
             effect = EC.normalize_effect(cfg.get("effect"), default=EC.NONE)
             if effect == EC.NONE:
                 base_img.save(os.path.join(out_dir, fn))

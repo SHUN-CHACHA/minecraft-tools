@@ -39,11 +39,52 @@ class TestValidateItemImageSizeLimit(unittest.TestCase):
         ok, result = ITE.validate_item_image(img)
         self.assertTrue(ok)
 
-    def test_non_square_still_rejected_regardless_of_size(self):
+    def test_non_square_is_padded_to_centered_square(self):
+        """正方形でない画像は、長い辺に合わせた正方形の中央に置かれ、まわりは透明になる。"""
         img = Image.new("RGBA", (256, 128), (10, 20, 30, 255))
+        ok, result = ITE.validate_item_image(img)
+        self.assertTrue(ok)
+        self.assertEqual(result.size, (256, 256))
+        # 上下に64pxずつ透明な余白、真ん中に元の絵
+        self.assertEqual(result.getpixel((0, 0))[3], 0)
+        self.assertEqual(result.getpixel((255, 63))[3], 0)
+        self.assertEqual(result.getpixel((0, 64)), (10, 20, 30, 255))
+        self.assertEqual(result.getpixel((255, 191)), (10, 20, 30, 255))
+        self.assertEqual(result.getpixel((128, 192))[3], 0)
+
+    def test_tall_image_is_padded_left_and_right(self):
+        img = Image.new("RGBA", (10, 16), (200, 0, 0, 255))
+        ok, result = ITE.validate_item_image(img)
+        self.assertTrue(ok)
+        self.assertEqual(result.size, (16, 16))
+        self.assertEqual(result.getpixel((2, 8))[3], 0)
+        self.assertEqual(result.getpixel((3, 0)), (200, 0, 0, 255))
+        self.assertEqual(result.getpixel((12, 15)), (200, 0, 0, 255))
+        self.assertEqual(result.getpixel((13, 8))[3], 0)
+
+    def test_odd_difference_keeps_every_pixel(self):
+        """辺の差が奇数でも、元の絵は1ピクセルも欠けない（余白の多い側は右）。"""
+        img = Image.new("RGBA", (5, 8), (1, 2, 3, 255))
+        ok, result = ITE.validate_item_image(img)
+        self.assertTrue(ok)
+        self.assertEqual(result.size, (8, 8))
+        opaque = sum(1 for p in result.getdata() if p[3] == 255)
+        self.assertEqual(opaque, 5 * 8)
+        self.assertEqual(result.getpixel((0, 0))[3], 0)
+        self.assertEqual(result.getpixel((1, 0)), (1, 2, 3, 255))
+        self.assertEqual(result.getpixel((6, 0))[3], 0)
+
+    def test_non_square_with_long_side_over_limit_is_rejected(self):
+        img = Image.new("RGBA", (600, 100), (10, 20, 30, 255))
         ok, message = ITE.validate_item_image(img)
         self.assertFalse(ok)
-        self.assertIn("正方形", message)
+        self.assertIn("512", message)
+
+    def test_non_square_with_long_side_at_limit_is_accepted(self):
+        img = Image.new("RGBA", (512, 300), (10, 20, 30, 255))
+        ok, result = ITE.validate_item_image(img)
+        self.assertTrue(ok)
+        self.assertEqual(result.size, (512, 512))
 
 
 class TestImportImagePathAcceptsLargerImages(unittest.TestCase):
@@ -71,6 +112,22 @@ class TestImportImagePathAcceptsLargerImages(unittest.TestCase):
         cfg = self.item.item_configs[self.fn]
         self.assertIsNotNone(cfg["custom_image"])
         self.assertEqual(cfg["custom_image"].size, (512, 512))
+
+    def test_importing_non_square_image_pads_and_reports(self):
+        png_path = os.path.join(self.tmp, "wide.png")
+        Image.new("RGBA", (64, 32), (1, 2, 3, 255)).save(png_path)
+
+        ok = self.item.import_image_path(png_path)
+
+        self.assertTrue(ok)
+        img = self.item.item_configs[self.fn]["custom_image"]
+        self.assertEqual(img.size, (64, 64))
+        self.assertEqual(img.getpixel((10, 0))[3], 0)
+        self.assertEqual(img.getpixel((10, 16)), (1, 2, 3, 255))
+        self.assertEqual(img.getpixel((10, 48))[3], 0)
+        status = self.item.status_label.text()
+        self.assertIn("64×32", status)
+        self.assertIn("64×64", status)
 
     def test_importing_too_large_image_still_rejected(self):
         png_path = os.path.join(self.tmp, "too_big.png")

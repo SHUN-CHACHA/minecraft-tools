@@ -12,8 +12,9 @@
   流用することで、それらしい「派手な見た目」を付けられる
 
 外部PNG画像の規格:
-- 「正方形」かつ「512x512px以下」の画像のみ受け付ける（それ以外は取り込みを拒否する）
-  自動クロップ・自動縮小は行わない。
+- 「長い辺が512px以下」の画像を受け付ける（それより大きい画像は取り込みを拒否する）
+  正方形でない画像は、長い辺に合わせた正方形の中央に置き、足りない部分を透明にする
+  （以前は拒否していた）。自動クロップ・自動縮小は行わない。
   【注意】以前は64x64px以下に制限していた。手持ち時の3D表示（押し出し表現）で
   高解像度画像を使うと表示が崩れる不具合が過去に確認されていたための制限だったが、
   より高解像度の画像を使いたいという要望により512px上限に緩和した。GUI上のアイコン
@@ -66,26 +67,41 @@ REQUIRED_ITEM_IMAGE_SIZE = 512
 EFFECT_KEYS = EC.ITEM_EFFECT_KEYS
 
 
-def validate_item_image(img: Image.Image, required_size: int = REQUIRED_ITEM_IMAGE_SIZE):
+def pad_to_square(img: Image.Image) -> Image.Image:
     """
-    画像が「正方形」かつ「required_size x required_size 以下」であるかを検証する。
-    条件を満たさない場合は自動でクロップ・縮小はせず、そのまま拒否する
-    （手持ち表示の3D押し出し表現は、高解像度すぎる画像だと崩れる場合があるため、
-    　上限を設けてユーザーに正方形の画像を用意してもらう方式にしている）。
-
-    戻り値: (True, RGBA変換済み画像) または (False, エラーメッセージ)
+    正方形でない画像を、長い辺に合わせた正方形の透明なキャンバスの中央に置く。
+    縮小や切り抜きはしないので、元の絵は1ピクセルも欠けない。
+    辺の差が奇数のときは、余白の1px多い側を右・下にする。
+    正方形の画像はそのまま返す。
     """
     img = img.convert("RGBA")
     w, h = img.size
-    if w != h:
+    if w == h:
+        return img
+    side = max(w, h)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.paste(img, ((side - w) // 2, (side - h) // 2))
+    return canvas
+
+
+def validate_item_image(img: Image.Image, required_size: int = REQUIRED_ITEM_IMAGE_SIZE):
+    """
+    画像の「長い辺が required_size 以下」であるかを検証し、正方形にして返す。
+    正方形でない画像は、以前は拒否していたが、pad_to_square() で長い辺に合わせた
+    正方形の中央に置き、足りない部分を透明にして受け付ける。
+    大きすぎる画像は自動で縮小はせず、そのまま拒否する
+    （手持ち表示の3D押し出し表現は、高解像度すぎる画像だと崩れる場合があるため、
+    　上限を設けている）。
+
+    戻り値: (True, RGBA変換済みの正方形の画像) または (False, エラーメッセージ)
+    """
+    img = img.convert("RGBA")
+    w, h = img.size
+    if max(w, h) > required_size:
         return False, (
-            tr("画像が正方形ではありません（{0}×{1}px）。\n{2}×{3}pxの正方形画像を用意してください。", w, h, required_size, required_size)
+            tr("画像が大きすぎます（{0}×{1}px）。\n長い辺が{2}px以下の画像を用意してください。", w, h, required_size)
         )
-    if w > required_size:
-        return False, (
-            tr("画像が大きすぎます（{0}×{1}px）。\n{2}×{3}px以下の正方形画像を用意してください。", w, h, required_size, required_size)
-        )
-    return True, img
+    return True, pad_to_square(img)
 
 
 ALPHA_THRESHOLD = 128
@@ -292,8 +308,9 @@ class ItemTextureEditorTab(QWidget):
         notice_col = QVBoxLayout()
         notice_col.addStretch(1)
         self.notice_btn = NoticeButton(notices=[
-            tr("外部PNG画像は<b>「正方形・512×512px以下」</b>のみ受け付けます"
-            "（それ以外は取り込めません）。自動クロップ・自動縮小は行いません。"),
+            tr("外部PNG画像は<b>長い辺が512px以下</b>のものを受け付けます。"
+            "正方形でない画像は、長い辺に合わせた正方形の中央に置き、足りない部分を透明にします"
+            "（縮小・切り抜きは行いません）。"),
             tr("輪郭の半透明ピクセルは、取り込み時に自動で透明/不透明のどちらかに"
             "振り分けられます（手に持った際の3D表示の崩れ防止）。"),
             tr("高解像度の画像は、手に持った際の3D表示が崩れる場合があります。"
@@ -648,10 +665,12 @@ class ItemTextureEditorTab(QWidget):
             QMessageBox.critical(self, tr("エラー"), tr("画像を読み込めませんでした: {0}", e))
             return False
 
+        orig_w, orig_h = img.size
         ok, result = validate_item_image(img)
         if not ok:
             QMessageBox.warning(self, tr("画像を受け付けられません"), result)
             return False
+        was_padded = (orig_w != orig_h)
 
         result = binarize_alpha(result)
 
@@ -664,7 +683,13 @@ class ItemTextureEditorTab(QWidget):
         self._effect_target_filenames = [filename]
         self._reselect_current()
         self._auto_preview_timer.start()
-        self.status_label.setText(tr("「{0}」に画像を反映しました。", filename))
+        if was_padded:
+            side = result.width
+            self.status_label.setText(tr(
+                "「{0}」に画像を反映しました（{1}×{2}pxの画像を、{3}×{3}pxの正方形の中央に置き、"
+                "まわりを透明にしました）。", filename, orig_w, orig_h, side))
+        else:
+            self.status_label.setText(tr("「{0}」に画像を反映しました。", filename))
         return True
 
     def _on_open_pixel_editor(self):

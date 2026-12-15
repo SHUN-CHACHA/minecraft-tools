@@ -102,7 +102,7 @@ def resource_path(relative_path):
 
 
 APP_NAME = tr("Minecraft 鉱石視認性向上ツール（Prism Ore）")
-APP_VERSION = "2.3.1"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
+APP_VERSION = "2.4.0"  # リリースごとに build_and_package.py の VERSION と合わせて更新してください
 APP_COPYRIGHT = tr("Copyright (c) 2026 旬茶")
 MANUAL_HTML_FILENAME = "使用マニュアル.html"
 

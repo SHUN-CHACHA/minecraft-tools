@@ -1112,9 +1112,13 @@ class OreHighlighterWindow(QMainWindow):
         kind = easy._target_kind
         red = "font-size: 13px; font-weight: bold; color: #c0392b;"
         green = "font-size: 13px; font-weight: bold; color: #1f5f3a;"
+        if kind == "noname":
+            label.setStyleSheet(red)
+            label.setText(tr("⚠ パックの名前が空です（「出力設定」タブの「パック名」で名前を付けてください）"))
+            return
         if kind == "taken":
             label.setStyleSheet(red)
-            label.setText(tr("⚠ 「{0}」という別のパックが出力先にもうあるので、この名前では作れません（「出力設定」タブで名前を変えてください）", name))
+            label.setText(tr("⚠ 「{0}」という別のパックが出力先にもうあります（作るときに、上書きしてよいか確認します）", name))
             return
         label.setStyleSheet(green)
         if easy.pack_mode == EASY_PACK_EDIT and kind == "self":

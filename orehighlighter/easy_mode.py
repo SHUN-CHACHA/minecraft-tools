@@ -486,9 +486,14 @@ class EasyModeTab(QWidget):
         """作るとどうなるか（かんたん・くわしく設定 共通。v2.1.15〜）。(種類, zip のパス) を返す。
         - "new"  : その名前のパックは出力先にまだ無い → 新しいパックとして作る
         - "self" : 「直す」で開いた（作った）パックそのもの → 作り直す（その前に元のパックをバックアップ）
-        - "taken": 同じ名前の別のパックがある → 作らない（上書きの事故を防ぐため、名前を変えてもらう）
+        - "taken": 同じ名前の別のパックがある → 作るときに、上書きしてよいか聞く
+          （以前は作らずに名前を変えてもらっていた。v2.4.0 より後の版〜 聞いてから、バックアップして上書き）
+        - "noname": パックの名前が空 → 作らずに、名前を付けてもらう
+          （以前は黙って「PrismOre」という名前で作っていた。v2.4.0 より後の版〜）
         - "none" : 出力先がまだ決まっていない"""
         bt = self.block_tab
+        if not bt.pack_name_edit.text().strip():
+            return "noname", None
         out = bt.output_dir
         if not out:
             return "none", None
@@ -532,7 +537,15 @@ class EasyModeTab(QWidget):
         name = self.block_tab.get_pack_name()
         dest = self.block_tab.output_destination_name()
         where = f"「{dest}」" if dest else tr("出力先")
-        return (tr("{0}には「{1}」という別のパックがもうあります。同じ名前で作るとそのパックを上書きしてしまうので、パックの名前を変えてください。\nそのパックを直したいときは、「今あるパックを直す」から開いてください。", where, name))
+        return (tr("{0}には「{1}」という別のパックがもうあります。\n上書きしてよいですか？（上書きする前のパックは、自動でバックアップします）\n\n上書きしたくないときは、パックの名前を変えてから作ってください。", where, name))
+
+    def _existing_pack_paths(self):
+        """出力先にある、今の名前のパック（zip とフォルダ）。"""
+        bt = self.block_tab
+        if not bt.output_dir:
+            return []
+        root = os.path.join(bt.output_dir, bt.get_pack_name())
+        return [p for p in (root + ".zip", root) if os.path.exists(p)]
 
     def update_name_state(self):
         """作るとどうなるか（新しく作る・作り直す・同じ名前があって作れない）を、名前の下と
@@ -545,10 +558,13 @@ class EasyModeTab(QWidget):
         edit_other = (self.pack_mode == PACK_EDIT and not self._choosing_edit
                       and kind != "self" and self._opened_pack_path is not None)
         self.new_panel.setVisible(not edit_look or edit_other)
-        if kind == "taken":
+        if kind == "noname":
+            self.name_state_label.setStyleSheet("font-size: 13px; color: #c0392b; font-weight: bold; background: transparent;")
+            self.name_state_label.setText(tr("⚠ パックの名前が空です。名前を付けてください。"))
+        elif kind == "taken":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #c0392b; font-weight: bold; background: transparent;")
             self.name_state_label.setText(
-                tr("⚠ 「{0}」という別のパックが入れ先にもうあるので、この名前では作れません。名前を変えてください。", name))
+                tr("⚠ 「{0}」という別のパックが入れ先にもうあります。作るときに、上書きしてよいか確認します。", name))
         elif kind == "new":
             self.name_state_label.setStyleSheet("font-size: 13px; color: #2e7d4f; background: transparent;")
             self.name_state_label.setText(tr("「{0}」という新しいパックとして作ります。", name))
@@ -576,7 +592,8 @@ class EasyModeTab(QWidget):
         self.edit_state_label.setText(text)
         self.edit_state_label.setVisible(edit_look)
         if self.generate_btn is not None:
-            self.generate_btn.setEnabled(kind != "taken" and not self._choosing_edit)
+            # 名前が空・同じ名前のときも押せる（押したときに案内・確認を出す）
+            self.generate_btn.setEnabled(not self._choosing_edit)
         if self.on_pack_state_changed:
             self.on_pack_state_changed()
 
@@ -957,7 +974,9 @@ class EasyModeTab(QWidget):
 
     def run_generate(self):
         """パックを作る（かんたん・くわしく設定 共通。v2.1.15〜）。作れたら True。
-        - 新しく作る: 同じ名前のパックがもうあれば作らない（別名だけ）
+        - 名前が空: 作らずに、名前を付けてもらう
+        - 新しく作る: 同じ名前のパックがもうあれば、上書きしてよいか聞く。「はい」なら
+          そのパックを自動でバックアップしてから上書きする
         - 直す: 開いたパックそのものを作り直す。その前に元のパックを自動でバックアップする"""
         bt = self.block_tab
         if self._choosing_edit:
@@ -967,28 +986,49 @@ class EasyModeTab(QWidget):
                 "新しく作るときは「新しいパックを作る」を選んでください。"))
             return False
         kind, _zip = self.generation_target()
-        if kind == "taken":
-            QMessageBox.warning(self, tr("この名前では作れません"), self.taken_message())
+        if kind == "noname":
+            QMessageBox.warning(
+                self, tr("パックの名前がありません"),
+                tr("リソースパックの名前が空です。名前を付けてから、もう一度押してください。\n"
+                "（かんたんモードは「2.」の名前の欄、くわしく設定は「出力設定」タブの「パック名」で付けられます）"))
             return False
-        backup = None
-        if kind == "self":
-            backup = pack_history.make_backup(self._opened_pack_path)
-            if backup is None:
-                ret = QMessageBox.question(
-                    self, tr("バックアップできませんでした"),
-                    tr("作り直す前の元のパックを、バックアップに写せませんでした。\n"
-                    "このまま作り直しますか？（元のパックは、今の内容で上書きされます）"),
-                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                    QMessageBox.StandardButton.No,
-                )
-                if ret != QMessageBox.StandardButton.Yes:
-                    return False
+        to_backup = []
+        if kind == "taken":
+            ret = QMessageBox.question(
+                self, tr("上書きの確認"), self.taken_message(),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if ret != QMessageBox.StandardButton.Yes:
+                return False
+            to_backup = self._existing_pack_paths()
+        elif kind == "self":
+            to_backup = [self._opened_pack_path]
+        backups = [pack_history.make_backup(p) for p in to_backup]
+        if any(b is None for b in backups):
+            ret = QMessageBox.question(
+                self, tr("バックアップできませんでした"),
+                tr("作り直す前の元のパックを、バックアップに写せませんでした。\n"
+                "このまま作り直しますか？（元のパックは、今の内容で上書きされます）"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if ret != QMessageBox.StandardButton.Yes:
+                for b in backups:
+                    pack_history.discard_backup(b)
+                return False
+        backups = [b for b in backups if b]
         done = bt.on_generate(confirm_overwrite=False)
         if not done:
-            pack_history.discard_backup(backup)  # 作り直せなかったので数に入れない（元のパックはそのまま）
+            for b in backups:
+                pack_history.discard_backup(b)  # 作り直せなかったので数に入れない（元のパックはそのまま）
             return False
-        pack_history.commit_backup(backup)
-        if backup:
+        for b in backups:
+            pack_history.commit_backup(b)
+        backup = bool(backups)
+        if backup and kind == "taken":
+            bt.set_status(bt.status_label.text() + tr("　（上書きする前のパックはバックアップしました）"))
+        elif backup:
             bt.set_status(bt.status_label.text() + tr("　（作り直す前のパックはバックアップしました）"))
         self.note_pack_generated()
         return True

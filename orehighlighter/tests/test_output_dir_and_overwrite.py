@@ -156,8 +156,9 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.window.on_generate()
         self.assertNotIn("上書きの確認", calls)
 
-    def test_new_pack_with_existing_name_is_refused(self):
-        """新しく作るときは、同じ名前のパックがもうあれば作らない（別名だけ。v2.1.15〜）。"""
+    def test_new_pack_with_existing_name_asks_and_no_keeps_it(self):
+        """新しく作るときに同じ名前のパックがもうあれば、上書きしてよいか聞く。「いいえ」なら作らない
+        （v2.1.15〜 v2.4.0 は聞かずに止めていた。v2.4.0 より後の版〜 聞く）。"""
         silence_dialogs()  # 1回目は普通に生成させる
         self.window.on_generate()
         self.assertTrue(os.path.isfile(self.zip_path))
@@ -166,12 +167,11 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
 
         self._new_pack_with_same_name()
         self.assertEqual(self.window.easy_page.generation_target()[0], "taken")
-        self.assertIn("作れません", self.window.pack_state_label.text())
-        warnings = []
-        QMessageBox.warning = staticmethod(lambda _p, title, text, *a, **k: warnings.append(title))
+        self.assertIn("上書きしてよいか確認します", self.window.pack_state_label.text())
+        calls = self._patch_question(QMessageBox.StandardButton.No)
         self.assertFalse(self.window.easy_page.run_generate())
 
-        self.assertEqual(warnings, ["この名前では作れません"])
+        self.assertEqual(calls, ["上書きの確認"])
         self.assertEqual(os.path.getmtime(self.zip_path), old_mtime, "同じ名前の別のパックを上書きしている")
         self.assertEqual(os.path.getsize(self.zip_path), old_size)
 
@@ -180,6 +180,53 @@ class TestGenerateOverwriteConfirmation(unittest.TestCase):
         self.assertEqual(self.window.easy_page.generation_target()[0], "new")
         self.assertTrue(self.window.easy_page.run_generate())
         self.assertTrue(os.path.isfile(os.path.join(self.out, "TestPack別名.zip")))
+
+    def test_new_pack_with_existing_name_yes_overwrites_after_backup(self):
+        """同じ名前のパックがあって「はい」を選ぶと、前のパックをバックアップしてから上書きする（v2.4.0 より後の版〜）。"""
+        import pack_history
+        silence_dialogs()
+        self.window.on_generate()
+        with open(self.zip_path, "rb") as f:
+            old_bytes = f.read()
+        before = [b for b in pack_history.list_backups() if b[0] == "TestPack"]
+
+        self._new_pack_with_same_name()
+        calls = self._patch_question(QMessageBox.StandardButton.Yes)
+        self.assertTrue(self.window.easy_page.run_generate())
+
+        self.assertEqual(calls, ["上書きの確認"])
+        with open(self.zip_path, "rb") as f:
+            self.assertNotEqual(f.read(), old_bytes, "上書きされていない")
+        after = [b for b in pack_history.list_backups() if b[0] == "TestPack"]
+        self.assertEqual(len(after), len(before) + 1, "上書きする前のパックのバックアップが無い")
+        with open(after[0][3], "rb") as f:
+            self.assertEqual(f.read(), old_bytes, "バックアップの中身が前のパックと違う")
+        self.assertIn("上書きする前のパックはバックアップしました", self.bt.status_label.text())
+
+    def test_empty_pack_name_warns_and_makes_nothing(self):
+        """名前を付けずに作ろうとしたら、名前を付けるように言い、パックは作らない
+        （以前は黙って「PrismOre」という名前で作っていた。v2.4.0 より後の版〜）。"""
+        easy = self.window.easy_page
+        self.bt.pack_name_edit.setText("   ")
+        self.assertEqual(easy.generation_target()[0], "noname")
+        self.assertIn("名前が空", self.window.pack_state_label.text())
+        self.assertIn("名前が空", easy.name_state_label.text())
+        self.assertTrue(easy.generate_btn.isEnabled(), "押せる（押したときに案内を出す）")
+
+        warnings = []
+        QMessageBox.warning = staticmethod(lambda _p, title, text, *a, **k: warnings.append(title))
+        before = set(os.listdir(self.out))
+        self.window.on_generate()  # くわしく設定の「リソースパックを生成」
+        easy.on_generate_clicked()  # かんたんモードの緑のボタン
+
+        self.assertEqual(warnings, ["パックの名前がありません", "パックの名前がありません"])
+        self.assertEqual(set(os.listdir(self.out)), before, "名前が空なのにパックを作っている")
+
+        # 名前を付ければ作れる
+        silence_dialogs()
+        self.bt.pack_name_edit.setText("名前を付けた")
+        self.window.on_generate()
+        self.assertTrue(os.path.isfile(os.path.join(self.out, "名前を付けた.zip")))
 
 
 if __name__ == "__main__":

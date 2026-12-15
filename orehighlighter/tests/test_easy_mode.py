@@ -477,8 +477,10 @@ class TestNewOrEditPack(unittest.TestCase):
         QMessageBox.question = staticmethod(lambda *a, **k: (asked.append(a[1]), answer)[1])
         return asked
 
-    def test_1_other_place_pack_cannot_overwrite_same_name_in_minecraft(self):
-        """ほかの場所のパックを開いても、マイクラの中の同じ名前の別パックは上書きしない。"""
+    def test_1_other_place_pack_asks_before_overwriting_same_name_in_minecraft(self):
+        """ほかの場所のパックを開いても、マイクラの中の同じ名前の別パックは、聞かずに上書きしない。
+        「いいえ」ならそのまま。名前を変えれば聞かずに作れる（v2.4.0 より後の版〜 聞いてから上書きできる）。"""
+        from PyQt6.QtWidgets import QMessageBox
         easy = self._make_pack("同じ名前")
         elsewhere = tempfile.mkdtemp(prefix="ore_elsewhere_")
         other_zip = os.path.join(elsewhere, "同じ名前.zip")
@@ -489,9 +491,11 @@ class TestNewOrEditPack(unittest.TestCase):
         self.assertTrue(easy.open_pack_path(other_zip))
         self.assertEqual(easy.generation_target()[0], "taken")
         self.assertTrue(easy.new_panel.isVisibleTo(easy), "名前を変えられるように、名前の欄を出す")
-        self.assertFalse(easy.generate_btn.isEnabled())
-        self.assertIn("作れません", self.w.pack_state_label.text())
+        self.assertTrue(easy.generate_btn.isEnabled(), "押せる（押したときに確認を出す）")
+        self.assertIn("上書きしてよいか確認します", self.w.pack_state_label.text())
+        asked = self._count_questions(QMessageBox.StandardButton.No)
         easy.on_generate_clicked()
+        self.assertEqual(asked, ["上書きの確認"])
         self.assertEqual(os.path.getmtime(self._zip("同じ名前")), mtime)
         self.w.block_tab.pack_name_edit.setText("同じ名前2")
         self.assertTrue(easy.generate_btn.isEnabled())
@@ -627,8 +631,8 @@ class TestNewOrEditPack(unittest.TestCase):
         easy = self._make_pack("名前のパック")
         easy.start_new_pack(ask=False)
         self.w.block_tab.pack_name_edit.setText("名前のパック")
-        self.assertFalse(easy.generate_btn.isEnabled())
-        self.assertIn("作れません", easy.name_state_label.text())
+        self.assertTrue(easy.generate_btn.isEnabled())
+        self.assertIn("上書きしてよいか確認します", easy.name_state_label.text())
         # 直しているパックの名前を（くわしく設定の「出力設定」タブで）変えると、新しいパックとして作る
         easy.open_pack_path(self._zip("名前のパック"))
         self.assertIn("直しています", self.w.pack_state_label.text())
@@ -652,7 +656,7 @@ class TestNewOrEditPack(unittest.TestCase):
         silence_dialogs()
         self.assertTrue(self.w.load_settings_file(cfg))
         self.assertEqual(easy.pack_mode, E.PACK_NEW)
-        self.assertEqual(easy.generation_target()[0], "taken", "同じ名前のパックがあるので、作るときに止める")
+        self.assertEqual(easy.generation_target()[0], "taken", "同じ名前のパックがあるので、作るときに上書きしてよいか聞く")
         self.assertFalse(easy.has_unsaved_content(), "設定ファイルにある内容")
 
     def test_13_saved_settings_do_not_warn_on_close(self):

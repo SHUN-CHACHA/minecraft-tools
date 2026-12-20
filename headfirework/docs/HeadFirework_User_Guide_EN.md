@@ -7,9 +7,11 @@
 
 ## Requirements
 
-- Minecraft 26.2
+- Minecraft 26.4.x (26.4 / 26.4.1)
 - Fabric Loader
 - Fabric API
+
+For older Minecraft versions, use v1.2.0 for 26.3 and v1.1.4 for 26.2.
 
 ## How to Craft
 
@@ -121,4 +123,4 @@ The mod automatically follows Minecraft's own language setting (Options → Lang
 
 ## Version
 
-This guide corresponds to **HeadFirework v1.1.4**.
+This guide corresponds to **HeadFirework v1.3.1**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way.

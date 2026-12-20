@@ -5,7 +5,7 @@
 Fire a rocket, and when it explodes, the face of the player behind the head you crafted it with appears — growing in, then fading away.
 
 - **Modrinth**: [https://modrinth.com/mod/headfirework-mod](https://modrinth.com/mod/headfirework-mod)
-- 対応バージョン: Minecraft 26.2 / Fabric Loader / Fabric API
+- 対応バージョン: Minecraft 26.4.x(26.4・26.4.1) / Fabric Loader / Fabric API
 - シングルプレイ・マルチサーバーどちらも同じMOD1つで動作(参加者側への配布は不要)
 - 使い方(クラフト方法・GUI操作など)は [使用説明書(日本語)](docs/HeadFirework_使用説明書_JP.md) / [User Guide (English)](docs/HeadFirework_User_Guide_EN.md) を参照してください
 

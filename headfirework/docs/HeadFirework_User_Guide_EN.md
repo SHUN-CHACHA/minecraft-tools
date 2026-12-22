@@ -11,7 +11,7 @@
 - Fabric Loader
 - Fabric API
 
-For older Minecraft versions, use v1.2.1 for 26.3 and v1.1.5 for 26.2.
+For older Minecraft versions, use v1.2.2 for 26.3 and v1.1.6 for 26.2.
 
 ## How to Craft
 
@@ -114,11 +114,11 @@ Settings are saved to `config/headfirework.json` and persist across restarts.
 
 ## Language
 
-From v1.4.0, the settings screen (Ctrl+J), command messages, and firework names follow Minecraft's language setting (Options → Language). Japanese is shown when the game is set to Japanese, and English for every other language.
+From v1.4.0 (v1.2.2 for 26.3, v1.1.6 for 26.2), the settings screen (Ctrl+J), command messages, and firework names follow Minecraft's language setting (Options → Language). Japanese is shown when the game is set to Japanese, and English for every other language.
 
 - Two players using different languages see the same firework under different names (e.g. "Steve's Firework" / "Steve花火"). It is the same item, so the fireworks still stack.
 - On a server, a player who doesn't have this mod installed sees firework names in Japanese. Command messages are still shown in Japanese or English to match that player's language.
-- Fireworks crafted with v1.3.3 or earlier keep their Japanese name and don't stack with ones crafted with v1.4.0 or later. They still launch as usual.
+- Fireworks crafted with versions before the English text was added keep their Japanese name and don't stack with newer ones. They still launch as usual.
 
 ## Notes / Known Limitations
 
@@ -127,4 +127,4 @@ From v1.4.0, the settings screen (Ctrl+J), command messages, and firework names 
 
 ## Version
 
-This guide corresponds to **HeadFirework v1.4.0**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up. v1.4.0 adds English text. v1.2.1 (26.3) and v1.1.5 (26.2) include the v1.3.2 and v1.3.3 fixes, but not the English text.
+This guide corresponds to **HeadFirework v1.4.0**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up. v1.4.0 adds English text. v1.2.2 (26.3) and v1.1.6 (26.2) include all of these changes.

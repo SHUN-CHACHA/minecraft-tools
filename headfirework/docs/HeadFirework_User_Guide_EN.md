@@ -123,4 +123,4 @@ The mod automatically follows Minecraft's own language setting (Options → Lang
 
 ## Version
 
-This guide corresponds to **HeadFirework v1.3.1**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way.
+This guide corresponds to **HeadFirework v1.3.2**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J).

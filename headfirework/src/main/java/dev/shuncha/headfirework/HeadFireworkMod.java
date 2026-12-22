@@ -7,6 +7,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.FloatArgument;
@@ -72,9 +73,15 @@ public class HeadFireworkMod implements ModInitializer {
         }
     }
 
+    private static String loadedVersion(String modId) {
+        return FabricLoader.getInstance().getModContainer(modId)
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString())
+                .orElse("?");
+    }
+
     @Override
     public void onInitialize() {
-        LOGGER.info("HeadFirework (26.2) skeleton loaded.");
+        LOGGER.info("HeadFirework {} loaded. (Minecraft {})", loadedVersion(MOD_ID), loadedVersion("minecraft"));
 
         Registry.register(
                 BuiltInRegistries.RECIPE_SERIALIZER,

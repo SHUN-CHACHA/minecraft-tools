@@ -41,7 +41,7 @@ public class HeadFireworkConfigScreen extends Screen {
     private Button forceFacingButton;
 
     public HeadFireworkConfigScreen() {
-        super(Component.literal("HeadFirework 設定"));
+        super(text("title"));
         HeadFireworkConfig cfg = HeadFireworkConfig.INSTANCE;
         this.smallBall = cfg.scaleSmallBall;
         this.largeBall = cfg.scaleLargeBall;
@@ -64,17 +64,17 @@ public class HeadFireworkConfigScreen extends Screen {
         int resetX = centerX + 95;
         int y = contentTop();
 
-        addScaleRow(sliderX, resetX, y, "小玉", smallBall,
+        addScaleRow(sliderX, resetX, y, "small_ball", smallBall,
                 value -> smallBall = value,
                 () -> smallBall = HeadFireworkConfig.DEFAULT_SCALE_SMALL_BALL);
         y += ROW_GAP;
 
-        addScaleRow(sliderX, resetX, y, "大玉", largeBall,
+        addScaleRow(sliderX, resetX, y, "large_ball", largeBall,
                 value -> largeBall = value,
                 () -> largeBall = HeadFireworkConfig.DEFAULT_SCALE_LARGE_BALL);
         y += ROW_GAP;
 
-        addScaleRow(sliderX, resetX, y, "星型/バースト", star,
+        addScaleRow(sliderX, resetX, y, "star", star,
                 value -> star = value,
                 () -> star = HeadFireworkConfig.DEFAULT_SCALE_STAR);
         y += ROW_GAP;
@@ -85,31 +85,31 @@ public class HeadFireworkConfigScreen extends Screen {
         addFadeDurationRow(sliderX, resetX, y);
         y += ROW_GAP;
 
-        facingButton = Button.builder(Component.literal(facingLabel()), button -> cycleFacing())
+        facingButton = Button.builder(facingLabel(), button -> cycleFacing())
                 .bounds(centerX - 100, y, 200, ROW_HEIGHT)
                 .build();
         this.addRenderableWidget(facingButton);
         y += ROW_GAP;
 
         // 強制モード: ONの間は参加者の個人設定(myface)を無視して全員この向きに統一する。
-        forceFacingButton = Button.builder(Component.literal(forceFacingLabel()), button -> cycleForceFacing())
+        forceFacingButton = Button.builder(forceFacingLabel(), button -> cycleForceFacing())
                 .bounds(centerX - 100, y, 200, ROW_HEIGHT)
                 .build();
         this.addRenderableWidget(forceFacingButton);
         y += ROW_GAP;
 
-        this.addRenderableWidget(Button.builder(Component.literal("適用"), button -> applyAndClose())
+        this.addRenderableWidget(Button.builder(text("apply"), button -> applyAndClose())
                 .bounds(centerX - 100, y, 95, ROW_HEIGHT)
                 .build());
-        this.addRenderableWidget(Button.builder(Component.literal("キャンセル"), button -> onClose())
+        this.addRenderableWidget(Button.builder(text("cancel"), button -> onClose())
                 .bounds(centerX + 5, y, 95, ROW_HEIGHT)
                 .build());
     }
 
-    private void addScaleRow(int sliderX, int resetX, int y, String label, float value,
+    private void addScaleRow(int sliderX, int resetX, int y, String key, float value,
                               java.util.function.Consumer<Float> onChange, Runnable onReset) {
-        this.addRenderableWidget(new ScaleSlider(sliderX, y, 180, 20, label, value, onChange));
-        this.addRenderableWidget(Button.builder(Component.literal("R"), button -> {
+        this.addRenderableWidget(new ScaleSlider(sliderX, y, 180, 20, key, value, onChange));
+        this.addRenderableWidget(Button.builder(text("reset"), button -> {
                     onReset.run();
                     this.clearWidgets();
                     this.init();
@@ -119,10 +119,10 @@ public class HeadFireworkConfigScreen extends Screen {
     }
 
     private void addDisplayDurationRow(int sliderX, int resetX, int y) {
-        this.addRenderableWidget(new IntSlider(sliderX, y, 180, 20, "表示時間(tick)",
+        this.addRenderableWidget(new IntSlider(sliderX, y, 180, 20, "display_duration",
                 displayDuration, DISPLAY_DURATION_MIN, DISPLAY_DURATION_MAX,
                 value -> displayDuration = value));
-        this.addRenderableWidget(Button.builder(Component.literal("R"), button -> {
+        this.addRenderableWidget(Button.builder(text("reset"), button -> {
                     displayDuration = HeadFireworkConfig.DEFAULT_DISPLAY_DURATION_TICKS;
                     this.clearWidgets();
                     this.init();
@@ -132,10 +132,10 @@ public class HeadFireworkConfigScreen extends Screen {
     }
 
     private void addFadeDurationRow(int sliderX, int resetX, int y) {
-        this.addRenderableWidget(new IntSlider(sliderX, y, 180, 20, "フェードアウト時間(tick)",
+        this.addRenderableWidget(new IntSlider(sliderX, y, 180, 20, "fade_duration",
                 fadeDuration, FADE_DURATION_MIN, FADE_DURATION_MAX,
                 value -> fadeDuration = value));
-        this.addRenderableWidget(Button.builder(Component.literal("R"), button -> {
+        this.addRenderableWidget(Button.builder(text("reset"), button -> {
                     fadeDuration = HeadFireworkConfig.DEFAULT_FADE_DURATION_TICKS;
                     this.clearWidgets();
                     this.init();
@@ -144,14 +144,21 @@ public class HeadFireworkConfigScreen extends Screen {
                 .build());
     }
 
-    private String facingLabel() {
-        String jp = switch (facing) {
-            case "north" -> "北";
-            case "east" -> "東";
-            case "west" -> "西";
-            default -> "南";
+    // 言語ファイル(assets/headfirework/lang)の文を、ゲームの言語に合わせて表示する
+    private static Component text(String key, Object... args) {
+        return Component.translatable("screen.headfirework.config." + key, args);
+    }
+
+    private static Component directionName(String direction) {
+        String key = switch (direction) {
+            case "north", "east", "west" -> direction;
+            default -> "south";
         };
-        return "顔の向き: " + jp + " (" + facing + ")";
+        return Component.translatable("facing.headfirework." + key);
+    }
+
+    private Component facingLabel() {
+        return text("facing", directionName(facing));
     }
 
     private void cycleFacing() {
@@ -164,21 +171,14 @@ public class HeadFireworkConfigScreen extends Screen {
         }
         facing = FACING_ORDER[(currentIndex + 1) % FACING_ORDER.length];
         if (facingButton != null) {
-            facingButton.setMessage(Component.literal(facingLabel()));
+            facingButton.setMessage(facingLabel());
         }
     }
 
-    private String forceFacingLabel() {
-        if (forceFacing == null) {
-            return "強制モード: OFF(個人設定を優先)";
-        }
-        String jp = switch (forceFacing) {
-            case "north" -> "北";
-            case "east" -> "東";
-            case "west" -> "西";
-            default -> "南";
-        };
-        return "強制モード: " + jp + " (" + forceFacing + ") に統一";
+    private Component forceFacingLabel() {
+        return forceFacing == null
+                ? text("force_facing_off")
+                : text("force_facing", directionName(forceFacing));
     }
 
     private void cycleForceFacing() {
@@ -191,7 +191,7 @@ public class HeadFireworkConfigScreen extends Screen {
         }
         forceFacing = FORCE_FACING_ORDER[(currentIndex + 1) % FORCE_FACING_ORDER.length];
         if (forceFacingButton != null) {
-            forceFacingButton.setMessage(Component.literal(forceFacingLabel()));
+            forceFacingButton.setMessage(forceFacingLabel());
         }
     }
 
@@ -252,21 +252,21 @@ public class HeadFireworkConfigScreen extends Screen {
     }
 
     private static class ScaleSlider extends AbstractSliderButton {
-        private final String label;
+        private final String key;
         private final java.util.function.Consumer<Float> onChange;
 
-        ScaleSlider(int x, int y, int width, int height, String label, float initialValue,
+        ScaleSlider(int x, int y, int width, int height, String key, float initialValue,
                     java.util.function.Consumer<Float> onChange) {
-            super(x, y, width, height, Component.literal(label + ": " + String.format("%.1f", initialValue)),
+            super(x, y, width, height, text(key, String.format("%.1f", initialValue)),
                     (initialValue - SCALE_MIN) / (SCALE_MAX - SCALE_MIN));
-            this.label = label;
+            this.key = key;
             this.onChange = onChange;
         }
 
         @Override
         protected void updateMessage() {
             float value = SCALE_MIN + (float) this.value * (SCALE_MAX - SCALE_MIN);
-            this.setMessage(Component.literal(label + ": " + String.format("%.1f", value)));
+            this.setMessage(text(key, String.format("%.1f", value)));
         }
 
         @Override
@@ -277,16 +277,16 @@ public class HeadFireworkConfigScreen extends Screen {
     }
 
     private static class IntSlider extends AbstractSliderButton {
-        private final String label;
+        private final String key;
         private final int min;
         private final int max;
         private final java.util.function.Consumer<Integer> onChange;
 
-        IntSlider(int x, int y, int width, int height, String label, int initialValue, int min, int max,
+        IntSlider(int x, int y, int width, int height, String key, int initialValue, int min, int max,
                    java.util.function.Consumer<Integer> onChange) {
-            super(x, y, width, height, Component.literal(label + ": " + initialValue),
+            super(x, y, width, height, text(key, initialValue),
                     (double) (initialValue - min) / (max - min));
-            this.label = label;
+            this.key = key;
             this.min = min;
             this.max = max;
             this.onChange = onChange;
@@ -295,7 +295,7 @@ public class HeadFireworkConfigScreen extends Screen {
         @Override
         protected void updateMessage() {
             int intValue = min + (int) Math.round(this.value * (max - min));
-            this.setMessage(Component.literal(label + ": " + intValue));
+            this.setMessage(text(key, intValue));
         }
 
         @Override

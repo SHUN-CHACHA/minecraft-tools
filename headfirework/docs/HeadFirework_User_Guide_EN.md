@@ -52,7 +52,7 @@ The number of gunpowder used controls flight duration, same as a vanilla firewor
 
 The display size depends on the firework's shape (Small Ball, Large Ball, Star, Creeper, Burst) and can be tuned — see below.
 
-The firework star and rocket are automatically named after the player whose head was used (e.g. "Steve花火"; 花火 means "firework"). The name is always in Japanese, whatever your game language is. A head without an owner name can't be used to craft a star.
+The firework star and rocket are automatically named after the player whose head was used (e.g. "Steve's Firework"). The name is shown in your game language (see [Language](#language)). A head without an owner name can't be used to craft a star.
 
 ## Facing Direction
 
@@ -74,7 +74,7 @@ The direction a face looks (North / South / East / West) is decided in this prio
 
 ### In-game GUI (server admins)
 
-Press **Ctrl+J** to open HeadFirework's admin settings screen. **As of v1.1.4, operator (gamemaster) permission is required.** A player without that permission who presses Ctrl+J will not see the screen open — instead they get a message in Japanese, 「この設定画面を開くにはOP権限が必要です。」 ("You need OP permission to open this settings screen.")
+Press **Ctrl+J** to open HeadFirework's admin settings screen. **As of v1.1.4, operator (gamemaster) permission is required.** A player without that permission who presses Ctrl+J will not see the screen open — instead they get the message "You need OP permission to open this settings screen."
 
 From here you can adjust:
 
@@ -114,7 +114,11 @@ Settings are saved to `config/headfirework.json` and persist across restarts.
 
 ## Language
 
-The settings screen (Ctrl+J), command messages, and firework names are **in Japanese only**. The only text that follows Minecraft's language setting (Options → Language) is the key's name on the Controls screen.
+From v1.4.0, the settings screen (Ctrl+J), command messages, and firework names follow Minecraft's language setting (Options → Language). Japanese is shown when the game is set to Japanese, and English for every other language.
+
+- Two players using different languages see the same firework under different names (e.g. "Steve's Firework" / "Steve花火"). It is the same item, so the fireworks still stack.
+- On a server, a player who doesn't have this mod installed sees firework names in Japanese. Command messages are still shown in Japanese or English to match that player's language.
+- Fireworks crafted with v1.3.3 or earlier keep their Japanese name and don't stack with ones crafted with v1.4.0 or later. They still launch as usual.
 
 ## Notes / Known Limitations
 
@@ -123,4 +127,4 @@ The settings screen (Ctrl+J), command messages, and firework names are **in Japa
 
 ## Version
 
-This guide corresponds to **HeadFirework v1.3.3**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up. v1.2.1 (26.3) and v1.1.5 (26.2) include both of these fixes.
+This guide corresponds to **HeadFirework v1.4.0**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up. v1.4.0 adds English text. v1.2.1 (26.3) and v1.1.5 (26.2) include the v1.3.2 and v1.3.3 fixes, but not the English text.

@@ -7,7 +7,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,6 +18,8 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 import java.util.Objects;
+
+import java.util.List;
 
 public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
 
@@ -152,7 +153,7 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
         ResolvableProfile profile = headStack.get(DataComponents.PROFILE);
         if (profile != null) {
             result.set(DataComponents.PROFILE, profile);
-            result.set(DataComponents.CUSTOM_NAME, Component.literal(buildFireworkName(profile)));
+            result.set(DataComponents.CUSTOM_NAME, HeadFireworkText.fireworkName(List.of(ownerName(profile))));
         }
 
         return result;
@@ -177,12 +178,8 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
         return profile == null ? null : profile.name().orElse(null);
     }
 
-    static String buildFireworkName(ResolvableProfile profile) {
-        String playerName = profile.name().orElse(null);
-        if (playerName == null || playerName.isEmpty()) {
-            return "プレイヤー(名称不明)花火";
-        }
-        return playerName + "花火";
+    static Object ownerName(ResolvableProfile profile) {
+        return HeadFireworkText.ownerName(profileName(profile));
     }
 
     @Override

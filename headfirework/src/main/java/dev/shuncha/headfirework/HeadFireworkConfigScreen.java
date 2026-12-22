@@ -24,6 +24,10 @@ public class HeadFireworkConfigScreen extends Screen {
     private static final int ROW_GAP = 24;
     private static final int CONTENT_TOP_OFFSET = 110;
     private static final int TITLE_GAP = 20;
+    // 画面が小さいときも、題名の上にこれだけは空ける
+    private static final int TITLE_MIN_Y = 4;
+    // 先頭のFFは不透明の指定。付けないと透明扱いになり、文字が描かれない。
+    private static final int TITLE_COLOR = 0xFFFFFFFF;
 
     private float smallBall;
     private float largeBall;
@@ -48,12 +52,17 @@ public class HeadFireworkConfigScreen extends Screen {
         this.forceFacing = cfg.forceFacing;
     }
 
+    // 一番上の行の位置。画面が小さいときは、題名が収まるところまで全体を下げる。
+    private int contentTop() {
+        return Math.max(TITLE_MIN_Y + TITLE_GAP, this.height / 2 - CONTENT_TOP_OFFSET);
+    }
+
     @Override
     protected void init() {
         int centerX = this.width / 2;
         int sliderX = centerX - 110;
         int resetX = centerX + 95;
-        int y = this.height / 2 - CONTENT_TOP_OFFSET;
+        int y = contentTop();
 
         addScaleRow(sliderX, resetX, y, "小玉", smallBall,
                 value -> smallBall = value,
@@ -234,8 +243,7 @@ public class HeadFireworkConfigScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(extractor, mouseX, mouseY, partialTick);
-        int titleY = this.height / 2 - CONTENT_TOP_OFFSET - TITLE_GAP;
-        extractor.centeredText(this.font, this.title, this.width / 2, titleY, 0xFFFFFF);
+        extractor.centeredText(this.font, this.title, this.width / 2, contentTop() - TITLE_GAP, TITLE_COLOR);
     }
 
     @Override

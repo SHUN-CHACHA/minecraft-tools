@@ -39,6 +39,8 @@ public class PlayerHeadFireworkRocketRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
+        // 材料は、バニラの花火と同じく「1マス=1個」と数える。クラフトで減るのは1マスにつき1個なので、
+        // 重ねた個数で数えると、減る量より多く作れてしまう。
         int gunpowder = 0;
         int paper = 0;
         int star = 0;
@@ -50,12 +52,12 @@ public class PlayerHeadFireworkRocketRecipe extends CustomRecipe {
             }
 
             if (stack.is(Items.GUNPOWDER)) {
-                gunpowder += stack.getCount();
+                gunpowder++;
             } else if (stack.is(Items.PAPER)) {
-                paper += stack.getCount();
+                paper++;
             } else if (stack.is(Items.FIREWORK_STAR) && stack.has(DataComponents.PROFILE)) {
                 // 異なるプレイヤーの星が混ざっていても許可する(1つのロケットで複数人の顔を表示できるようにするため)
-                star += stack.getCount();
+                star++;
             } else {
                 other++;
             }
@@ -82,14 +84,12 @@ public class PlayerHeadFireworkRocketRecipe extends CustomRecipe {
             if (stack.is(Items.FIREWORK_STAR)) {
                 FireworkExplosion explosion = stack.get(DataComponents.FIREWORK_EXPLOSION);
                 ResolvableProfile profile = stack.get(DataComponents.PROFILE);
-                for (int i = 0; i < stack.getCount(); i++) {
-                    if (explosion != null) {
-                        explosions.add(explosion);
-                    }
-                    owners.add(profile);
+                if (explosion != null) {
+                    explosions.add(explosion);
                 }
+                owners.add(profile);
             } else if (stack.is(Items.GUNPOWDER)) {
-                gunpowderCount += stack.getCount();
+                gunpowderCount++;
             }
         }
 

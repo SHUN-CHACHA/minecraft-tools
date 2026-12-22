@@ -14,7 +14,7 @@
 
   ![HeadFirework Paper デモ](./headfirework-paper/docs/images/demo.gif)
 
-  - バージョン: 正式版 v1.2.2(Minecraft 26.2 / 26.3 / 26.4 / 26.4.1対応、Paper・Purpur。材料を重ねるとロケットが多く作れてしまう不具合を修正。26.4.1はv1.2.1をPaper アルファ版 build 83とPurpur 試験版 build 2668で実機確認)
+  - バージョン: 正式版 v1.2.3(Minecraft 26.2 / 26.3 / 26.4 / 26.4.1対応、Paper・Purpur。開発用のコマンドtestheadを、普段のサーバーでは使えないようにした。26.4.1はv1.2.1をPaper アルファ版 build 83とPurpur 試験版 build 2668で実機確認)
   - 使用説明書: [日本語](./headfirework-paper/docs/HeadFireworkPaper_使用説明書_JP.md) / [English](./headfirework-paper/docs/HeadFireworkPaper_User_Guide_EN.md)
   - クラフトレシピ集: [日本語](./headfirework-paper/docs/HeadFireworkPaper_クラフトレシピ集.md) / [English](./headfirework-paper/docs/HeadFireworkPaper_Crafting_Recipes_EN.md)
 - [Prism Ore](./orehighlighter/)（旧 OreHighlighter / English: glowing-ore resource pack maker for Minecraft）([ダウンロード](https://github.com/SHUN-CHACHA/minecraft-tools/releases)) — 鉱石視認性向上ツール。リソースパックを自動生成するPyQt6製デスクトップアプリ(Windows用exe配布)。ブロックごとにレインボー/枠線/点滅などのエフェクトを個別設定でき、体力・満腹度HUDアイコンの編集も可能です。

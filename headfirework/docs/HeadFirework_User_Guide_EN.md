@@ -48,11 +48,11 @@ The number of gunpowder used controls flight duration, same as a vanilla firewor
 2. At the moment of explosion, the head(s) of the player(s) used in the star's recipe appear at the explosion point. If there are multiple faces, they're shown side by side at the same time.
 3. Each face starts small and **grows** to its full size over a short animation.
 4. It holds at full size for the configured display duration.
-5. Near the end of the display duration, it **shrinks back down to nothing** (a fade-out effect achieved via scale, since item displays don't support transparency).
+5. When the display duration ends, it **shrinks back down to nothing** (a fade-out effect achieved via scale, since item displays don't support transparency).
 
 The display size depends on the firework's shape (Small Ball, Large Ball, Star, Creeper, Burst) and can be tuned — see below.
 
-The firework star and rocket are automatically named after the player whose head was used (e.g. "Steve's Firework"). If the head has no owner name, it's labeled as an unnamed player's firework.
+The firework star and rocket are automatically named after the player whose head was used (e.g. "Steve花火"; 花火 means "firework"). The name is always in Japanese, whatever your game language is. A head without an owner name can't be used to craft a star.
 
 ## Facing Direction
 
@@ -74,7 +74,7 @@ The direction a face looks (North / South / East / West) is decided in this prio
 
 ### In-game GUI (server admins)
 
-Press **Ctrl+J** to open HeadFirework's admin settings screen. **As of v1.1.4, operator (gamemaster) permission is required.** A player without that permission who presses Ctrl+J will not see the screen open — instead they get the message "You need OP permission to open this settings screen."
+Press **Ctrl+J** to open HeadFirework's admin settings screen. **As of v1.1.4, operator (gamemaster) permission is required.** A player without that permission who presses Ctrl+J will not see the screen open — instead they get a message in Japanese, 「この設定画面を開くにはOP権限が必要です。」 ("You need OP permission to open this settings screen.")
 
 From here you can adjust:
 
@@ -103,9 +103,9 @@ Click **Apply** to send the changes to the server (works on multiplayer too, sin
 ```
 
 - `scale` — sets the display size for a given explosion shape
-- `display_duration` — total time (in ticks, 20 ticks = 1 second) the face stays visible, including grow-in and fade-out
+- `display_duration` — how long (in ticks, 20 ticks = 1 second) the face stays at full size. Grow-in and fade-out are **not** included: the face is visible for grow-in + display + fade-out in total, which is 10 + 60 + 10 = 80 ticks (4 seconds) by default
 - `animation_duration` — how long the grow-in animation takes
-- `fade_duration` — how long the shrink/fade-out takes, counted from the end of `display_duration`
+- `fade_duration` — how long the shrink/fade-out takes, starting after `display_duration` ends
 - `facing` — sets the server's default facing direction, used for any player who hasn't set their own
 - `force_facing` — temporarily forces **every player's** facing to the given direction. Per-player settings aren't deleted; `off` simply restores each player's own setting (or the default)
 - `show` — prints the current settings
@@ -114,7 +114,7 @@ Settings are saved to `config/headfirework.json` and persist across restarts.
 
 ## Language
 
-The mod automatically follows Minecraft's own language setting (Options → Language). Switching between **English (US)** and **日本語 (Japanese)** in-game updates the mod's menu, keybind name, and command messages to match — no separate toggle needed inside the mod.
+The settings screen (Ctrl+J), command messages, and firework names are **in Japanese only**. The only text that follows Minecraft's language setting (Options → Language) is the key's name on the Controls screen.
 
 ## Notes / Known Limitations
 

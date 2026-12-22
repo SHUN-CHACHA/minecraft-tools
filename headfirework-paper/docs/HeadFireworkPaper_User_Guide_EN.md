@@ -101,6 +101,8 @@ Changing the server-wide default settings requires the `headfirework.admin` perm
 
 Omit the value to reset that item to its default (e.g. `/headfirework config scale large_ball`). 20 ticks = 1 second.
 
+`star`, `creeper`, and `burst` **share one size setting**: changing any of them changes all three.
+
 ### Via GUI
 
 ```
@@ -125,7 +127,7 @@ On server startup, the plugin automatically checks GitHub's release list for a n
 /headfirework testhead <pitch> <roll> <yaw>
 ```
 
-Spawns a single head at the given angles in front of you (disappears after 5 seconds). Not needed for normal play.
+Spawns a single head at the given angles in front of you (disappears after 5 seconds). Not needed for normal play. It doesn't require operator permission: anyone with `headfirework.use` (everyone by default) can use it.
 
 ## Known limitations
 

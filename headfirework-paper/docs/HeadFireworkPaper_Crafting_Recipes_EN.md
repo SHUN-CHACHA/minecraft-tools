@@ -16,7 +16,7 @@ Ingredients: 1 Gunpowder + 1 or more Dye + one or more heads of the target playe
 |---|---|---|
 | 1 | 0 (kept) | 1 |
 | 3 | 0 (kept) | 1 |
-| 9 (grid full) | 0 (kept) | 1 |
+| 7 (every free slot) | 0 (kept) | 1 |
 
 If you want another star, just craft again with the same head(s) — they're reusable.
 
@@ -26,7 +26,7 @@ Ingredients: 1 or more stars + Paper (same count as stars) + 1-3 Gunpowder
 
 ![Assemble a rocket](images/recipe_rocket_en.png)
 
-- You **can mix stars from different players** in one craft, combining multiple people's faces into a single rocket (up to 5 people)
+- You **can mix stars from different players** in one craft, combining multiple people's faces into a single rocket (up to 4 people with one item per slot, or up to 7 if you stack the paper in one slot)
 - The number of rockets produced is **3 × total number of stars used**
 - **Important:** all rockets produced in a single craft are identical — they are not split up per person
 
@@ -40,11 +40,11 @@ If you want both "A alone" rockets and "A and B together" rockets, you need to c
 
 The amount of gunpowder (1-3) doesn't affect the rocket count — it only changes flight duration/height.
 
-### What 5 people at once looks like
+### What several people at once looks like (5 in this example)
 
 ![5 faces displayed at once](images/explosion_5faces.png)
 
-Combining the maximum of 5 players' stars into one rocket displays all 5 faces side by side when it explodes.
+Combining 5 players' stars into one rocket displays all 5 faces side by side when it explodes. The crafting grid has 9 slots, so for 5 or more people, stack the paper in one slot.
 
 ## 3. Face direction
 

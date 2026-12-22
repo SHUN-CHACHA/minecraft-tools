@@ -16,7 +16,7 @@ import java.util.List;
  *
  * 権限について: このコマンド自体はplugin.ymlで誰でも実行できる権限「headfirework.use」に
  * デフォルト(true)で紐付けている。そのうえで、管理者専用のサブコマンド(config / gui)
- * だけをここで明示的にheadfirework.admin権限チェックしている。myface / mygui / testhead
+ * だけをここで明示的にheadfirework.admin権限チェックしている。myface / mygui
  * は参加者本人が使うためのコマンドなので、admin権限は要求しない。
  *
  * プレイヤーへのメッセージは{@link Lang}経由で組み立てており、送信相手のクライアント
@@ -30,6 +30,13 @@ public class HeadFireworkCommand implements CommandExecutor, TabCompleter {
     private static final List<String> SUBCOMMANDS = List.of(
             "scale", "display_duration", "animation_duration", "fade_duration", "facing", "update_check", "show");
 
+    /**
+     * 開発用コマンド(testhead)を使えるようにするか。サーバーを
+     * -Dheadfirework.debug=true 付きで起動したときだけtrueになる。
+     * 付いていなければtestheadは存在しないものとして扱い、使用法の案内だけを返す。
+     */
+    static final boolean DEBUG_COMMANDS = Boolean.getBoolean("headfirework.debug");
+
     private final HeadFireworkPaperPlugin plugin;
 
     public HeadFireworkCommand(HeadFireworkPaperPlugin plugin) {
@@ -38,7 +45,7 @@ public class HeadFireworkCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (args.length > 0 && args[0].equalsIgnoreCase("testhead")) {
+        if (DEBUG_COMMANDS && args.length > 0 && args[0].equalsIgnoreCase("testhead")) {
             return handleTestHead(sender, args);
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("myface")) {
@@ -104,6 +111,7 @@ public class HeadFireworkCommand implements CommandExecutor, TabCompleter {
     /**
      * デバッグ用コマンド: /headfirework testhead <pitch> <roll> <yaw>
      * 再ビルドせずにその場で任意の角度の頭を出して見た目を確認できる。
+     * {@link #DEBUG_COMMANDS}がtrueのときだけ呼ばれる。
      */
     private boolean handleTestHead(CommandSender sender, String[] args) {
         if (!(sender instanceof org.bukkit.entity.Player player)) {
@@ -292,7 +300,9 @@ public class HeadFireworkCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("headfirework.admin")) {
                 options.add("config");
                 options.add("gui");
-                options.add("testhead");
+                if (DEBUG_COMMANDS) {
+                    options.add("testhead");
+                }
             }
         } else if (args.length == 2) {
             if (args[0].equalsIgnoreCase("config")) {

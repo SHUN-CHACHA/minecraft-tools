@@ -17,5 +17,5 @@ permissions:
     description: HeadFireworkのサーバー全体の設定変更を許可(管理者用)
     default: op
   headfirework.use:
-    description: HeadFireworkの個人設定コマンド(myface/mygui/testhead)の使用を許可
+    description: HeadFireworkの個人設定コマンド(myface/mygui)の使用を許可
     default: true

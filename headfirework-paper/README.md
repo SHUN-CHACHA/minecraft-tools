@@ -124,7 +124,9 @@ double offsetAmount = (index - (totalCount - 1) / 2.0) * spacing;
 Fabric MOD版とは値の対応関係が異なるので、移植の際に混同しないよう注意してください。
 
 ### デバッグ用コマンドの実体(`spawnDebugHead`)
-`/headfirework testhead <pitch> <roll> <yaw>`から呼ばれます。プレイヤーの視線方向3ブロック先に、指定した角度の頭を1つ出し、5秒(100tick)後に自動で消えます。再ビルド不要でその場に回転角度を確認できるデバッグ用の仕組みで、動作には影響しないため残したままにしてあります。
+`/headfirework testhead <pitch> <roll> <yaw>`から呼ばれます。プレイヤーの視線方向3ブロック先に、指定した角度の頭を1つ出し、5秒(100tick)後に自動で消えます。再ビルド不要でその場に回転角度を確認できる開発用の仕組みです。
+
+サーバーを`-Dheadfirework.debug=true`付きで起動したときだけ使えます。付けなければ、管理者を含めて誰も実行できず、入力候補や使用法の案内にも出ません(配布先のサーバーでは使えない状態になります)。
 
 ---
 
@@ -161,7 +163,7 @@ player_settings:          # プレイヤーごとの個人設定(/headfirework m
 | `/headfirework gui` | `headfirework.admin` | サーバー全体のデフォルト設定用チェストGUI |
 | `/headfirework myface <方角\|show\|reset>` | 誰でも(`headfirework.use`) | 自分の花火の顔の向きの個人設定 |
 | `/headfirework mygui` | 誰でも(`headfirework.use`) | 個人設定用の簡易チェストGUI(方角ボタン+リセット+閉じるのみ) |
-| `/headfirework testhead <pitch> <roll> <yaw>` | 誰でも(`headfirework.use`) | デバッグ用 |
+| `/headfirework testhead <pitch> <roll> <yaw>` | `-Dheadfirework.debug=true`で起動したサーバーだけ | 開発用(配布先では無効) |
 
 **権限モデルの注意点(過去の記載の誤りを修正):** 以前は`plugin.yml`の`commands.headfirework.permission`に直接`headfirework.admin`を指定していたため、`/headfirework`コマンド全体(`testhead`も含む)がop専用になっていました。現在は誰でも実行できる`headfirework.use`(デフォルトtrue)をコマンド自体の権限にし、`config`/`gui`サブコマンドだけ`HeadFireworkCommand.onCommand()`内で`sender.hasPermission("headfirework.admin")`を個別チェックする方式に変更しています。新しく管理者専用のサブコマンドを追加する場合は、同じように内部チェックを足してください(`plugin.yml`側の権限を変更する必要はありません)。
 
@@ -184,13 +186,14 @@ cd path\to\headfirework-paper
 cd C:\MC-test-server
 & "C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot\bin\java.exe" -Xmx2G -Xms2G -jar paper-26.2-123.jar --nogui
 ```
+開発用の`/headfirework testhead`も使うときは、`-jar`の前に`"-Dheadfirework.debug=true"`を足します(PowerShellでは`"`で囲む)。
+
 ビルド後は`build/libs/headfirework-paper-<バージョン>.jar`をテストサーバーの`plugins`フォルダにコピーして再起動してください。
 
 ---
 
 ## 7. 既知の残作業・TODO
 
-- `/headfirework testhead`コマンドは開発中のデバッグ用として残したままです(削除するかどうかは未確定)
 - GUIに`animation_duration`の調整項目が無い(現状はコマンドのみ対応)
 - マルチサーバー環境での動作確認は未実施
 

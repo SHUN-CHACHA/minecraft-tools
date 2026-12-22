@@ -61,9 +61,9 @@ public final class Lang {
 
         // --- 使用法 ---
         put("usage.main", "使用法: /headfirework config <項目> <値> / /headfirework gui / "
-                        + "/headfirework myface <方角> / /headfirework mygui / /headfirework testhead <pitch> <roll> <yaw>",
+                        + "/headfirework myface <方角> / /headfirework mygui",
                 "Usage: /headfirework config <item> <value> / /headfirework gui / "
-                        + "/headfirework myface <direction> / /headfirework mygui / /headfirework testhead <pitch> <roll> <yaw>");
+                        + "/headfirework myface <direction> / /headfirework mygui");
         put("usage.testhead", "使用法: /headfirework testhead <pitch> <roll> <yaw> (角度は度数法)",
                 "Usage: /headfirework testhead <pitch> <roll> <yaw> (angles in degrees)");
         put("usage.myface", "使用法: /headfirework myface <north|south|east|west> / show / reset",

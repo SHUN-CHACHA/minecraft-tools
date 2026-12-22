@@ -121,14 +121,6 @@ On server startup, the plugin automatically checks GitHub's release list for a n
 - If an OP joins before the check has finished, no notification is shown for that join (no restart needed — they'll see it the next time they join after the check completes)
 - To disable it, run `/headfirework config update_check off` (default is on). The change takes effect the next time the server starts
 
-### Debug command
-
-```
-/headfirework testhead <pitch> <roll> <yaw>
-```
-
-Spawns a single head at the given angles in front of you (disappears after 5 seconds). Not needed for normal play. It doesn't require operator permission: anyone with `headfirework.use` (everyone by default) can use it.
-
 ## Known limitations
 
 - Since item displays have no built-in transparency, the fade-out is simulated by shrinking the model instead

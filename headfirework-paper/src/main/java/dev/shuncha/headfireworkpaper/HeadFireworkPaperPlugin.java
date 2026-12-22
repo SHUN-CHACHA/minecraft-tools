@@ -33,6 +33,9 @@ public class HeadFireworkPaperPlugin extends JavaPlugin {
         getCommand("headfirework").setTabCompleter(command);
 
         getLogger().info("HeadFirework(Paper版)を有効化しました。");
+        if (HeadFireworkCommand.DEBUG_COMMANDS) {
+            getLogger().info("開発用コマンド(/headfirework testhead)が有効です。");
+        }
     }
 
     @Override

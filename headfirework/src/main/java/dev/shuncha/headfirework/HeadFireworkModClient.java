@@ -37,7 +37,7 @@ public class HeadFireworkModClient implements ClientModInitializer {
                     client.setScreenAndShow(new HeadFireworkConfigScreen());
                 } else {
                     client.player.sendSystemMessage(
-                            Component.literal("この設定画面を開くにはOP権限が必要です。"));
+                            Component.translatable("screen.headfirework.config.no_permission"));
                 }
             }
         });

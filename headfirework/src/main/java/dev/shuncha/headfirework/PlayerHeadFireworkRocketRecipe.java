@@ -8,7 +8,6 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -119,14 +118,13 @@ public class PlayerHeadFireworkRocketRecipe extends CustomRecipe {
             customDataTag.put(OWNERS_TAG_KEY, ownersTag);
             result.set(DataComponents.CUSTOM_DATA, CustomData.of(customDataTag));
 
-            Set<String> uniqueNames = new LinkedHashSet<>();
+            Set<Object> uniqueNames = new LinkedHashSet<>();
             for (ResolvableProfile profile : owners) {
                 if (profile != null) {
-                    uniqueNames.add(PlayerHeadFireworkStarRecipe.buildFireworkName(profile)
-                            .replace("花火", ""));
+                    uniqueNames.add(PlayerHeadFireworkStarRecipe.ownerName(profile));
                 }
             }
-            result.set(DataComponents.CUSTOM_NAME, Component.literal(String.join("・", uniqueNames) + "花火"));
+            result.set(DataComponents.CUSTOM_NAME, HeadFireworkText.fireworkName(List.copyOf(uniqueNames)));
         }
 
         return result;

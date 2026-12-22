@@ -177,25 +177,14 @@ public class RecipeManager implements Listener {
                     ownersPerEffect.add(owner);
                     starCount++;
                 }
-            } else if (type == Material.FIREWORK_STAR) {
-                plugin.getLogger().info("[DEBUG] tryBuildRocket: FIREWORK_STARだがisOurStar()がfalse → 無効化 (displayName="
-                        + (item.getItemMeta() != null ? item.getItemMeta().getDisplayName() : "null") + ")");
-                return null;
             } else {
-                plugin.getLogger().info("[DEBUG] tryBuildRocket: 想定外のアイテム(" + type + ")が混在 → 無効化");
-                return null;
+                return null; // このプラグインの星以外(通常の花火の星など)が混ざっている → 無効
             }
         }
 
         if (starCount == 0) return null;
-        if (paper != starCount) {
-            plugin.getLogger().info("[DEBUG] tryBuildRocket: 紙の数(" + paper + ")と星の数(" + starCount + ")が不一致 → 無効化");
-            return null;
-        }
-        if (gunpowder < 1 || gunpowder > 3) {
-            plugin.getLogger().info("[DEBUG] tryBuildRocket: 火薬の数(" + gunpowder + ")が範囲外 → 無効化");
-            return null;
-        }
+        if (paper != starCount) return null; // 紙は星と同じ数だけ必要
+        if (gunpowder < 1 || gunpowder > 3) return null; // 火薬(飛翔時間)は1〜3個
 
         ItemStack result = new ItemStack(Material.FIREWORK_ROCKET, 3 * starCount);
         FireworkMeta meta = (FireworkMeta) result.getItemMeta();

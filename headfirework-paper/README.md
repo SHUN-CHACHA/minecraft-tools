@@ -4,7 +4,7 @@
 
 A Paper plugin that lets you craft firework stars from a player head, gunpowder and dye — when the rocket explodes, that player's face appears at the blast site. No client-side mod required; works with vanilla clients.
 
-- 対応バージョン: Minecraft 26.2 / Paper
+- 対応バージョン: Minecraft 26.2 / 26.3 / Paper(26.4はベータ版 v1.2.1-beta.1)
 - シングルプレイ(統合サーバー)・マルチサーバーどちらも、このプラグインをサーバーへ導入するだけで動作(参加者側への配布は不要)
 - Fabric MOD版(`../headfirework/`)とは完全に別実装です。同名ですが混同しないよう注意してください
 - 使い方(クラフト方法・コマンド・GUI操作など)は [使用説明書(日本語)](docs/HeadFireworkPaper_使用説明書_JP.md) / [User Guide (English)](docs/HeadFireworkPaper_User_Guide_EN.md) を参照してください
@@ -63,10 +63,10 @@ Bukkitの通常のRecipeでは「染料や頭を複数個まとめて投入」�
 ```java
 if (gunpowder != 1 || dyeColors.isEmpty() || headCount == 0) return null;
 int shapeItems = fireCharge + feather + goldNugget;
-if (shapeItems > 1) return null;          // 形状材料(業火の袋/羽根/金塊)は合計1個まで
+if (shapeItems > 1) return null;          // 形状材料(ファイヤーチャージ/羽根/金塊)は合計1個まで
 if (diamond > 1 || glowstoneDust > 1) return null; // キラキラ・トレイルはそれぞれ0〜1個
 ```
-- 火薬は**必ず1個**。頭は同一プレイヤーのものなら何個置いても構いません(結果は常に星1個ですが、`onCraftItem`で消費された頭の個数を+1して戻しているため、実質的に頭は消費されません)
+- 火薬は**必ず1個**。頭は同一プレイヤーのものなら何個置いても構いません(結果は常に星1個ですが、`onCraftItem`でクラフト前の個数に戻しているため、頭は消費されません)
 - 異なるプレイヤーの頭が混在していると不成立(`return null`)になります
 - 染料は複数個・複数色を同時に投入可能で、そのまま`FireworkEffect`の複数色として反映されます
 - 形状: 未投入→小玉(`BALL`)、業火の袋→大玉(`BALL_LARGE`)、羽根→星形(`STAR`)、金塊→バースト(`BURST`)。クリーパー型(`CREEPER`)はこのレシピからは作れません(バニラのクリーパーヘッド花火と衝突しない設計のため)
@@ -83,7 +83,7 @@ if (gunpowder < 1 || gunpowder > 3) return null; // 火薬1〜3個で飛翔時�
 - PDCには効果の並び順と対応する「オーナー名をカンマ区切りにした文字列」を保存します。これは爆発時に「何番目の爆発エフェクトが誰の顔か」を`FireworkListener`側で引くための対応表です
 
 ### 頭の非消費処理(`onCraftItem`)
-星のクラフトが成立した場合のみ、1tick後(バニラの消費処理が終わった後)に盤面上のプレイヤーヘッドの個数を+1して戻しています。ロケットのクラフトでは星自体は通常通り消費されます。
+星のクラフトが成立した場合のみ、クラフト前の盤面にあるプレイヤーヘッドを控えておき、1tick後(バニラの消費処理が終わった後)に元の個数で戻しています(その枠に別のアイテムが置かれていたら触りません)。バニラのレシピに一致しない盤面では`CraftItemEvent`が発生しないことがあるため、`InventoryClickEvent`(結果スロット)で受けています。ロケットのクラフトでは星自体は通常通り消費されます。
 
 ---
 
@@ -190,11 +190,9 @@ cd C:\MC-test-server
 
 ## 7. 既知の残作業・TODO
 
-- `RecipeManager.java`・`FireworkListener.java`内の`[DEBUG]`プレフィックス付きログ、および`/headfirework testhead`コマンドは開発中のデバッグ用として残したままです(削除するかどうかは未確定)
+- `/headfirework testhead`コマンドは開発中のデバッグ用として残したままです(削除するかどうかは未確定)
 - GUIに`animation_duration`の調整項目が無い(現状はコマンドのみ対応)
 - マルチサーバー環境での動作確認は未実施
-- 複数人組み合わせ(異なるプレイヤーの星を1発のロケットにまとめて打ち上げる場合)の追加検証は未実施
-- このフォルダはまだGitHubリポジトリ(`headfirework-262`)の外にあり、未push
 
 ## 8. コントリビュート時のお願い
 

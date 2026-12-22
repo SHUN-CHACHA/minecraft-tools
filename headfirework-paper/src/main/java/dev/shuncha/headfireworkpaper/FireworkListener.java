@@ -42,26 +42,18 @@ public class FireworkListener implements Listener {
         // 発射されたFireworkエンティティにもPDCの内容が引き継がれる想定。
         String ownersRaw = meta.getPersistentDataContainer()
                 .get(plugin.getRecipeManager().getOwnersKey(), PersistentDataType.STRING);
-        plugin.getLogger().info("[DEBUG] onFireworkExplode: ownersRaw=" + ownersRaw
-                + " effects=" + meta.getEffects().size());
         if (ownersRaw == null || ownersRaw.isBlank()) return;
 
         String[] ownerNames = ownersRaw.split(",", -1);
         List<FireworkEffect> effects = meta.getEffects();
-        plugin.getLogger().info("[DEBUG] ownerNames=" + java.util.Arrays.toString(ownerNames));
 
         for (int i = 0; i < effects.size() && i < ownerNames.length; i++) {
-            plugin.getLogger().info("[DEBUG] spawnHead呼び出し i=" + i + " owner=" + ownerNames[i]
-                    + " shape=" + effects.get(i).getType());
             spawnHead(firework.getLocation(), ownerNames[i], effects.get(i).getType(), i, effects.size());
         }
     }
 
     private void spawnHead(Location baseLocation, String ownerName, FireworkEffect.Type shape, int index, int totalCount) {
-        if (ownerName == null || ownerName.isBlank()) {
-            plugin.getLogger().info("[DEBUG] spawnHead: ownerNameが空のため中断");
-            return;
-        }
+        if (ownerName == null || ownerName.isBlank()) return;
 
         HeadFireworkConfig config = plugin.getHeadFireworkConfig();
         HeadFireworkConfig.ExplosionShape configShape = toConfigShape(shape);

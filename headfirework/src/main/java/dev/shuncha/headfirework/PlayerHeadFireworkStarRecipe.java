@@ -31,6 +31,8 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
+        // 材料は、バニラの花火と同じく「1マス=1個」と数える。クラフトで減るのは1マスにつき1個なので、
+        // 重ねた個数で数えると、減る量より多く作れてしまう。
         int gunpowder = 0;
         int head = 0;
         int dye = 0;
@@ -48,7 +50,7 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
             }
 
             if (stack.is(Items.GUNPOWDER)) {
-                gunpowder += stack.getCount();
+                gunpowder++;
             } else if (stack.is(Items.PLAYER_HEAD) && stack.has(DataComponents.PROFILE)) {
                 ResolvableProfile profile = stack.get(DataComponents.PROFILE);
                 String name = profileName(profile);
@@ -58,19 +60,19 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
                     // 違うプレイヤーの頭が混ざっている場合はレシピ不成立
                     return false;
                 }
-                head += stack.getCount();
+                head++;
             } else if (stack.has(DataComponents.DYE)) {
-                dye += stack.getCount();
+                dye++;
             } else if (stack.is(Items.FIRE_CHARGE)) {
-                fireCharge += stack.getCount();
+                fireCharge++;
             } else if (stack.is(Items.FEATHER)) {
-                feather += stack.getCount();
+                feather++;
             } else if (stack.is(Items.GOLD_NUGGET)) {
-                goldNugget += stack.getCount();
+                goldNugget++;
             } else if (stack.is(Items.GLOWSTONE_DUST)) {
-                glowstoneDust += stack.getCount();
+                glowstoneDust++;
             } else if (stack.is(Items.DIAMOND)) {
-                diamond += stack.getCount();
+                diamond++;
             } else {
                 other++;
             }
@@ -110,9 +112,7 @@ public class PlayerHeadFireworkStarRecipe extends CustomRecipe {
             } else if (stack.has(DataComponents.DYE)) {
                 DyeColor color = stack.get(DataComponents.DYE);
                 if (color != null) {
-                    for (int i = 0; i < stack.getCount(); i++) {
-                        colors.add(FireworkExplosion.defaultFireworkTint(color));
-                    }
+                    colors.add(FireworkExplosion.defaultFireworkTint(color));
                 }
             } else if (stack.is(Items.FIRE_CHARGE)) {
                 hasFireCharge = true;

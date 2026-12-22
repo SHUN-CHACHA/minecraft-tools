@@ -123,4 +123,4 @@ The settings screen (Ctrl+J), command messages, and firework names are **in Japa
 
 ## Version
 
-This guide corresponds to **HeadFirework v1.3.2**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J).
+This guide corresponds to **HeadFirework v1.3.3**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up.

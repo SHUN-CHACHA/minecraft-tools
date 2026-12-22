@@ -26,8 +26,9 @@ Ingredients: 1 or more stars + Paper (same count as stars) + 1-3 Gunpowder
 
 ![Assemble a rocket](images/recipe_rocket_en.png)
 
-- You **can mix stars from different players** in one craft, combining multiple people's faces into a single rocket (up to 4 people with one item per slot, or up to 7 if you stack the paper in one slot)
+- You **can mix stars from different players** in one craft, combining multiple people's faces into a single rocket (up to 4 people)
 - The number of rockets produced is **3 × total number of stars used**
+- If you stack ingredients in a slot, each slot still counts as 1 per craft (the rest is used when you craft again)
 - **Important:** all rockets produced in a single craft are identical — they are not split up per person
 
 | Stars used | Paper | Gunpowder | Rockets produced | Faces shown on explosion |
@@ -40,11 +41,11 @@ If you want both "A alone" rockets and "A and B together" rockets, you need to c
 
 The amount of gunpowder (1-3) doesn't affect the rocket count — it only changes flight duration/height.
 
-### What several people at once looks like (5 in this example)
+### What several people at once looks like (4 in this example)
 
-![5 faces displayed at once](images/explosion_5faces.png)
+![4 faces displayed at once](images/explosion_4faces.png)
 
-Combining 5 players' stars into one rocket displays all 5 faces side by side when it explodes. The crafting grid has 9 slots, so for 5 or more people, stack the paper in one slot.
+Combining 4 players' stars into one rocket displays all 4 faces side by side when it explodes. The crafting grid has 9 slots, so 4 people (4 stars + 4 paper + 1 gunpowder) is the most you can combine into one rocket.
 
 ## 3. Face direction
 

@@ -22,7 +22,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.profile.PlayerProfile;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * プレイヤーヘッド花火の星・ロケットのクラフトを扱うクラス。
@@ -36,6 +39,9 @@ public class RecipeManager implements Listener {
 
     private final HeadFireworkPaperPlugin plugin;
     private final NamespacedKey ownersKey;
+
+    /** 星を取り出してから頭を盤面へ戻すまで(1tick)の間のプレイヤー。 */
+    private final Set<UUID> restoringHeads = new HashSet<>();
 
     public RecipeManager(HeadFireworkPaperPlugin plugin) {
         this.plugin = plugin;
@@ -67,6 +73,14 @@ public class RecipeManager implements Listener {
             return;
         }
 
+        // 星を取り出した直後は、頭が戻るまでの間だけ「火薬+染料」の盤面になる。
+        // そのままだとバニラの普通の星が結果に出て、材料を重ねてShiftクリックしたときに
+        // 続けて作られてしまうため、頭が戻るまで結果を空にしておく。
+        if (human != null && restoringHeads.contains(human.getUniqueId())) {
+            inv.setResult(null);
+            return;
+        }
+
         ItemStack rocketResult = tryBuildRocket(matrix, craftingPlayer);
         if (rocketResult != null) {
             inv.setResult(rocketResult);
@@ -78,6 +92,8 @@ public class RecipeManager implements Listener {
     // 星のレシピ判定
     // ------------------------------------------------------------------
 
+    // 材料は、バニラの花火と同じく「1マス=1個」と数える(ロケットも同じ)。
+    // クラフトで減るのは1マスにつき1個なので、重ねた個数で数えると、減る量より多く作れてしまう。
     private ItemStack tryBuildStar(ItemStack[] matrix, Player craftingPlayer) {
         int gunpowder = 0;
         int fireCharge = 0, feather = 0, goldNugget = 0;
@@ -91,10 +107,10 @@ public class RecipeManager implements Listener {
             Material type = item.getType();
 
             if (type == Material.GUNPOWDER) {
-                gunpowder += item.getAmount();
+                gunpowder++;
             } else if (isDye(type)) {
                 DyeColor color = dyeColorOf(type);
-                for (int i = 0; i < item.getAmount(); i++) dyeColors.add(color);
+                dyeColors.add(color);
             } else if (type == Material.PLAYER_HEAD) {
                 String name = ownerNameOf(item);
                 if (name == null) return null; // オーナー情報の無い頭は無効
@@ -103,17 +119,17 @@ public class RecipeManager implements Listener {
                 } else if (!ownerName.equalsIgnoreCase(name)) {
                     return null; // 異なるプレイヤーの頭が混在 → 無効
                 }
-                headCount += item.getAmount();
+                headCount++;
             } else if (type == Material.FIRE_CHARGE) {
-                fireCharge += item.getAmount();
+                fireCharge++;
             } else if (type == Material.FEATHER) {
-                feather += item.getAmount();
+                feather++;
             } else if (type == Material.GOLD_NUGGET) {
-                goldNugget += item.getAmount();
+                goldNugget++;
             } else if (type == Material.DIAMOND) {
-                diamond += item.getAmount();
+                diamond++;
             } else if (type == Material.GLOWSTONE_DUST) {
-                glowstoneDust += item.getAmount();
+                glowstoneDust++;
             } else {
                 return null; // 想定外のアイテムが混ざっている → 無効
             }
@@ -166,17 +182,15 @@ public class RecipeManager implements Listener {
             Material type = item.getType();
 
             if (type == Material.PAPER) {
-                paper += item.getAmount();
+                paper++;
             } else if (type == Material.GUNPOWDER) {
-                gunpowder += item.getAmount();
+                gunpowder++;
             } else if (type == Material.FIREWORK_STAR && isOurStar(item)) {
                 FireworkEffectMeta meta = (FireworkEffectMeta) item.getItemMeta();
                 String owner = meta.getPersistentDataContainer().get(ownersKey, PersistentDataType.STRING);
-                for (int i = 0; i < item.getAmount(); i++) {
-                    effects.add(meta.getEffect());
-                    ownersPerEffect.add(owner);
-                    starCount++;
-                }
+                effects.add(meta.getEffect());
+                ownersPerEffect.add(owner);
+                starCount++;
             } else {
                 return null; // このプラグインの星以外(通常の花火の星など)が混ざっている → 無効
             }
@@ -238,8 +252,13 @@ public class RecipeManager implements Listener {
         }
         if (!hasHead) return;
 
+        // 頭が戻る前にもう一度取り出された場合は、最初に控えた個数で戻す(減った後の個数で上書きしない)。
+        UUID playerId = event.getWhoClicked().getUniqueId();
+        if (!restoringHeads.add(playerId)) return;
+
         // 1tick後(バニラの消費処理が終わった後)に、頭を元の個数で戻す。
         plugin.getServer().getScheduler().runTask(plugin, () -> {
+            restoringHeads.remove(playerId);
             ItemStack[] matrix = inv.getMatrix();
             boolean changed = false;
             for (int i = 0; i < matrix.length && i < heads.length; i++) {

@@ -4,7 +4,7 @@
 
 A Paper plugin that lets you craft firework stars from a player head, gunpowder and dye — when the rocket explodes, that player's face appears at the blast site. No client-side mod required; works with vanilla clients.
 
-- 対応バージョン: Minecraft 26.2 / 26.3 / Paper(26.4はベータ版 v1.2.1-beta.1)
+- 対応バージョン: Minecraft 26.2 / 26.3 / 26.4 / 26.4.1(Paper・Purpur。1つのjarで全部に対応。26.4・26.4.1はサーバー側がまだ開発版)
 - シングルプレイ(統合サーバー)・マルチサーバーどちらも、このプラグインをサーバーへ導入するだけで動作(参加者側への配布は不要)
 - Fabric MOD版(`../headfirework/`)とは完全に別実装です。同名ですが混同しないよう注意してください
 - 使い方(クラフト方法・コマンド・GUI操作など)は [使用説明書(日本語)](docs/HeadFireworkPaper_使用説明書_JP.md) / [User Guide (English)](docs/HeadFireworkPaper_User_Guide_EN.md) を参照してください

@@ -8,7 +8,7 @@ A Paper plugin that lets you craft a custom firework star from a player head, gu
 
 - Drop `headfirework-paper-*.jar` into the server's `plugins` folder and restart.
 - **No client-side installation is required** — players see the effect with a vanilla client.
-- Supported versions: Minecraft 26.2 / 26.3 / Paper (for 26.4, use the beta v1.2.1-beta.1)
+- Supported versions: Minecraft 26.2 / 26.3 / 26.4 / 26.4.1 (Paper and Purpur; one jar for all. Server builds for 26.4 and 26.4.1 are still in development)
 
 ## Display language (Japanese/English)
 

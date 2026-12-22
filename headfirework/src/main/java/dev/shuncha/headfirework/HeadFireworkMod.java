@@ -123,13 +123,13 @@ public class HeadFireworkMod implements ModInitializer {
                                                         case "creeper" -> cfg.scaleCreeper = value;
                                                         case "burst" -> cfg.scaleBurst = value;
                                                         default -> {
-                                                            ctx.getSource().sendFailure(Component.literal("不明な形状: " + shapeArg));
+                                                            ctx.getSource().sendFailure(HeadFireworkText.reply(ctx.getSource(), "unknown_shape", shapeArg));
                                                             return 0;
                                                         }
                                                     }
                                                     cfg.save();
                                                     ctx.getSource().sendSuccess(() ->
-                                                            Component.literal(shapeArg + " のサイズを " + value + " に変更しました"), true);
+                                                            HeadFireworkText.reply(ctx.getSource(), "scale_changed", shapeArg, String.valueOf(value)), true);
                                                     return 1;
                                                 }))))
                         .then(Commands.literal("display_duration")
@@ -139,7 +139,7 @@ public class HeadFireworkMod implements ModInitializer {
                                             HeadFireworkConfig.INSTANCE.displayDurationTicks = ticks;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
-                                                    Component.literal("表示時間を " + ticks + " tick に変更しました"), true);
+                                                    HeadFireworkText.reply(ctx.getSource(), "display_duration_changed", ticks), true);
                                             return 1;
                                         })))
                         .then(Commands.literal("animation_duration")
@@ -149,7 +149,7 @@ public class HeadFireworkMod implements ModInitializer {
                                             HeadFireworkConfig.INSTANCE.animationDurationTicks = ticks;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
-                                                    Component.literal("アニメーション時間を " + ticks + " tick に変更しました"), true);
+                                                    HeadFireworkText.reply(ctx.getSource(), "animation_duration_changed", ticks), true);
                                             return 1;
                                         })))
                         .then(Commands.literal("fade_duration")
@@ -159,7 +159,7 @@ public class HeadFireworkMod implements ModInitializer {
                                             HeadFireworkConfig.INSTANCE.fadeDurationTicks = ticks;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
-                                                    Component.literal("フェードアウト時間を " + ticks + " tick に変更しました"), true);
+                                                    HeadFireworkText.reply(ctx.getSource(), "fade_duration_changed", ticks), true);
                                             return 1;
                                         })))
                         .then(Commands.literal("facing")
@@ -176,14 +176,14 @@ public class HeadFireworkMod implements ModInitializer {
                                                 }
                                             }
                                             if (!valid) {
-                                                ctx.getSource().sendFailure(Component.literal(
-                                                        "不明な方角: " + direction + " (north/south/east/west)"));
+                                                ctx.getSource().sendFailure(HeadFireworkText.reply(ctx.getSource(), "unknown_direction",
+                                                        direction, "north/south/east/west"));
                                                 return 0;
                                             }
                                             HeadFireworkConfig.INSTANCE.facing = direction;
                                             HeadFireworkConfig.INSTANCE.save();
                                             ctx.getSource().sendSuccess(() ->
-                                                    Component.literal("顔の向きを " + direction + " に変更しました"), true);
+                                                    HeadFireworkText.reply(ctx.getSource(), "facing_changed", direction), true);
                                             return 1;
                                         })))
                         // 強制モード: 有効な間は参加者の個人設定(myface)を無視して全員この向きに統一する。
@@ -198,8 +198,7 @@ public class HeadFireworkMod implements ModInitializer {
                                             if (direction.equalsIgnoreCase("off")) {
                                                 cfg.clearForceFacing();
                                                 cfg.save();
-                                                ctx.getSource().sendSuccess(() -> Component.literal(
-                                                        "強制モードを解除しました。以後は各自の個人設定(未設定ならサーバーデフォルト)に戻ります。"), true);
+                                                ctx.getSource().sendSuccess(() -> HeadFireworkText.reply(ctx.getSource(), "force_facing_off"), true);
                                                 return 1;
                                             }
                                             boolean valid = false;
@@ -210,14 +209,13 @@ public class HeadFireworkMod implements ModInitializer {
                                                 }
                                             }
                                             if (!valid) {
-                                                ctx.getSource().sendFailure(Component.literal(
-                                                        "不明な方角: " + direction + " (north/south/east/west/off)"));
+                                                ctx.getSource().sendFailure(HeadFireworkText.reply(ctx.getSource(), "unknown_direction",
+                                                        direction, "north/south/east/west/off"));
                                                 return 0;
                                             }
                                             cfg.setForceFacing(direction);
                                             cfg.save();
-                                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                                    "強制モードを有効にしました。個人設定を無視して全員 " + direction + " に統一します。"), true);
+                                            ctx.getSource().sendSuccess(() -> HeadFireworkText.reply(ctx.getSource(), "force_facing_on", direction), true);
                                             return 1;
                                         })))
                         .then(Commands.literal("show")
@@ -238,8 +236,7 @@ public class HeadFireworkMod implements ModInitializer {
                 // /headfirework myface reset                    … 個人設定を削除し、サーバーのデフォルトに戻す
                 .then(Commands.literal("myface")
                         .executes(ctx -> {
-                            ctx.getSource().sendFailure(Component.literal(
-                                    "使用法: /headfirework myface <north|south|east|west> / show / reset"));
+                            ctx.getSource().sendFailure(HeadFireworkText.reply(ctx.getSource(), "myface_usage"));
                             return 0;
                         })
                         .then(Commands.literal("show")
@@ -250,11 +247,9 @@ public class HeadFireworkMod implements ModInitializer {
                                     }
                                     HeadFireworkConfig cfg = HeadFireworkConfig.INSTANCE;
                                     String personal = cfg.getPlayerFacing(player.getName().getString());
-                                    String message = personal != null
-                                            ? personal
-                                            : "未設定(サーバーのデフォルト値「" + cfg.facing + "」を使用中)";
-                                    ctx.getSource().sendSuccess(() ->
-                                            Component.literal("あなたの花火の顔の向き設定: " + message), false);
+                                    ctx.getSource().sendSuccess(() -> personal != null
+                                            ? HeadFireworkText.reply(ctx.getSource(), "myface_show", personal)
+                                            : HeadFireworkText.reply(ctx.getSource(), "myface_show_default", cfg.facing), false);
                                     return 1;
                                 }))
                         .then(Commands.literal("reset")
@@ -267,7 +262,7 @@ public class HeadFireworkMod implements ModInitializer {
                                     cfg.resetPlayerFacing(player.getName().getString());
                                     cfg.save();
                                     ctx.getSource().sendSuccess(() ->
-                                            Component.literal("顔の向き設定をサーバーのデフォルト値に戻しました。"), true);
+                                            HeadFireworkText.reply(ctx.getSource(), "myface_reset"), true);
                                     return 1;
                                 }))
                         .then(Commands.argument("direction", StringArgumentType.word())
@@ -287,15 +282,15 @@ public class HeadFireworkMod implements ModInitializer {
                                         }
                                     }
                                     if (!valid) {
-                                        ctx.getSource().sendFailure(Component.literal(
-                                                "不明な方角: " + direction + " (north/south/east/west)"));
+                                        ctx.getSource().sendFailure(HeadFireworkText.reply(ctx.getSource(), "unknown_direction",
+                                                        direction, "north/south/east/west"));
                                         return 0;
                                     }
                                     HeadFireworkConfig cfg = HeadFireworkConfig.INSTANCE;
                                     cfg.setPlayerFacing(player.getName().getString(), direction);
                                     cfg.save();
                                     ctx.getSource().sendSuccess(() ->
-                                            Component.literal("あなたの花火に映る顔の向きを " + direction + " に設定しました"), true);
+                                            HeadFireworkText.reply(ctx.getSource(), "myface_set", direction), true);
                                     return 1;
                                 }))));
     }
@@ -308,7 +303,7 @@ public class HeadFireworkMod implements ModInitializer {
         if (source.getEntity() instanceof ServerPlayer player) {
             return player;
         }
-        source.sendFailure(Component.literal("このコマンドはプレイヤーのみ実行できます。"));
+        source.sendFailure(HeadFireworkText.reply(source, "player_only"));
         return null;
     }
 

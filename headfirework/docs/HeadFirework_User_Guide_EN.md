@@ -11,7 +11,7 @@
 - Fabric Loader
 - Fabric API
 
-For older Minecraft versions, use v1.2.0 for 26.3 and v1.1.4 for 26.2.
+For older Minecraft versions, use v1.2.1 for 26.3 and v1.1.5 for 26.2.
 
 ## How to Craft
 
@@ -123,4 +123,4 @@ The settings screen (Ctrl+J), command messages, and firework names are **in Japa
 
 ## Version
 
-This guide corresponds to **HeadFirework v1.3.3**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up.
+This guide corresponds to **HeadFirework v1.3.3**. From v1.1.4 to v1.3.1, only the supported Minecraft version changed; everything works the same way. v1.3.2 fixes the missing title on the settings screen (Ctrl+J). v1.3.3 fixes stacked ingredients producing more rockets than the materials used up. v1.2.1 (26.3) and v1.1.5 (26.2) include both of these fixes.

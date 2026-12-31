@@ -30,3 +30,9 @@ tasks.processResources {
         expand(props)
     }
 }
+
+tasks.jar {
+    from("LICENSE") {
+        rename { "LICENSE_efp" }
+    }
+}
